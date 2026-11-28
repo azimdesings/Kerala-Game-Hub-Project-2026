@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 - Kerala Game Hub</title>
+<style>
+:root{--bg:#faf8ef;--ink:#776e65;--board:#bbada0;--empty:#cdc1b4;--accent:#edc22e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,#f7f2e8,#eee4d4);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink);display:flex;justify-content:center;padding:24px 14px}
+.wrap{width:min(100%,480px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(42px,12vw,68px);line-height:1;margin:10px 0;color:#776e65;font-weight:900;letter-spacing:-3px}
+.home{color:#fff;background:#776e65;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:750}
+.sub{font-size:16px;margin:10px 0 18px}
+.stats{display:flex;gap:8px}
+.stat{background:#bbada0;color:white;padding:8px 14px;border-radius:9px;text-align:center;min-width:82px}
+.stat small{display:block;font-size:11px;font-weight:800;letter-spacing:1px}
+.stat strong{font-size:22px}
+.actions{display:flex;gap:8px;margin:14px 0}
+button{border:0;border-radius:9px;background:#8f7a66;color:white;padding:11px 15px;font-weight:800;font-size:14px;cursor:pointer}
+button:active{transform:scale(.97)}
+#newGame{background:#edc22e;color:#574b3d}
+.board{width:100%;aspect-ratio:1;background:var(--board);padding:10px;border-radius:12px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:10px;touch-action:none;position:relative}
+.cell{border-radius:8px;background:rgba(238,228,218,.38);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(25px,8vw,42px);letter-spacing:-1px;transition:background .1s}
+.tile-2{background:#eee4da;color:#776e65}.tile-4{background:#ede0c8;color:#776e65}.tile-8{background:#f2b179;color:#fff}.tile-16{background:#f59563;color:#fff}.tile-32{background:#f67c5f;color:#fff}.tile-64{background:#f65e3b;color:#fff}.tile-128{background:#edcf72;color:#fff;font-size:clamp(22px,6.5vw,34px)}.tile-256{background:#edcc61;color:#fff;font-size:clamp(22px,6.5vw,34px)}.tile-512{background:#edc850;color:#fff;font-size:clamp(22px,6.5vw,34px)}.tile-1024{background:#edc53f;color:#fff;font-size:clamp(18px,5.5vw,29px)}.tile-2048{background:#edc22e;color:#fff;font-size:clamp(18px,5.5vw,29px);box-shadow:0 0 18px #edc22e}
+.note{line-height:1.5;margin:18px 2px;font-size:14px}
+.overlay{position:absolute;inset:0;border-radius:12px;background:rgba(250,248,239,.78);display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+.overlay.show{display:flex}.overlay h2{font-size:38px;margin:0 0 8px}.overlay p{font-weight:700}
+@media(max-width:360px){.board{gap:7px;padding:7px}.cell{border-radius:6px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1>2048</h1>
+    <a class="home" href="../../index.html">← Game Hub</a>
+  </div>
+  <p class="sub">Join the numbers and reach the <b>2048 tile!</b></p>
+  <div class="top">
+    <div class="stats">
+      <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
+      <div class="stat"><small>BEST</small><strong id="best">0</strong></div>
+    </div>
+    <div class="actions">
+      <button id="undo">Undo</button>
+      <button id="newGame">New Game ↻</button>
+    </div>
+  </div>
+  <section class="board" id="board" aria-label="2048 game board">
+    <div class="overlay" id="overlay"><h2 id="resultTitle">Game Over!</h2><p id="resultText">Try again?</p><button id="retry">Play Again</button></div>
+  </section>
+  <p class="note"><b>How to play:</b> Use the arrow keys or WASD on a computer. On a phone, swipe in any direction. Matching tiles combine into one. Keep merging to reach 2048!</p>
+</main>
+<script>
+(() => {
+ const boardEl=document.getElementById('board'), scoreEl=document.getElementById('score'), bestEl=document.getElementById('best');
+ const overlay=document.getElementById('overlay'), resultTitle=document.getElementById('resultTitle'), resultText=document.getElementById('resultText');
+ let grid,score,best=Number(localStorage.getItem('kh2048best')||0),previous=null,won=false,over=false,touchStart=null;
+ bestEl.textContent=best;
+ const clone=()=>({grid:grid.map(r=>r.slice()),score,won,over});
+ function restore(s){grid=s.grid.map(r=>r.slice());score=s.score;won=s.won;over=s.over;render()}
+ function emptyCells(){let a=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!grid[r][c])a.push([r,c]);return a}
+ function spawn(){let cells=emptyCells();if(!cells.length)return;let [r,c]=cells[Math.floor(Math.random()*cells.length)];grid[r][c]=Math.random()<.9?2:4}
+ function start(){grid=Array.from({length:4},()=>[0,0,0,0]);score=0;previous=null;won=false;over=false;spawn();spawn();overlay.classList.remove('show');render()}
+ function render(){
+  [...boardEl.querySelectorAll('.cell')].forEach(x=>x.remove());
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){let v=grid[r][c],d=document.createElement('div');d.className='cell'+(v?' tile-'+Math.min(v,2048):'');d.textContent=v||'';boardEl.insertBefore(d,overlay)}
+  scoreEl.textContent=score;bestEl.textContent=best;
+  if(over){resultTitle.textContent='Game Over!';resultText.textContent='No more moves. Give it another try!';overlay.classList.add('show')}
+  else if(won){resultTitle.textContent='You reached 2048!';resultText.textContent='Amazing! Keep playing or start a new game.';overlay.classList.add('show')}
+  else overlay.classList.remove('show');
+ }
+ function canMove(){if(emptyCells().length)return true;for(let r=0;r<4;r++)for(let c=0;c<4;c++){if(r<3&&grid[r][c]===grid[r+1][c])return true;if(c<3&&grid[r][c]===grid[r][c+1])return true}return false}
+ function move(dir){
+  if(over||won)return;
+  let before=clone(),changed=false, gained=0;
+  for(let i=0;i<4;i++){
+   let line=[];for(let j=0;j<4;j++){let r=dir==='up'?j:dir==='down'?3-j:i,c=dir==='left'?j:dir==='right'?3-j:i;line.push(grid[r][c])}
+   let vals=line.filter(Boolean),out=[];
+   for(let k=0;k<vals.length;k++){if(vals[k]===vals[k+1]){let n=vals[k]*2;out.push(n);gained+=n;k++}else out.push(vals[k])}
+   while(out.length<4)out.push(0);
+   for(let j=0;j<4;j++){let r=dir==='up'?j:dir==='down'?3-j:i,c=dir==='left'?j:dir==='right'?3-j:i;if(grid[r][c]!==out[j])changed=true;grid[r][c]=out[j]}
+  }
+  if(!changed)return;
+  previous=before;score+=gained;
+  if(score>best){best=score;localStorage.setItem('kh2048best',best)}
+  spawn();
+  if(grid.some(row=>row.includes(2048)))won=true;
+  if(!canMove())over=true;
+  render();
+ }
+ document.addEventListener('keydown',e=>{let k=e.key.toLowerCase(),d=({arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'})[k];if(d){e.preventDefault();move(d)}});
+ boardEl.addEventListener('touchstart',e=>{let t=e.changedTouches[0];touchStart=[t.clientX,t.clientY]},{passive:true});
+ boardEl.addEventListener('touchend',e=>{if(!touchStart)return;let t=e.changedTouches[0],dx=t.clientX-touchStart[0],dy=t.clientY-touchStart[1];touchStart=null;if(Math.max(Math.abs(dx),Math.abs(dy))<25)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))},{passive:true});
+ document.getElementById('newGame').onclick=start;
+ document.getElementById('retry').onclick=start;
+ document.getElementById('undo').onclick=()=>{if(previous){let p=previous;previous=null;restore(p)}};
+ start();
+})();
+</script>
+</body>
+</html>
