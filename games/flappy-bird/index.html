@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>Flappy Bird | Kerala Game Hub</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at top,#233b5d,#0b1220 65%);font-family:Arial,sans-serif;color:#f8fafc}
+    .wrap{width:min(100%,520px);text-align:center}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    a,.btn{color:#eaf2ff;text-decoration:none;background:#ffffff14;border:1px solid #ffffff26;border-radius:12px;padding:10px 14px;font-weight:700}
+    h1{font-size:clamp(22px,5vw,30px);margin:8px 0}
+    .sub{color:#aebed4;margin:0 0 14px;font-size:14px}
+    .gamebox{position:relative;border:1px solid #ffffff35;border-radius:20px;overflow:hidden;box-shadow:0 24px 70px #0008;background:#7bd5e8}
+    canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+    .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#07142666;padding:20px}
+    .panel{max-width:310px;padding:22px;border:1px solid #ffffff55;border-radius:18px;background:#0c1b2beF;box-shadow:0 12px 40px #0005}
+    .panel h2{margin:0 0 8px;font-size:27px}
+    .panel p{color:#c6d5e8;line-height:1.45;margin:0 0 16px}
+    button{cursor:pointer;border:0;border-radius:12px;padding:12px 20px;background:#a3f36b;color:#14220d;font-weight:900;font-size:16px}
+    .hud{display:flex;justify-content:center;gap:22px;margin:12px 0;color:#dce9fa;font-weight:700}
+    .hud span{color:#a3f36b}
+    .hint{color:#9fb1c9;font-size:13px;margin-top:12px}
+    @media(max-width:420px){.top{align-items:flex-start}.top a{font-size:12px;padding:9px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <a href="../../index.html">← Game Hub</a>
+      <a href="../../index.html">Home</a>
+    </div>
+    <h1>🐤 Flappy Flight</h1>
+    <p class="sub">Tap, click, or press Space to fly through the pipes!</p>
+    <div class="hud"><div>SCORE: <span id="score">0</span></div><div>BEST: <span id="best">0</span></div></div>
+    <div class="gamebox">
+      <canvas id="game" width="480" height="640" aria-label="Flappy Flight game"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <h2 id="panelTitle">Ready to fly?</h2>
+          <p id="panelText">Avoid the pipes and see how far you can go. Every pipe passed earns one point.</p>
+          <button id="startBtn">START GAME</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Controls: Space / ↑ / Click / Tap · Press P to pause</p>
+  </main>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const overlay = document.getElementById('overlay');
+  const panelTitle = document.getElementById('panelTitle');
+  const panelText = document.getElementById('panelText');
+  const startBtn = document.getElementById('startBtn');
+  const W = canvas.width, H = canvas.height;
+  let bird, pipes, score, best, frame, state, lastTime = 0;
+  best = Number(localStorage.getItem('kgh-flappy-best') || 0);
+  bestEl.textContent = best;
+
+  function reset() {
+    bird = {x:112,y:285,vy:0,r:15,angle:0};
+    pipes = [];
+    score = 0;
+    frame = 0;
+    scoreEl.textContent = '0';
+    addPipe(W + 30);
+  }
+  function addPipe(x) {
+    const gap = 168;
+    const top = 95 + Math.random() * 245;
+    pipes.push({x,top,bottom:top+gap,passed:false});
+  }
+  function show(title, text, button) {
+    panelTitle.textContent = title;
+    panelText.textContent = text;
+    startBtn.textContent = button;
+    overlay.style.display = 'grid';
+  }
+  function start() {
+    reset();
+    state = 'playing';
+    overlay.style.display = 'none';
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function flap() {
+    if (state === 'playing') bird.vy = -390;
+  }
+  function endGame() {
+    state = 'over';
+    if (score > best) {
+      best = score;
+      localStorage.setItem('kgh-flappy-best', String(best));
+      bestEl.textContent = best;
+    }
+    show('Game Over!', `You scored ${score}. Best score: ${best}. Ready for another flight?`, 'PLAY AGAIN');
+  }
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#72d8ed'); sky.addColorStop(1,'#d5f5d0');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#ffffff70';
+    [[75,105,25],[300,155,18],[405,75,28]].forEach(([x,y,r])=>{
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.arc(x+r,y+5,r*.8,0,Math.PI*2);ctx.fill();
+    });
+    ctx.fillStyle='#8acb72';ctx.beginPath();ctx.moveTo(0,520);
+    for(let x=0;x<=W;x+=40)ctx.lineTo(x,500+Math.sin(x*.025)*18);
+    ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+    ctx.fillStyle='#d7bd7a';ctx.fillRect(0,570,W,70);
+    ctx.fillStyle='#b79a5d';for(let x=0;x<W;x+=34)ctx.fillRect(x,570,17,5);
+  }
+  function drawPipes() {
+    pipes.forEach(p=>{
+      const grad=ctx.createLinearGradient(p.x,0,p.x+58,0);
+      grad.addColorStop(0,'#238c45');grad.addColorStop(.5,'#65d66a');grad.addColorStop(1,'#19743a');
+      ctx.fillStyle=grad;
+      ctx.fillRect(p.x,0,58,p.top-18);
+      ctx.fillRect(p.x-5,p.top-18,68,18);
+      ctx.fillRect(p.x,p.bottom+18,58,H-p.bottom-18);
+      ctx.fillRect(p.x-5,p.bottom,68,18);
+      ctx.strokeStyle='#145c34';ctx.lineWidth=3;
+      ctx.strokeRect(p.x,0,58,p.top-18);ctx.strokeRect(p.x,p.bottom+18,58,H-p.bottom-18);
+    });
+  }
+  function drawBird() {
+    ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(bird.angle);
+    ctx.fillStyle='#ffcf45';ctx.beginPath();ctx.ellipse(0,0,19,15,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f39a25';ctx.beginPath();ctx.ellipse(-7,5,10,6,-.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(8,-5,6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#172033';ctx.beginPath();ctx.arc(10,-5,2.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ff7a35';ctx.beginPath();ctx.moveTo(17,1);ctx.lineTo(29,5);ctx.lineTo(17,9);ctx.fill();
+    ctx.restore();
+  }
+  function draw() {
+    drawBackground();drawPipes();drawBird();
+    if(state==='ready'){
+      ctx.fillStyle='#143047';ctx.font='bold 20px Arial';ctx.textAlign='center';
+      ctx.fillText('TAP TO FLY',W/2,455);
+    }
+  }
+  function update(dt) {
+    frame++;
+    bird.vy += 1050*dt;
+    bird.y += bird.vy*dt;
+    bird.angle = Math.min(.85,Math.max(-.45,bird.vy/550));
+    const speed = 190;
+    pipes.forEach(p=>{
+      p.x -= speed*dt;
+      if(!p.passed && p.x+58<bird.x){p.passed=true;score++;scoreEl.textContent=score;}
+      if(bird.x+bird.r>p.x && bird.x-bird.r<p.x+58 &&
+        (bird.y-bird.r<p.top || bird.y+bird.r>p.bottom)) endGame();
+    });
+    if(pipes.length && pipes[pipes.length-1].x<W-205) addPipe(W+10);
+    pipes=pipes.filter(p=>p.x>-80);
+    if(bird.y+bird.r>570 || bird.y-bird.r<0) endGame();
+  }
+  function loop(now) {
+    if(state!=='playing') return;
+    const dt=Math.min((now-lastTime)/1000,.033);lastTime=now;
+    update(dt);draw();
+    if(state==='playing')requestAnimationFrame(loop);
+  }
+  function action() {
+    if(state==='playing') flap();
+    else if(state==='ready') start();
+  }
+  startBtn.addEventListener('click',start);
+  canvas.addEventListener('pointerdown',e=>{e.preventDefault();action();});
+  document.addEventListener('keydown',e=>{
+    if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();action();}
+    if(e.code==='KeyP' && state==='playing'){
+      state='paused';show('Paused','Take a break, then continue your flight.','RESUME');
+      startBtn.onclick=()=>{state='playing';overlay.style.display='none';lastTime=performance.now();requestAnimationFrame(loop);startBtn.onclick=start;};
+    }
+  });
+  reset();state='ready';draw();
+})();
+</script>
+</body>
+</html>
