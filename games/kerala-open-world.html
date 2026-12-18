@@ -20,16 +20,53 @@ cube(240,.4,240,0x69a96a,0,-.25,0,false);
 // sea and sand coastline
 cube(240,.2,55,0x238eb0,0,-.08,-102,false);cube(240,.25,18,0xe5d19a,0,-.03,-65,false);
 for(let i=-4;i<=4;i++){cube(7,.035,220,0x444b50,i*28,.01,0,false);for(let z=-95;z<105;z+=12)cube(.12,.04,3,0xf2e8c9,i*28,.04,z,false)}
-for(let i=-4;i<=4;i++)cube(220,.035,7,0x444b50,0,.015,i*28,false);
+for(let i=-4;i<=4;i++)cube(220,.035,7,0x343a3d,0,.015,i*28,false);
+// Road edge lines, broken centre lines and raised pavements.
+for(let i=-4;i<=4;i++){
+ const z=i*28;
+ cube(220,.035,.13,0xe8e2c9,0,.055,z-3.25,false);
+ cube(220,.035,.13,0xe8e2c9,0,.055,z+3.25,false);
+ for(let x=-105;x<110;x+=12)cube(5,.035,.13,0xe8c95b,x,.06,z,false);
+ const x=i*28;
+ cube(.13,.035,220,0xe8e2c9,x-3.25,.055,0,false);
+ cube(.13,.035,220,0xe8e2c9,x+3.25,.055,0,false);
+ for(let z2=-105;z2<110;z2+=12)cube(.13,.035,5,0xe8c95b,x,.06,z2,false);
+}
 const solid=[];
-function house(x,z,w,d,h,color){cube(w,h,d,color,x,h/2,z);cube(w+.7,.35,d+.7,0x9b5140,x,h+.17,z);for(let yy=2;yy<h-1;yy+=2.7)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){cube(.8,1.05,.08,0x6ba4ae,x+xx,yy,z+d/2+.05,false);cube(.08,1.2,.1,0xf0d9aa,x+xx,yy,z+d/2+.1,false)}solid.push({x,z,w:w/2+1,d:d/2+1})}
+function house(x,z,w,d,h,color){
+ cube(w,h,d,color,x,h/2,z);
+ cube(w+.9,.32,d+.9,0x8e493b,x,h+.16,z);
+ cube(w+.25,.18,d+.25,0xf1d9ad,x,.18,z);
+ for(let yy=2;yy<h-1;yy+=2.7)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){
+  cube(.9,1.15,.09,0x426c78,x+xx,yy,z+d/2+.06,false);
+  cube(1.02,.09,.12,0xe9d6ad,x+xx,yy+.62,z+d/2+.12,false);
+  cube(.09,1.25,.12,0xf0d9aa,x+xx,yy,z+d/2+.12,false);
+ }
+ cube(1.05,2.1,.12,0x68412e,x-w/2+1.05,1.05,z+d/2+.08);
+ cube(1.15,.12,.35,0xe4c48c,x-w/2+1.05,2.15,z+d/2+.2);
+ // Verandah posts and roof fascia
+ for(const xx of [-w/2+.35,w/2-.35])cylinder(.07,.07,2.5,0xf0dfbd,x+xx,1.25,z+d/2+.55,8);
+ solid.push({x,z,w:w/2+1,d:d/2+1});
+}
 function palm(x,z){cylinder(.22,.38,6,0x8b633d,x,3,z);for(let a=0;a<7;a++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.48,4.5,5),mat(0x21804b));leaf.rotation.z=Math.PI/2;leaf.rotation.y=a*Math.PI/3.5;leaf.position.set(x+Math.cos(a*Math.PI/3.5)*1.45,6.1,z+Math.sin(a*Math.PI/3.5)*1.45);leaf.scale.set(.65,.35,1);scene.add(leaf)}}
 for(let x=-85;x<=85;x+=17)for(let z=-55;z<=75;z+=17){if(Math.abs(x%28)<5||Math.abs(z%28)<5)continue;if(Math.random()>.25)house(x,z,7+Math.random()*3,7,5+Math.random()*8,[0xf0c98e,0xe7a78d,0xb6d7c0,0xe7dfb9][Math.floor(Math.random()*4)]);else palm(x,z)}
 for(let i=0;i<55;i++){const x=(Math.random()-.5)*190,z=(Math.random()-.5)*180;if(Math.abs(x%28)>5&&Math.abs(z%28)>5)palm(x,z)}
 // decorative shoreline boats
 for(let i=0;i<4;i++){const boat=cube(3,.5,8,0x8a4d2e,-35+i*22,.25,-70);boat.rotation.y=.3}
 // player character
-const player=new THREE.Group();const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,10),mat(0x12a98c));torso.position.y=1.25;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xd9a77e));head.position.y=2.18;player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.25),mat(0xf0a43b));pack.position.set(0,1.3,-.48);player.add(pack);scene.add(player);
+const player=new THREE.Group();
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.78,6,12),mat(0x168b75));torso.position.y=1.28;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.32,20,16),mat(0xb9825d));head.position.y=2.16;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.325,16,10,0,Math.PI*2,0,Math.PI*.52),mat(0x202329));hair.position.y=2.25;player.add(hair);
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.52,.62,.25),mat(0xd18a32));pack.position.set(0,1.32,-.43);player.add(pack);
+const limbs=[];
+for(const side of [-1,1]){
+ const arm=new THREE.Group();arm.position.set(side*.49,1.65,0);
+ const armMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,8),mat(0xd9a77e));armMesh.position.y=-.34;arm.add(armMesh);player.add(arm);limbs.push(arm);
+ const leg=new THREE.Group();leg.position.set(side*.22,.85,0);
+ const legMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,4,8),mat(0x25394b));legMesh.position.y=-.35;leg.add(legMesh);player.add(leg);limbs.push(leg);
+}
+scene.add(player);
 const orbMat=new THREE.MeshStandardMaterial({color:0x7affdc,emissive:0x16ffb0,emissiveIntensity:2,metalness:.2,roughness:.2});const orbs=[];for(let i=0;i<5;i++){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),orbMat);g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.055,8,32),new THREE.MeshBasicMaterial({color:0xa5ffe8}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set([-55,48,-45,62,0][i],2.2,[-40,-48,48,55,-80][i]);scene.add(g);orbs.push(g)}
 let collected=0,paused=true,started=false,yVel=0,walk=0,dist=0,yaw=0,pitch=.18;const keys={};let lastPos=new THREE.Vector3();
 function blocked(x,z){return solid.some(o=>Math.abs(x-o.x)<o.w+.6&&Math.abs(z-o.z)<o.d+.6)}
@@ -43,7 +80,7 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===rende
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 document.addEventListener('pointerdown',()=>{if(started&&!paused&&innerWidth>700)renderer.domElement.requestPointerLock?.()});
 const clock=new THREE.Clock();
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);const v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const speed=keys.shift?13:7;const nx=player.position.x+v.x*speed*dt,nz=player.position.z+v.z*speed*dt;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*10;torso.position.y=1.25+Math.sin(walk)*.055;dist+=speed*dt/10;document.getElementById('distance').textContent=Math.floor(dist)+' m'}if(keys[' ']&&player.position.y<=.02)yVel=8.5;yVel-=20*dt;player.position.y=Math.max(0,player.position.y+yVel*dt);if(player.position.y===0)yVel=0;
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);const v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const speed=keys.shift?13:7;const nx=player.position.x+v.x*speed*dt,nz=player.position.z+v.z*speed*dt;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*10;torso.position.y=1.28+Math.abs(Math.sin(walk))*.035;limbs[0].rotation.x=Math.sin(walk)*.65;limbs[1].rotation.x=-Math.sin(walk)*.65;limbs[2].rotation.x=-Math.sin(walk)*.7;limbs[3].rotation.x=Math.sin(walk)*.7;dist+=speed*dt/10;document.getElementById('distance').textContent=Math.floor(dist)+' m'}if(keys[' ']&&player.position.y<=.02)yVel=8.5;yVel-=20*dt;player.position.y=Math.max(0,player.position.y+yVel*dt);if(player.position.y===0)yVel=0;
 for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.rotation.y+=dt*1.2;o.position.y=2.2+Math.sin(clock.elapsedTime*2+i)*.25;if(player.position.distanceTo(o.position)<2.4){scene.remove(o);orbs.splice(i,1);collected++;document.getElementById('orbs').textContent=collected+' / 5';notify('Energy orb collected! +100');if(collected===5){document.getElementById('mission').innerHTML='<b style="color:#5df2c1">MISSION COMPLETE!</b><br>You discovered every energy orb. Free roam and enjoy the coast!';notify('All five orbs found. Champion!')}}}
 }
 const target=new THREE.Vector3(player.position.x,1.5+player.position.y,player.position.z);const offset=new THREE.Vector3(Math.sin(yaw)*10,4.2+pitch*7,Math.cos(yaw)*10);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target);renderer.render(scene,camera)}
