@@ -5,15 +5,15 @@
 </style></head><body>
 <div id="start"><div class="intro"><div class="brand">KERALA GAME HUB • REBUILT 3D WORLD</div><h1>Kerala <span style="color:#5df2c1">Open World</span></h1><p>A fresh, lighter rebuild. Explore a Kerala-inspired town, meet pedestrians, collect glowing orbs and drive around in enterable cars.</p><p>W/S move · A/D turn · SHIFT sprint · SPACE jump · E enter/exit car · Mouse look</p><button id="startBtn" class="play">ENTER THE WORLD ↗</button></div></div>
 <div id="error" style="display:none"><div class="intro"><h1>Could not start</h1><p id="errorText"></p><button class="play" onclick="location.reload()">RELOAD</button></div></div>
-<div id="hud"><div class="top"><div class="card"><div class="brand">KERALA / EXPLORER</div><small>COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town. Find the glowing orbs and try the parked cars. Press E near a car.</div><div id="toast">Ready!</div></div>
-<div class="mobile"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">⤒</button><button id="enterBtn">E</button></div>
+<div id="hud"><div class="top"><div class="card"><div class="brand">KERALA / EXPLORER</div><small>COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town. Find the glowing orbs and try the parked cars. Press E near a car.</div><div id="toast">Ready!</div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
+<div class="mobile"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">⤒</button><button id="talkBtn">F</button><button id="enterBtn">E</button></div>
 <script type="module">
 const start=document.getElementById('start'),errorBox=document.getElementById('error'),errorText=document.getElementById('errorText');
 function fail(e){start.style.display='none';errorBox.style.display='grid';errorText.textContent=String(e?.message||e||'Unknown startup error');}
 let THREE;
 try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.1/build/three.module.js')}catch(e2){fail('Unable to load the 3D engine. Check your internet connection and reload.');throw e2}}
 let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;
-const keys={},cars=[],people=[],orbs=[],clock=new THREE.Clock();
+const keys={},cars=[],people=[],orbs=[],clock=new THREE.Clock();let talkingNpc=null;
 const hud=document.getElementById('hud'),toast=document.getElementById('toast');
 function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.remove('show'),1800)}
 try{
@@ -41,13 +41,32 @@ try{
   box(1.2,2,.12,0x67432e,x-w/2+1.1,1,z+d/2+.08);
   for(let wx=-w/2+2;wx<w/2-1;wx+=3)box(1.1,1.1,.12,0x477a86,x+wx,2.8,z+d/2+.08);
  }
+ // Kerala street details: tea stall, bus shelter, benches and street lamps
+ function streetLamp(x,z){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,6,8),material(0x41494a));pole.position.set(x,3,z);scene.add(pole);box(1.1,.09,.09,0x41494a,x+.45,5.8,z);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshBasicMaterial({color:0xffe6a1}));lamp.position.set(x+.9,5.65,z);scene.add(lamp)}
+ for(let z=-120;z<=120;z+=40){streetLamp(5,z);streetLamp(-75,z)}
+ box(9,4.2,6,0xd7bd91,27,2.1,84);box(9,.35,6.4,0x9b4435,27,4.3,84);box(9,.5,1.1,0x3c6f55,27,3.5,80.8);box(2.4,1.1,.2,0x6c4028,27,2.15,80.7);box(4,.8,.15,0x176d52,27,4.8,80.8);
+ box(7,.16,3,0x53666a,-28,.15,42);for(const x of [-31,-25])box(.14,3,.14,0x53666a,x,1.5,41);box(7,.16,3,0x8a9a9a,-28,3,42);box(5,.45,.5,0x76513a,-28,.65,43.1);
+ for(const x of [-18,18,58]){box(3,.18,.65,0x805638,x,.65,-285);for(const dx of [-1.2,1.2])box(.14,.65,.14,0x41494a,x+dx,.34,-285)}
  for(let i=0;i<95;i++){const x=(Math.random()-.5)*650,z=(Math.random()-.5)*610;if(z>-300)addTree(x,z)}
  // Distant hills
  for(let i=0;i<32;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),material(0x658b54));h.scale.set(18+Math.random()*22,8+Math.random()*12,20+Math.random()*25);h.position.set((Math.random()-.5)*650,-1,170+Math.random()*100);scene.add(h)}
- // Player
- player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,4,8),material(0x168b75));body.position.y=1.2;player.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.29,14,12),material(0xb9825d));head.position.y=2.05;player.add(head);
- const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.58,.22),material(0xd18a32));pack.position.set(0,1.25,-.38);player.add(pack);scene.add(player);
+ // Detailed third-person player character with clothing, hair, hands and shoes
+ player=new THREE.Group();
+ const pSkin=material(0xa96f4e),pShirt=material(0x176d62),pPants=material(0x263447),pHair=material(0x201a17),pShoe=material(0x242321);
+ function part(parent,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m}
+ part(player,new THREE.CapsuleGeometry(.27,.58,5,10),pShirt,0,1.27,0);
+ part(player,new THREE.CylinderGeometry(.09,.1,.16,10),pSkin,0,1.66,0);
+ part(player,new THREE.SphereGeometry(.23,18,14),pSkin,0,1.91,0);
+ part(player,new THREE.SphereGeometry(.235,16,10,0,Math.PI*2,0,Math.PI*.62),pHair,0,1.97,0);
+ const pArms=[],pLegs=[];
+ for(const side of [-1,1]){
+  const arm=part(player,new THREE.CapsuleGeometry(.085,.42,4,8),pShirt,side*.34,1.25,0);arm.rotation.z=side*.12;pArms.push(arm);
+  part(player,new THREE.SphereGeometry(.09,10,8),pSkin,side*.35,.96,.01);
+  const leg=part(player,new THREE.CapsuleGeometry(.115,.48,4,8),pPants,side*.14,.53,0);pLegs.push(leg);
+  part(player,new THREE.BoxGeometry(.22,.14,.36),pShoe,side*.14,.16,.09);
+ }
+ part(player,new THREE.BoxGeometry(.42,.52,.2),material(0xc17c2d),0,1.28,-.29);
+ scene.add(player);
  // Detailed, recognizable 3D vehicles (generic sedan, SUV and hatchback styles)
  function makeCar(x,z,color,rot=0,style=0){
   const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.3}),glass=new THREE.MeshStandardMaterial({color:0x173b4b,metalness:.35,roughness:.18}),rubber=material(0x17191b),chrome=new THREE.MeshStandardMaterial({color:0xb9c5c7,metalness:.85,roughness:.22});
@@ -99,18 +118,33 @@ try{
   const legs=[];
   for(const side of [-1,1]){const leg=capsule(.105,.43,pants,side*.13,.55,0);legs.push(leg);const shoe=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),material(0x242321));shoe.scale.set(1,.55,1.5);shoe.position.set(side*.13,.16,.06);g.add(shoe)}
   g.position.set((Math.random()-.5)*180,0,(Math.random()-.5)*180);scene.add(g);
-  people.push({g,dir:Math.random()*6.28,t:1+Math.random()*3,legs,arms,phase:Math.random()*6.28});
+  people.push({g,dir:Math.random()*6.28,t:1+Math.random()*3,legs,arms,phase:Math.random()*6.28,name:["Ravi","Meera","Arjun","Anjali","Nikhil","Lakshmi"][i%6],line:0,homeX:g.position.x,homeZ:g.position.z,targetX:g.position.x+(Math.random()-.5)*24,targetZ:g.position.z+(Math.random()-.5)*24});
  }
  // Collectible orbs
  for(let i=0;i<5;i++){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,1),new THREE.MeshStandardMaterial({color:0x6affcf,emissive:0x12d99b,emissiveIntensity:1.8}));g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.05,7,24),new THREE.MeshBasicMaterial({color:0xc0ffeb}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set([-60,55,-48,68,0][i],2.1,[-42,-55,50,60,-95][i]);scene.add(g);orbs.push(g)}
 }catch(e){fail(e);throw e}
 function nearestCar(){let best=null,dist=7;for(const c of cars){const d=player.position.distanceTo(c.group.position);if(d<dist){dist=d;best=c}}return best}
+function talkToNpc(){
+ if(activeCar){say('Exit the car before talking');return}
+ if(talkingNpc){talkingNpc.line++;showNpcLine(talkingNpc);return}
+ let nearest=null,dist=4.8;for(const p of people){const d=player.position.distanceTo(p.g.position);if(d<dist){dist=d;nearest=p}}
+ if(!nearest){say('Move closer to a person to talk');return}
+ talkingNpc=nearest;showNpcLine(nearest);
+}
+function showNpcLine(p){
+ const lines=['Namaskaram! Welcome to our town.','The beach is beautiful in the evening. You should visit it!','There is a small tea shop down the road. Try the chai.','Have a safe journey. See you around!'];
+ document.getElementById('npcName').textContent=p.name+' · Local resident';
+ document.getElementById('npcLine').textContent=lines[p.line%lines.length];
+ document.getElementById('dialogue').style.display='block';
+}
+function endNpcTalk(){talkingNpc=null;document.getElementById('dialogue').style.display='none'}
 function enterCar(){if(activeCar){player.position.copy(activeCar.group.position);player.position.x+=Math.cos(activeCar.group.rotation.y)*3;activeCar.speed=0;activeCar=null;player.visible=true;say('Exited car');return}const c=nearestCar();if(c){activeCar=c;player.visible=false;say('Driving! W/S move · A/D steer · E exit')}else say('Walk closer to a parked car')}
 function begin(){started=true;paused=false;start.style.display='none';hud.style.display='block';say('Welcome to Kerala! Use W A S D to explore')}
 document.getElementById('startBtn').addEventListener('click',begin);
 document.getElementById('pauseBtn').addEventListener('click',()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶ Resume':'Ⅱ Pause'});
 document.getElementById('enterBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)enterCar()});
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat&&started&&!paused)enterCar();if(e.code==='Space')keys.space=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
+document.getElementById('talkBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)talkToNpc()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat&&started&&!paused)enterCar();if(k==='f'&&!e.repeat&&started&&!paused)talkToNpc();if(e.code==='Space')keys.space=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')keys.space=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused)yaw-=e.movementX*.002});
@@ -118,10 +152,17 @@ renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&innerWidt
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  if(started&&!paused){
+  if(talkingNpc&&player.position.distanceTo(talkingNpc.g.position)>7)endNpcTalk();
   const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);
   if(activeCar){const c=activeCar;c.speed+=(forward*17-c.speed*1.5)*dt;c.speed=Math.max(-9,Math.min(23,c.speed));c.group.rotation.y+=turn*dt*Math.min(1,Math.abs(c.speed)/5);c.group.position.x+=Math.sin(c.group.rotation.y)*c.speed*dt;c.group.position.z+=Math.cos(c.group.rotation.y)*c.speed*dt;player.position.copy(c.group.position)}
-  else{yaw+=turn*dt*2.2;const speed=keys.shift?13:7;player.position.x+=Math.sin(yaw)*forward*speed*dt;player.position.z+=Math.cos(yaw)*forward*speed*dt;player.rotation.y=yaw;walk+=dt*8;player.position.y=keys.space&&player.position.y<.05?0.1:Math.max(0,player.position.y-dt*2);if(keys.space&&player.position.y<.12)vertical=7;if(vertical>0){player.position.y+=vertical*dt;vertical-=18*dt}else if(player.position.y>.0)player.position.y=Math.max(0,player.position.y-dt*5)}
-  for(const p of people){p.t-=dt;if(p.t<=0){p.dir+=(Math.random()-.5)*2;p.t=1+Math.random()*3}p.g.position.x+=Math.sin(p.dir)*dt*.8;p.g.position.z+=Math.cos(p.dir)*dt*.8;p.g.rotation.y=p.dir;p.phase+=dt*5;for(let j=0;j<2;j++){p.legs[j].rotation.x=Math.sin(p.phase+j*Math.PI)*.35;p.arms[j].rotation.x=-Math.sin(p.phase+j*Math.PI)*.22}}
+  else{yaw+=turn*dt*2.2;const speed=keys.shift?13:7;player.position.x+=Math.sin(yaw)*forward*speed*dt;player.position.z+=Math.cos(yaw)*forward*speed*dt;player.rotation.y=yaw;walk+=dt*8;for(let j=0;j<2;j++){pLegs[j].rotation.x=Math.sin(walk+j*Math.PI)*.45;pArms[j].rotation.x=-Math.sin(walk+j*Math.PI)*.28}player.position.y=keys.space&&player.position.y<.05?0.1:Math.max(0,player.position.y-dt*2);if(keys.space&&player.position.y<.12)vertical=7;if(vertical>0){player.position.y+=vertical*dt;vertical-=18*dt}else if(player.position.y>.0)player.position.y=Math.max(0,player.position.y-dt*5)}
+  for(const p of people){
+  if(talkingNpc===p){const dx=player.position.x-p.g.position.x,dz=player.position.z-p.g.position.z;p.g.rotation.y=Math.atan2(dx,dz)}
+  else{const dx=p.targetX-p.g.position.x,dz=p.targetZ-p.g.position.z,dist=Math.hypot(dx,dz);
+   if(dist<1.2||p.t<=0){p.targetX=p.homeX+(Math.random()-.5)*32;p.targetZ=p.homeZ+(Math.random()-.5)*32;p.t=4+Math.random()*7}
+   else{p.dir=Math.atan2(dx,dz);p.g.position.x+=Math.sin(p.dir)*dt*1.05;p.g.position.z+=Math.cos(p.dir)*dt*1.05}p.t-=dt}
+  p.phase+=dt*5;for(let j=0;j<2;j++){p.legs[j].rotation.x=Math.sin(p.phase+j*Math.PI)*.35;p.arms[j].rotation.x=-Math.sin(p.phase+j*Math.PI)*.22}
+ }
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.rotation.y+=dt;o.position.y=2.1+Math.sin(elapsed*2+i)*.2;if(player.position.distanceTo(o.position)<2.3){scene.remove(o);orbs.splice(i,1);score++;document.getElementById('orbCount').textContent=score+' / 5';say('Orb collected!');if(score===5)document.getElementById('mission').innerHTML='<b style="color:#5df2c1">MISSION COMPLETE!</b><br>You found all five orbs. Enjoy free roam!'}}
  }
  const focus=activeCar?activeCar.group:player;const target=new THREE.Vector3(focus.position.x,1.4+focus.position.y,focus.position.z);const offset=new THREE.Vector3(-Math.sin(yaw)*10,5,-Math.cos(yaw)*10);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target);renderer.render(scene,camera)}
