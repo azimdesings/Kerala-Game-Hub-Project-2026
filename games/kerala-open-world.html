@@ -24,7 +24,7 @@ function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(say
 try{
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd8ed);scene.fog=new THREE.Fog(0x9bd8ed,90,330);
  camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
- const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760;renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false,depth:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?.9:1.25));renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+ const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760;renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false,depth:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile ? 0.9 : 1.25));renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
  const hemi=new THREE.HemisphereLight(0xe7f8ff,0x506344,2.2);scene.add(hemi);
  const sun=new THREE.DirectionalLight(0xffe6bd,2.0);sun.position.set(-40,85,30);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?256:512,isMobile?256:512);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
  const materialCache=new Map(),boxGeometryCache=new Map();
@@ -273,7 +273,7 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space'
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused)yaw-=e.movementX*.002});
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&innerWidth>700)renderer.domElement.requestPointerLock?.()});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760)?.9:1.25))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760) ? 0.9 : 1.25))});
 function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  if(started&&!paused){
   if(talkingNpc&&player.position.distanceTo(talkingNpc.g.position)>7)endNpcTalk();
