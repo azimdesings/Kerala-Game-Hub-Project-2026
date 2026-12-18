@@ -24,21 +24,28 @@ function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(say
 try{
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd8ed);scene.fog=new THREE.Fog(0x9bd8ed,90,330);
  camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
- renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+ const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760;renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false,depth:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?.9:1.25));renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
  const hemi=new THREE.HemisphereLight(0xe7f8ff,0x506344,2.2);scene.add(hemi);
- const sun=new THREE.DirectionalLight(0xffe6bd,2.0);sun.position.set(-40,85,30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
- const material=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
- function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+ const sun=new THREE.DirectionalLight(0xffe6bd,2.0);sun.position.set(-40,85,30);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?256:512,isMobile?256:512);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+ const materialCache=new Map(),boxGeometryCache=new Map();
+ const material=(c)=>{if(!materialCache.has(c))materialCache.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.9}));return materialCache.get(c)};
+ function box(w,h,d,c,x,y,z,parent=scene){
+  const key=w+"|"+h+"|"+d;if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));
+  const m=new THREE.Mesh(boxGeometryCache.get(key),material(c));m.position.set(x,y,z);m.castShadow=!isMobile;m.receiveShadow=!isMobile;parent.add(m);return m
+ }
  function addTree(x,z){
-  const g=new THREE.Group(),bark=material(0x765238),leafMat=material(0x267647),leafLight=material(0x438c4e);
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.31,6.3,9),bark);trunk.position.set(0,3.05,0);trunk.rotation.z=.035;g.add(trunk);
+  const g=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.31,6.3,7),material(0x765238));trunk.position.set(0,3.05,0);trunk.rotation.z=.035;g.add(trunk);
+  // One combined low-poly ribbon mesh for all nine curved palm fronds (far fewer draw calls).
+  const verts=[],indices=[];
   for(let i=0;i<9;i++){
-   const a=i*Math.PI*2/9,dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a)),points=[];
-   for(let j=0;j<=8;j++){const t=j/8;points.push(new THREE.Vector3(dir.x*(.2+t*4.5),6+Math.sin(t*Math.PI)-t*1.7,dir.z*(.2+t*4.5)))}
-   const curve=new THREE.CatmullRomCurve3(points);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,.055,5,false),leafMat));
-   for(let j=2;j<8;j++){const p=points[j];for(const side of [-1,1]){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.12,.95,5),j%2?leafMat:leafLight);leaf.position.set(p.x-dir.z*side*.32,p.y-.05,p.z+dir.x*side*.32);leaf.rotation.set(.15,a,side*.82);g.add(leaf)}}
+   const a=i*Math.PI*2/9,dx=Math.cos(a),dz=Math.sin(a),base=verts.length/3;
+   for(let j=0;j<=7;j++){const t=j/7,r=.2+t*4.5,y=6+Math.sin(t*Math.PI)-t*1.7,wide=.06*(1-t*.65);verts.push(dx*r-dz*wide,y,dz*r+dx*wide,dx*r+dz*wide,y,dz*r-dx*wide)}
+   for(let j=0;j<7;j++){const q=base+j*2;indices.push(q,q+1,q+2,q+1,q+3,q+2)}
   }
-  for(let i=0;i<3;i++){const nut=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),material(0x72502d));nut.position.set(Math.cos(i*2.1)*.35,5.7,Math.sin(i*2.1)*.35);g.add(nut)}
+  const frondGeo=new THREE.BufferGeometry();frondGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));frondGeo.setIndex(indices);frondGeo.computeVertexNormals();
+  const fronds=new THREE.Mesh(frondGeo,new THREE.MeshStandardMaterial({color:0x2e7a43,roughness:1,side:THREE.DoubleSide}));g.add(fronds);
+  const nuts=new THREE.Mesh(new THREE.SphereGeometry(.2,7,6),material(0x72502d));for(let i=0;i<3;i++){const n=nuts.clone();n.position.set(Math.cos(i*2.1)*.35,5.7,Math.sin(i*2.1)*.35);g.add(n)}
   g.position.set(x,0,z);scene.add(g);
  }
  // Stage 1 terrain: gently rolling Kerala landscape, level around the town centre.
@@ -62,11 +69,23 @@ try{
  const rand=()=>{worldSeed=(worldSeed*1664525+1013904223)>>>0;return worldSeed/4294967296};
  const houseColors=[0xf0c98f,0xe3a58d,0xb8d4bd,0xe7dfbd,0xc5b4dc,0xd9b58b];
  function makeKeralaHouse(x,z,w,d,h,color){
-  const g=new THREE.Group(),wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));wall.position.y=h/2;g.add(wall);
-  const roofMat=material(0x874737),half=w/2+.9,ridge=h+.95,eave=h+.12;
-  const left=new THREE.Mesh(new THREE.BoxGeometry(half*1.42,.22,d+1.6),roofMat);left.position.set(-half*.34,(ridge+eave)/2,0);left.rotation.z=-.48;g.add(left);
-  const right=new THREE.Mesh(new THREE.BoxGeometry(half*1.42,.22,d+1.6),roofMat);right.position.set(half*.34,(ridge+eave)/2,0);right.rotation.z=.48;g.add(right);
-  const ridgeBeam=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,d+1.8),material(0x59352b));ridgeBeam.position.set(0,ridge,0);g.add(ridgeBeam);
+  const g=new THREE.Group();
+  const wallMat=material(color),wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);wall.position.y=h/2;g.add(wall);
+  // Correct Kerala gable: the roof ridge is HIGH in the centre and both eaves slope DOWN outwards ( / ).
+  const half=w/2+1.0,depth=d/2+.85,ridge=h+1.65,eave=h+.12;
+  const roofGeo=new THREE.BufferGeometry();
+  roofGeo.setAttribute('position',new THREE.Float32BufferAttribute([
+   -half,eave,-depth, 0,ridge,-depth, 0,ridge,depth, -half,eave,depth,
+    0,ridge,-depth, half,eave,-depth, half,eave,depth, 0,ridge,depth
+  ],3));
+  roofGeo.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);roofGeo.computeVertexNormals();
+  const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:0x874737,roughness:.94,side:THREE.DoubleSide}));roof.castShadow=!isMobile;roof.receiveShadow=!isMobile;g.add(roof);
+  // Contrasting fascia and a raised ridge cap make the pitched roof clearly readable.
+  for(const side of [-1,1]){const fascia=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,d+1.8),material(0x59352b));fascia.position.set(side*half,eave-.06,0);g.add(fascia)}
+  const ridgeCap=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,d+1.9,8),material(0x653b30));ridgeCap.rotation.x=Math.PI/2;ridgeCap.position.set(0,ridge+.04,0);g.add(ridgeCap);
+  // Front and rear triangular gable infill beneath the roof peak.
+  const gableGeo=new THREE.BufferGeometry();gableGeo.setAttribute('position',new THREE.Float32BufferAttribute([-w/2,h,-d/2-.015,w/2,h,-d/2-.015,0,ridge-.12,-d/2-.015,-w/2,h,d/2+.015,w/2,h,d/2+.015,0,ridge-.12,d/2+.015],3));gableGeo.setIndex([0,1,2,3,5,4]);gableGeo.computeVertexNormals();
+  const gables=new THREE.Mesh(gableGeo,wallMat);gables.material=wallMat;g.add(gables);
   const porch=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.22,1.45),material(0xc8b18d));porch.position.set(0,.14,d/2+.68);g.add(porch);
   for(const px of [-w*.31,w*.31]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.5,8),material(0xe8ddc6));post.position.set(px,1.35,d/2+1.1);g.add(post)}
   const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2,.12),material(0x68452e));door.position.set(0,1,d/2+.07);g.add(door);
@@ -100,7 +119,9 @@ try{
   const x=-300+col*125+(row%2)*18,z=275+row*27,plot=new THREE.Mesh(new THREE.PlaneGeometry(105,20),new THREE.MeshStandardMaterial({color:row%2?0x6b9650:0x789b55,roughness:1,side:THREE.DoubleSide}));
   plot.rotation.x=-Math.PI/2;plot.position.set(x,-.12,z);scene.add(plot);
   const channel=new THREE.Mesh(new THREE.BoxGeometry(105,.08,.45),material(0x397d83));channel.position.set(x,-.05,z-10);scene.add(channel);
-  for(let k=0;k<34;k++){const px=x+(rand()-.5)*98,pz=z+(rand()-.5)*16,stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.42,4),material(0x87a94b));stem.position.set(px,.12,pz);scene.add(stem)}
+  // Instanced rice shoots: hundreds of stalks rendered in a handful of draw calls.
+  if(!window.__riceInstances){const riceGeo=new THREE.CylinderGeometry(.018,.025,.42,4),riceMat=material(0x87a94b);window.__riceInstances=new THREE.InstancedMesh(riceGeo,riceMat,510);window.__riceInstances.count=0;window.__riceDummy=new THREE.Object3D();scene.add(window.__riceInstances)}
+  for(let k=0;k<34;k++){const px=x+(rand()-.5)*98,pz=z+(rand()-.5)*16,dummy=window.__riceDummy;dummy.position.set(px,.12,pz);dummy.rotation.set(0,rand()*Math.PI,0);dummy.updateMatrix();window.__riceInstances.setMatrixAt(window.__riceInstances.count++,dummy.matrix)}
  }
  // Layered distant ridgelines frame the horizon.
  for(let layer=0;layer<3;layer++)for(let i=0;i<16;i++){const h=20+rand()*24,w=28+rand()*35,hill=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),material([0x547c55,0x456e4d,0x385f49][layer]));hill.scale.set(w,h,w*.8);hill.position.set(-360+i*48,-3-layer*2,315+layer*34+rand()*15);scene.add(hill)}
@@ -252,7 +273,7 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space'
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused)yaw-=e.movementX*.002});
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&innerWidth>700)renderer.domElement.requestPointerLock?.()});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760)?.9:1.25))});
 function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  if(started&&!paused){
   if(talkingNpc&&player.position.distanceTo(talkingNpc.g.position)>7)endNpcTalk();
