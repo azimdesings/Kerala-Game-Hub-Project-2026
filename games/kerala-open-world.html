@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07131c"><title>Kerala Open World | Kerala Game Hub</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#09151b;color:#fff;font:14px system-ui,Arial}canvas{display:block}#start,#error{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(135deg,#07131cf5,#0b4238e8);padding:20px}.intro{max-width:560px;text-align:center;padding:32px;border:1px solid #ffffff2c;border-radius:24px;background:#071722f2}.intro h1{font-size:clamp(34px,7vw,58px);margin:12px}.intro p{color:#bdd0d5;line-height:1.6}.brand{color:#5df2c1;font-weight:900;letter-spacing:2px}.play{border:0;border-radius:12px;background:#5df2c1;color:#06231c;padding:15px 24px;font-weight:900;font-size:16px;cursor:pointer}#hud{position:fixed;inset:0;pointer-events:none;display:none}.top{display:flex;justify-content:space-between;gap:8px;padding:12px}.card{background:#071722dd;border:1px solid #ffffff25;border-radius:13px;padding:10px 13px;backdrop-filter:blur(8px)}.stat{font-weight:800;font-size:18px}.actions{pointer-events:auto;display:flex;gap:7px}.ui{background:#102d36;color:white;border:1px solid #ffffff33;border-radius:9px;padding:9px 12px;font-weight:700}#mission{position:absolute;bottom:14px;left:14px;max-width:270px;line-height:1.5}#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);opacity:0;background:#071722eF;border:1px solid #5df2c1;padding:10px 16px;border-radius:24px;transition:.2s}#toast.show{opacity:1}.mobile{position:fixed;right:12px;bottom:18px;display:none;gap:7px;pointer-events:auto}.mobile button{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff66;background:#092b30dd;color:white;font-size:18px;touch-action:none}@media(max-width:700px){.mobile{display:flex}.top{padding:7px}.card{padding:8px;font-size:12px}#mission{max-width:190px;font-size:12px}}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#09151b;color:#fff;font:14px system-ui,Arial}canvas{display:block}#start,#error{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(135deg,#07131cf5,#0b4238e8);padding:20px}.intro{max-width:560px;text-align:center;padding:32px;border:1px solid #ffffff2c;border-radius:24px;background:#071722f2}.intro h1{font-size:clamp(34px,7vw,58px);margin:12px}.intro p{color:#bdd0d5;line-height:1.6}.brand{color:#5df2c1;font-weight:900;letter-spacing:2px}.play{border:0;border-radius:12px;background:#5df2c1;color:#06231c;padding:15px 24px;font-weight:900;font-size:16px;cursor:pointer}#hud{position:fixed;inset:0;pointer-events:none;display:none}.top{display:flex;justify-content:space-between;gap:8px;padding:12px}.card{background:#071722dd;border:1px solid #ffffff25;border-radius:13px;padding:10px 13px;backdrop-filter:blur(8px)}.stat{font-weight:800;font-size:18px}.actions{pointer-events:auto;display:flex;gap:7px}.ui{background:#102d36;color:white;border:1px solid #ffffff33;border-radius:9px;padding:9px 12px;font-weight:700}#mission{position:absolute;bottom:14px;left:14px;max-width:270px;line-height:1.5}#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);opacity:0;background:#071722eF;border:1px solid #5df2c1;padding:10px 16px;border-radius:24px;transition:.2s}#toast.show{opacity:1}.mobile{position:fixed;right:12px;bottom:18px;display:none;gap:7px;pointer-events:auto}.mobile button{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff66;background:#092b30dd;color:white;font-size:18px;touch-action:none}@font-face{font-family:'Noto Malayalam';src:url('https://fonts.gstatic.com/s/notosansmalayalam/v27/4UaErENHsxJlGDuGo1OIlL3Owp4.woff2') format('woff2');font-display:swap} @media(max-width:700px){.mobile{display:flex}.top{padding:7px}.card{padding:8px;font-size:12px}#mission{max-width:190px;font-size:12px}}
 </style></head><body>
-<div id="start"><div class="intro"><div class="brand">KERALA GAME HUB • REBUILT 3D WORLD</div><h1>Kerala <span style="color:#5df2c1">Open World</span></h1><p>A fresh, lighter rebuild. Explore a Kerala-inspired town, meet pedestrians, collect glowing orbs and drive around in enterable cars.</p><p>W/S move · A/D turn · SHIFT sprint · SPACE jump · E enter/exit car · Mouse look</p><button id="startBtn" class="play">ENTER THE WORLD ↗</button></div></div>
+<div id="start"><div class="intro"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരള ഗെയിം ഹബ് • ദൈവത്തിന്റെ സ്വന്തം നാട്</div><h1>കേരളം <span style="color:#5df2c1">Open World</span></h1><p>നാടൻ ചായക്കടകളും മലയാളം ബോർഡുകളും നാട്ടുകാരും പച്ചപ്പും നിറഞ്ഞ കേരളത്തിലേക്ക് സ്വാഗതം!</p><p>W/S move · A/D turn · SHIFT sprint · SPACE jump · E enter/exit car · Mouse look</p><button id="startBtn" class="play">ENTER THE WORLD ↗</button></div></div>
 <div id="error" style="display:none"><div class="intro"><h1>Could not start</h1><p id="errorText"></p><button class="play" onclick="location.reload()">RELOAD</button></div></div>
-<div id="hud"><div class="top"><div class="card"><div class="brand">KERALA / EXPLORER</div><small>COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town. Find the glowing orbs and try the parked cars. Press E near a car.</div><div id="toast">Ready!</div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
+<div id="hud"><div class="top"><div class="card"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരളം / യാത്രികൻ</div><small>മലയാള നാട് • COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town. Find the glowing orbs and try the parked cars. Press E near a car.</div><div id="toast">Ready!</div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
 <div class="mobile"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">⤒</button><button id="talkBtn">F</button><button id="enterBtn">E</button></div>
 <script type="module">
 const start=document.getElementById('start'),errorBox=document.getElementById('error'),errorText=document.getElementById('errorText');
@@ -120,6 +120,34 @@ try{
   g.position.set((Math.random()-.5)*180,0,(Math.random()-.5)*180);scene.add(g);
   people.push({g,dir:Math.random()*6.28,t:1+Math.random()*3,legs,arms,phase:Math.random()*6.28,name:["Ravi","Meera","Arjun","Anjali","Nikhil","Lakshmi"][i%6],line:0,homeX:g.position.x,homeZ:g.position.z,targetX:g.position.x+(Math.random()-.5)*24,targetZ:g.position.z+(Math.random()-.5)*24});
  }
+ // Kerala identity layer: Malayalam shop signs, familiar local storefronts and roadside details.
+ function signTexture(ml,en,bg=0x174d3b){
+  const c=document.createElement('canvas');c.width=768;c.height=220;const ctx=c.getContext('2d');
+  ctx.fillStyle='#'+bg.toString(16).padStart(6,'0');ctx.fillRect(0,0,768,220);
+  ctx.strokeStyle='#f3d58a';ctx.lineWidth=9;ctx.strokeRect(8,8,752,204);
+  ctx.textAlign='center';ctx.fillStyle='#fff5d7';ctx.font='bold 76px "Noto Malayalam", sans-serif';ctx.fillText(ml,384,105);
+  ctx.fillStyle='#f7d98b';ctx.font='bold 34px system-ui';ctx.fillText(en,384,166);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t});
+ }
+ function shop(x,z,ml,en,color=0x3b7652){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(10,5.5,7),material(0xe5d5b6));body.position.y=2.75;g.add(body);
+  const awning=new THREE.Mesh(new THREE.BoxGeometry(10.5,.45,2),material(color));awning.position.set(0,4.8,3.8);g.add(awning);
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(9.5,1.75),signTexture(ml,en,color));board.position.set(0,4.05,3.56);g.add(board);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.7,.16),material(0x67432e));door.position.set(-3,1.35,3.55);g.add(door);
+  for(const xx of [0,2.5]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.5,.12),material(0x39717a));win.position.set(xx,2.4,3.57);g.add(win)}
+  g.position.set(x,0,z);scene.add(g);
+ }
+ shop(42,84,'അമ്മൂസ് ചായക്കട','AMMUS TEA SHOP',0x9c3e2d);
+ shop(-45,44,'മലബാർ സ്റ്റോർ','MALABAR STORES',0x246447);
+ shop(82,-72,'ജനത ബേക്കറി','JANATHA BAKERY',0x8a4b22);
+ shop(-88,-88,'കുടുംബശ്രീ കഫേ','KUDUMBASHREE CAFE',0x9b3552);
+ // Coconut-leaf fencing, banana plants and a paddy patch
+ for(let i=0;i<18;i++){const x=112+i*1.25;box(.12,1.3,.12,0x765335,x,.65,110);box(1.25,.1,.12,0x9a7749,x,.95,110)}
+ for(let i=0;i<14;i++){const x=150+(i%7)*4,z=95+Math.floor(i/7)*5;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.06,.1,2.1,7),material(0x47783c));stem.position.set(x,1,z);scene.add(stem);for(let j=0;j<4;j++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.32,2.8,5),material(0x398342));leaf.position.set(x+(j-1.5)*.35,2,z);leaf.rotation.z=(j-1.5)*.3;scene.add(leaf)}}
+ // Bus stop with bilingual route board
+ box(7,.18,2.4,0x66787a,65,.15,46);for(const x of [62,68])box(.15,3,.15,0x4a5556,x,1.5,46);box(7,.15,2.5,0x9a9d91,65,3,46);
+ const busSign=new THREE.Mesh(new THREE.PlaneGeometry(5.8,1.15),signTexture('ബസ് സ്റ്റോപ്പ്','BUS STOP',0x174f79));busSign.position.set(65,2.4,44.72);scene.add(busSign);
  // Collectible orbs
  for(let i=0;i<5;i++){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,1),new THREE.MeshStandardMaterial({color:0x6affcf,emissive:0x12d99b,emissiveIntensity:1.8}));g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.05,7,24),new THREE.MeshBasicMaterial({color:0xc0ffeb}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set([-60,55,-48,68,0][i],2.1,[-42,-55,50,60,-95][i]);scene.add(g);orbs.push(g)}
 }catch(e){fail(e);throw e}
@@ -132,8 +160,8 @@ function talkToNpc(){
  talkingNpc=nearest;showNpcLine(nearest);
 }
 function showNpcLine(p){
- const lines=['Namaskaram! Welcome to our town.','The beach is beautiful in the evening. You should visit it!','There is a small tea shop down the road. Try the chai.','Have a safe journey. See you around!'];
- document.getElementById('npcName').textContent=p.name+' · Local resident';
+ const lines=['നമസ്കാരം! നമ്മുടെ നാട്ടിലേക്ക് സ്വാഗതം!','വൈകുന്നേരം കടൽത്തീരത്ത് നല്ല കാറ്റാണ്. ഒന്ന് പോയി നോക്കൂ!','അടുത്തുള്ള ചായക്കടയിലെ ചായ അടിപൊളിയാണ്!','ശരി, പിന്നെ കാണാം. യാത്ര സുഖകരമാകട്ടെ!'];
+ document.getElementById('npcName').textContent=p.name+' · നാട്ടുകാരൻ / നാട്ടുകാരി';
  document.getElementById('npcLine').textContent=lines[p.line%lines.length];
  document.getElementById('dialogue').style.display='block';
 }
