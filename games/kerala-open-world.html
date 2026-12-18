@@ -41,6 +41,17 @@ try{
   for(let i=0;i<3;i++){const nut=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),material(0x72502d));nut.position.set(Math.cos(i*2.1)*.35,5.7,Math.sin(i*2.1)*.35);g.add(nut)}
   g.position.set(x,0,z);scene.add(g);
  }
+ // Stage 1 terrain: gently rolling Kerala landscape, level around the town centre.
+ const terrainGeo=new THREE.PlaneGeometry(700,700,120,120);
+ const terrainPos=terrainGeo.attributes.position;
+ for(let i=0;i<terrainPos.count;i++){
+  const x=terrainPos.getX(i),z=-terrainPos.getY(i);
+  const edge=Math.max(0,Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-155)/150));
+  const rise=edge*edge*(3.5+Math.sin(x*.025)*2.2+Math.cos(z*.031)*2.8+Math.sin((x+z)*.018)*1.6);
+  terrainPos.setZ(i,rise);
+ }
+ terrainGeo.computeVertexNormals();terrainGeo.rotateX(-Math.PI/2);
+ const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66894c,roughness:1}));terrain.position.y=-.15;terrain.receiveShadow=true;scene.add(terrain);
  box(700,.4,75,0x168eaf,0,-.25,-360);box(700,.35,16,0xe6d29b,0,-.12,-314);
  // Road grid and lane markings
  for(let i=-4;i<=4;i++){box(7,.08,700,0x42494b,i*40,.02,0);box(700,.08,7,0x42494b,0,.03,i*40);
