@@ -9,9 +9,11 @@
 <div class="mobile"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">⤒</button><button id="talkBtn">F</button><button id="enterBtn">E</button></div>
 <script type="module">
 const start=document.getElementById('start'),errorBox=document.getElementById('error'),errorText=document.getElementById('errorText');
-function fail(e){start.style.display='none';errorBox.style.display='grid';errorText.textContent=String(e?.message||e||'Unknown startup error');}
+function fail(e){start.style.display='none';errorBox.style.display='grid';errorText.textContent=String(e?.stack||e?.message||e||'Unknown startup error');}
+addEventListener('error',e=>fail(e.error||e.message));
+addEventListener('unhandledrejection',e=>fail(e.reason));
 let THREE;
-try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.1/build/three.module.js')}catch(e2){fail('Unable to load the 3D engine. Check your internet connection and reload.');throw e2}}
+try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.1/build/three.module.js')}catch(e2){try{THREE=await import('https://esm.sh/three@0.160.1')}catch(e3){fail('3D engine could not load from three sources. Check internet and reload. Details: '+(e3?.message||e2?.message||e?.message));throw e3}}}
 let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;
 const pArms=[],pLegs=[];
 const keys={},cars=[],people=[],orbs=[],clock=new THREE.Clock();let talkingNpc=null;
@@ -179,7 +181,7 @@ document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpo
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused)yaw-=e.movementX*.002});
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&innerWidth>700)renderer.domElement.requestPointerLock?.()});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
+function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  if(started&&!paused){
   if(talkingNpc&&player.position.distanceTo(talkingNpc.g.position)>7)endNpcTalk();
   const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
@@ -194,6 +196,6 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  }
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.rotation.y+=dt;o.position.y=2.1+Math.sin(elapsed*2+i)*.2;if(player.position.distanceTo(o.position)<2.3){scene.remove(o);orbs.splice(i,1);score++;document.getElementById('orbCount').textContent=score+' / 5';say('Orb collected!');if(score===5)document.getElementById('mission').innerHTML='<b style="color:#5df2c1">MISSION COMPLETE!</b><br>You found all five orbs. Enjoy free roam!'}}
  }
- const focus=activeCar?activeCar.group:player;const target=new THREE.Vector3(focus.position.x,1.4+focus.position.y,focus.position.z);const offset=new THREE.Vector3(-Math.sin(yaw)*10,5,-Math.cos(yaw)*10);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target);renderer.render(scene,camera)}
+ const focus=activeCar?activeCar.group:player;const target=new THREE.Vector3(focus.position.x,1.4+focus.position.y,focus.position.z);const offset=new THREE.Vector3(-Math.sin(yaw)*10,5,-Math.cos(yaw)*10);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target);renderer.render(scene,camera)}catch(e){paused=true;fail('Game loop error: '+(e?.stack||e?.message||e));}}
 animate();
 </script></body></html>
