@@ -61,7 +61,7 @@ try{
  const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66894c,roughness:1}));terrain.position.y=-.15;terrain.receiveShadow=true;scene.add(terrain);
  box(700,.4,75,0x168eaf,0,-.25,-360);box(700,.35,16,0xe6d29b,0,-.12,-314);
  // Road grid and lane markings
- for(let i=-4;i<=4;i++){box(13,.08,700,0x42494b,i*40,.02,0);box(700,.08,13,0x42494b,0,.03,i*40);
+ for(let i=-8;i<=8;i++){box(13,.08,700,0x42494b,i*40,.02,0);box(700,.08,13,0x42494b,0,.03,i*40);
   for(let p=-330;p<340;p+=20){box(.12,.025,3,0xf0e5c5,i*40,.08,p);box(3,.025,.12,0xe8c95b,p,.08,i*40)}}
  // Kerala-style buildings in the blocks between roads
  // Fixed-seed town generation: the same streets and homes appear on every visit.
@@ -260,7 +260,7 @@ try{
   const board=new THREE.Mesh(new THREE.PlaneGeometry(10,1.55),signTexture("കേരള പോലീസ്","KERALA POLICE",0x174b80));board.position.set(0,5.5,6.12);g.add(board);
   g.position.set(x,0,z);scene.add(g);
  }
- policeStation(105,-35);
+ policeStation(105,-20);
  shop(-125,125,"പുത്തൻ കട","PUTHEN STORES",0x356b83);
  shop(165,125,"നാടൻ ഹോട്ടൽ","NAADAN HOTEL",0x9b542e);
  shop(-165,-125,"മെഡിക്കൽസ്","MEDICALS",0x347d6a);
@@ -305,7 +305,7 @@ document.getElementById('pauseBtn').addEventListener('click',()=>{paused=!paused
 document.getElementById('enterBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)enterCar()});
 document.getElementById("talkBtn").addEventListener("pointerdown",e=>{e.preventDefault();if(started&&!paused)talkToNpc()});
 document.getElementById("phoneBtn").addEventListener("click",()=>document.getElementById("phonePanel").classList.toggle("open"));document.getElementById("phoneClose").addEventListener("click",()=>document.getElementById("phonePanel").classList.remove("open"));
-function setQuality(mode){const low=mode==="low";renderer.setPixelRatio(Math.min(devicePixelRatio,low?0.65:(isMobile?0.9:1.1)));renderer.shadowMap.enabled=!low&&!isMobile;renderer.setSize(innerWidth,innerHeight);scene.fog.far=low?210:330;document.getElementById("qualityInfo").textContent=low?"Smooth mode active: lower resolution and no shadows.":"Balanced mode active: clearer view with device-safe shadows.";say(low?"Smooth mode enabled":"Balanced mode enabled")}
+function setQuality(mode){const low=mode==="low";renderer.setPixelRatio(Math.min(devicePixelRatio,low?0.65:((/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760)?0.9:1.1)));renderer.shadowMap.enabled=!low&&!isMobile;renderer.setSize(innerWidth,innerHeight);scene.fog.far=low?210:330;document.getElementById("qualityInfo").textContent=low?"Smooth mode active: lower resolution and no shadows.":"Balanced mode active: clearer view with device-safe shadows.";say(low?"Smooth mode enabled":"Balanced mode enabled")}
 document.getElementById("qualityLow").addEventListener("click",()=>setQuality("low"));document.getElementById("qualityUltra").addEventListener("click",()=>setQuality("balanced"));
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat&&started&&!paused)enterCar();if(k==='f'&&!e.repeat&&started&&!paused){e.preventDefault();talkToNpc();}if(e.code==='Space')keys.space=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')keys.space=false});
