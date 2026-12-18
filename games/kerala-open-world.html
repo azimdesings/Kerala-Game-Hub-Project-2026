@@ -10,6 +10,8 @@
 <script type="module">
 const start=document.getElementById('start'),errorBox=document.getElementById('error'),errorText=document.getElementById('errorText');
 function fail(e){start.style.display='none';errorBox.style.display='grid';errorText.textContent=String(e?.stack||e?.message||e||'Unknown startup error');}
+let startRequested=false,gameReady=false;
+start.addEventListener('click',()=>{startRequested=true;if(gameReady)begin()});
 addEventListener('error',e=>fail(e.error||e.message));
 addEventListener('unhandledrejection',e=>fail(e.reason));
 let THREE;
@@ -171,7 +173,7 @@ function showNpcLine(p){
 function endNpcTalk(){talkingNpc=null;document.getElementById('dialogue').style.display='none'}
 function enterCar(){if(activeCar){player.position.copy(activeCar.group.position);player.position.x+=Math.cos(activeCar.group.rotation.y)*3;activeCar.speed=0;activeCar=null;player.visible=true;say('Exited car');return}const c=nearestCar();if(c){activeCar=c;player.visible=false;say('Driving! W/S move · A/D steer · E exit')}else say('Walk closer to a parked car')}
 function begin(){started=true;paused=false;start.style.display='none';hud.style.display='block';say('Welcome to Kerala! Use W A S D to explore')}
-document.getElementById('startBtn').addEventListener('click',begin);
+gameReady=true;if(startRequested)begin();
 document.getElementById('pauseBtn').addEventListener('click',()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶ Resume':'Ⅱ Pause'});
 document.getElementById('enterBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)enterCar()});
 document.getElementById('talkBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)talkToNpc()});
