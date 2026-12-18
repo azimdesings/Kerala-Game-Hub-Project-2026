@@ -148,7 +148,8 @@ document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElem
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.repeat&&started&&!paused)enterExitVehicle();keys[e.key.toLowerCase()]=true;if(e.code==='Space')keys[' ']=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
 document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')keys[' ']=false});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused){yaw-=e.movementX*.0025;pitch=THREE.MathUtils.clamp(pitch+e.movementY*.0015,-.15,.65)}});
-document.getElementById('mobileEnter').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)enterExitVehicle()});\ndocument.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
+document.getElementById('mobileEnter').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)enterExitVehicle()});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 document.addEventListener('pointerdown',()=>{if(started&&!paused&&innerWidth>700)renderer.domElement.requestPointerLock?.()});
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){
