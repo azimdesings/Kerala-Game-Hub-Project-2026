@@ -52,6 +52,14 @@ for(const x of [-1.12,1.12])for(const z of [-1.42,1.42]){
  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.325,16),mat(0x30383d));hub.rotation.z=Math.PI/2;pivot.add(hub);
  wheels.push({pivot,tire,front:z>0});
 }
+// Real-world vehicle details: door shut lines, handles, mirrors and front grille.
+for(const side of [-1,1]){
+ const seam=new THREE.Mesh(new THREE.BoxGeometry(.018,.48,1.42),new THREE.MeshStandardMaterial({color:0x064c70,roughness:.55}));seam.position.set(side*1.064,.91,-.05);car.add(seam);
+ for(const z of [-.55,.62]){const handle=new THREE.Mesh(new THREE.BoxGeometry(.035,.055,.24),chrome);handle.position.set(side*1.075,1.12,z);car.add(handle)}
+ const sill=new THREE.Mesh(new THREE.BoxGeometry(.06,.12,2.15),paint);sill.position.set(side*1.04,.48,-.05);car.add(sill);
+}
+const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.2,.045),new THREE.MeshStandardMaterial({color:0x18252b,metalness:.45,roughness:.4}));grille.position.set(0,.82,2.17);car.add(grille);
+for(let i=0;i<5;i++){const slat=new THREE.Mesh(new THREE.BoxGeometry(.62,.018,.055),chrome);slat.position.set(0,.75+i*.035,2.2);car.add(slat)}
 scene.add(car);
 let level=1,score=0,speed=0,steer=0,paused=true,started=false,done=false,elapsed=0;const keys={};let barriers=[],target=null,parkingLines=[];
 function clearLevel(){for(const o of [...barriers,...parkingLines])scene.remove(o);barriers=[];parkingLines=[];if(target)scene.remove(target)}
