@@ -13,10 +13,13 @@ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff5ff,0x526b49,2.1));const sun=new THREE.DirectionalLight(0xffedce,3);sun.position.set(-35,65,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
 const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function surfaceTexture(base,spots,count,repeat=8){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<count;i++){x.globalAlpha=.08+Math.random()*.18;x.fillStyle=spots[Math.floor(Math.random()*spots.length)];const s=1+Math.random()*7;x.fillRect(Math.random()*512,Math.random()*512,s,s)}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const grassMap=surfaceTexture('#668d50',['#344f32','#9ab66b','#c3b77a'],6500,12);
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({map:grassMap,roughness:1}));grass.rotation.x=-Math.PI/2;grass.position.y=-.035;grass.receiveShadow=true;scene.add(grass);
 function cube(w,h,d,c,x,y,z,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m}
 function cylinder(rt,rb,h,c,x,y,z,seg=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
 function sphere(r,c,x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
-cube(240,.4,240,0x69a96a,0,-.25,0,false);
+cube(240,.25,240,0x526f45,0,-.2,0,false);
 // sea and sand coastline
 cube(240,.2,55,0x238eb0,0,-.08,-102,false);cube(240,.25,18,0xe5d19a,0,-.03,-65,false);
 for(let i=-4;i<=4;i++){cube(7,.035,220,0x444b50,i*28,.01,0,false);for(let z=-95;z<105;z+=12)cube(.12,.04,3,0xf2e8c9,i*28,.04,z,false)}
