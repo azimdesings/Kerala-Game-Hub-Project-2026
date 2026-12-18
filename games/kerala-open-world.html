@@ -12,7 +12,8 @@ const start=document.getElementById('start'),errorBox=document.getElementById('e
 function fail(e){start.style.display='none';errorBox.style.display='grid';errorText.textContent=String(e?.message||e||'Unknown startup error');}
 let THREE;
 try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.1/build/three.module.js')}catch(e2){fail('Unable to load the 3D engine. Check your internet connection and reload.');throw e2}}
-let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;\nconst pArms=[],pLegs=[];
+let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;
+const pArms=[],pLegs=[];
 const keys={},cars=[],people=[],orbs=[],clock=new THREE.Clock();let talkingNpc=null;
 const hud=document.getElementById('hud'),toast=document.getElementById('toast');
 function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.remove('show'),1800)}
@@ -181,7 +182,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  if(started&&!paused){
   if(talkingNpc&&player.position.distanceTo(talkingNpc.g.position)>7)endNpcTalk();
-  const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);
+  const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
   if(activeCar){const c=activeCar;c.speed+=(forward*17-c.speed*1.5)*dt;c.speed=Math.max(-9,Math.min(23,c.speed));c.group.rotation.y+=turn*dt*Math.min(1,Math.abs(c.speed)/5);c.group.position.x+=Math.sin(c.group.rotation.y)*c.speed*dt;c.group.position.z+=Math.cos(c.group.rotation.y)*c.speed*dt;player.position.copy(c.group.position)}
   else{yaw+=turn*dt*2.2;const speed=keys.shift?13:7;player.position.x+=Math.sin(yaw)*forward*speed*dt;player.position.z+=Math.cos(yaw)*forward*speed*dt;player.rotation.y=yaw;walk+=dt*8;for(let j=0;j<2;j++){pLegs[j].rotation.x=Math.sin(walk+j*Math.PI)*.45;pArms[j].rotation.x=-Math.sin(walk+j*Math.PI)*.28}player.position.y=keys.space&&player.position.y<.05?0.1:Math.max(0,player.position.y-dt*2);if(keys.space&&player.position.y<.12)vertical=7;if(vertical>0){player.position.y+=vertical*dt;vertical-=18*dt}else if(player.position.y>.0)player.position.y=Math.max(0,player.position.y-dt*5)}
   for(const p of people){
