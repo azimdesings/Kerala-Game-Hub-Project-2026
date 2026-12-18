@@ -9,7 +9,7 @@
   terrainPos.setZ(i,rise);
  }
  terrainGeo.computeVertexNormals();terrainGeo.rotateX(-Math.PI/2);
- const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66894c,roughness:1}));terrain.position.y=-.58;terrain.receiveShadow=true;scene.add(terrain);
+ const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66894c,roughness:1}));terrain.position.y=-.15;terrain.receiveShadow=true;scene.add(terrain);
  // sea and beach on the northern edge
  function addTree(x,z){
   const g=new THREE.Group(),bark=material(0x765238),leafMat=material(0x267647),leafLight=material(0x438c4e);
