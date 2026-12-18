@@ -118,7 +118,7 @@ renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&innerWidt
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  if(started&&!paused){
-  const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+  const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);
   if(activeCar){const c=activeCar;c.speed+=(forward*17-c.speed*1.5)*dt;c.speed=Math.max(-9,Math.min(23,c.speed));c.group.rotation.y+=turn*dt*Math.min(1,Math.abs(c.speed)/5);c.group.position.x+=Math.sin(c.group.rotation.y)*c.speed*dt;c.group.position.z+=Math.cos(c.group.rotation.y)*c.speed*dt;player.position.copy(c.group.position)}
   else{yaw+=turn*dt*2.2;const speed=keys.shift?13:7;player.position.x+=Math.sin(yaw)*forward*speed*dt;player.position.z+=Math.cos(yaw)*forward*speed*dt;player.rotation.y=yaw;walk+=dt*8;player.position.y=keys.space&&player.position.y<.05?0.1:Math.max(0,player.position.y-dt*2);if(keys.space&&player.position.y<.12)vertical=7;if(vertical>0){player.position.y+=vertical*dt;vertical-=18*dt}else if(player.position.y>.0)player.position.y=Math.max(0,player.position.y-dt*5)}
   for(const p of people){p.t-=dt;if(p.t<=0){p.dir+=(Math.random()-.5)*2;p.t=1+Math.random()*3}p.g.position.x+=Math.sin(p.dir)*dt*.8;p.g.position.z+=Math.cos(p.dir)*dt*.8;p.g.rotation.y=p.dir;p.phase+=dt*5;for(let j=0;j<2;j++){p.legs[j].rotation.x=Math.sin(p.phase+j*Math.PI)*.35;p.arms[j].rotation.x=-Math.sin(p.phase+j*Math.PI)*.22}}
