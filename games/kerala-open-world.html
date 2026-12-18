@@ -5,7 +5,7 @@
 </style></head><body>
 <div id="start"><div class="intro"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരള ഗെയിം ഹബ് • ദൈവത്തിന്റെ സ്വന്തം നാട്</div><h1>കേരളം <span style="color:#5df2c1">Open World</span></h1><p>നാടൻ ചായക്കടകളും മലയാളം ബോർഡുകളും നാട്ടുകാരും പച്ചപ്പും നിറഞ്ഞ കേരളത്തിലേക്ക് സ്വാഗതം!</p><p>W/S move · A/D turn · SHIFT sprint · SPACE jump · E enter/exit car · Mouse look</p><button id="startBtn" class="play">ENTER THE WORLD ↗</button></div></div>
 <div id="error" style="display:none"><div class="intro"><h1>Could not start</h1><p id="errorText"></p><button class="play" onclick="location.reload()">RELOAD</button></div></div>
-<div id="hud"><div class="top"><div class="card"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരളം / യാത്രികൻ</div><small>മലയാള നാട് • COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town. Find the glowing orbs and try the parked cars. Press E near a car.</div><div id="toast">Ready!</div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
+<div id="hud"><div class="top"><div class="card"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരളം / യാത്രികൻ</div><small>മലയാള നാട് • COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town, collect glowing orbs and visit അമ്മൂസ് ചായക്കട. Press F at the tea shop to start a delivery!</div><div id="toast">Ready!</div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
 <div class="mobile"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">⤒</button><button id="talkBtn">F</button><button id="enterBtn">E</button></div>
 <script type="module">
 const start=document.getElementById('start'),errorBox=document.getElementById('error'),errorText=document.getElementById('errorText');
@@ -108,6 +108,24 @@ try{
   g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);cars.push({group:g,speed:0});
  }
  makeCar(-12,12,0xb92e27);makeCar(18,38,0xd8d8d0,0,1);makeCar(50,-15,0x2369a5,Math.PI/2,2);makeCar(-50,-35,0xd6a52d);makeCar(78,76,0x303943,0,1);makeCar(-80,65,0x267b57,Math.PI/2);
+
+ // Parked Kerala-style delivery motorcycle with rear delivery box
+ function makeBike(x,z){
+  const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color:0x167c55,metalness:.35,roughness:.42}),metal=new THREE.MeshStandardMaterial({color:0x9aa5a8,metalness:.8,roughness:.25}),rubber=material(0x17191b),seat=material(0x252a2b),boxMat=material(0xf0c84b);
+  const wheel=(zz)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.43,.12,10,22),rubber);t.position.set(0,.48,zz);g.add(t);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.16,16),metal);hub.rotation.z=Math.PI/2;hub.position.set(0,.48,zz);g.add(hub)};
+  wheel(-1.05);wheel(1.05);
+  const bar=(a,b,r,mat)=>{const d=new THREE.Vector3().subVectors(new THREE.Vector3(...b),new THREE.Vector3(...a));const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(m)};
+  bar([0,.5,-1.05],[0,1.05,-.2],.075,metal);bar([0,.5,1.05],[0,1.05,.15],.075,metal);bar([0,1.05,-.2],[0,1.12,.35],.1,paint);
+  const tank=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),paint);tank.scale.set(.72,.75,1.1);tank.position.set(0,1.05,-.05);g.add(tank);
+  const saddle=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.85),seat);saddle.position.set(0,1.28,-.52);g.add(saddle);
+  bar([-.48,1.35,.22],[.48,1.35,.22],.045,metal);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),new THREE.MeshBasicMaterial({color:0xfff1b0}));lamp.position.set(0,1.1,.43);g.add(lamp);
+  const delivery=new THREE.Mesh(new THREE.BoxGeometry(.85,.68,.72),boxMat);delivery.position.set(0,1.75,-.78);g.add(delivery);
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(.68,.32),new THREE.MeshBasicMaterial({color:0x174f3d}));label.position.set(0,1.76,-.415);g.add(label);
+  g.position.set(x,0,z);g.rotation.y=Math.PI;scene.add(g);cars.push({group:g,speed:0,isBike:true,maxSpeed:18,accel:22});
+ }
+ makeBike(34,91);
+
  // Rebuilt pedestrians with heads, hair, torsos, arms, trousers and shoes
  for(let i=0;i<22;i++){
   const g=new THREE.Group(),skin=material([0x986747,0xb77d58,0x81563e,0xc18b67][i%4]),shirt=material([0x23816d,0xd5a13d,0x426b9c,0xb85c4d,0xe0dfd2][i%5]),pants=material([0x273447,0x41434a,0x66513d,0x202c35][i%4]),hair=material(0x211b18);
@@ -144,6 +162,7 @@ try{
   g.position.set(x,0,z);scene.add(g);
  }
  shop(42,84,'അമ്മൂസ് ചായക്കട','AMMUS TEA SHOP',0x9c3e2d);
+ const teaPickup=new THREE.Vector3(42,0,91),teaDrop=new THREE.Vector3(65,0,46);let deliveryActive=false,deliveryDone=false;
  shop(-45,44,'മലബാർ സ്റ്റോർ','MALABAR STORES',0x246447);
  shop(82,-72,'ജനത ബേക്കറി','JANATHA BAKERY',0x8a4b22);
  shop(-88,-88,'കുടുംബശ്രീ കഫേ','KUDUMBASHREE CAFE',0x9b3552);
@@ -158,7 +177,9 @@ try{
 }catch(e){fail(e);throw e}
 function nearestCar(){let best=null,dist=7;for(const c of cars){const d=player.position.distanceTo(c.group.position);if(d<dist){dist=d;best=c}}return best}
 function talkToNpc(){
- if(activeCar){say('Exit the car before talking');return}
+ if(activeCar){say('Exit the vehicle before interacting');return}
+ if(!deliveryDone&&!deliveryActive&&player.position.distanceTo(teaPickup)<12){deliveryActive=true;document.getElementById('mission').innerHTML='<b style="color:#5df2c1">TEA DELIVERY</b><br>Order collected! Take the green delivery bike to the bus stop and press F to deliver.';say('Tea order received! Find your green delivery bike.');return}
+ if(deliveryActive&&player.position.distanceTo(teaDrop)<10){deliveryActive=false;deliveryDone=true;document.getElementById('mission').innerHTML='<b style="color:#5df2c1">DELIVERY COMPLETE!</b><br>You delivered the tea safely. Thanks for helping the tea shop!';say('Delivery complete! Well done.');return}
  if(talkingNpc){talkingNpc.line++;showNpcLine(talkingNpc);return}
  let nearest=null,dist=4.8;for(const p of people){const d=player.position.distanceTo(p.g.position);if(d<dist){dist=d;nearest=p}}
  if(!nearest){say('Move closer to a person to talk');return}
@@ -171,7 +192,7 @@ function showNpcLine(p){
  document.getElementById('dialogue').style.display='block';
 }
 function endNpcTalk(){talkingNpc=null;document.getElementById('dialogue').style.display='none'}
-function enterCar(){if(activeCar){player.position.copy(activeCar.group.position);player.position.x+=Math.cos(activeCar.group.rotation.y)*3;activeCar.speed=0;activeCar=null;player.visible=true;say('Exited car');return}const c=nearestCar();if(c){activeCar=c;player.visible=false;say('Driving! W/S move · A/D steer · E exit')}else say('Walk closer to a parked car')}
+function enterCar(){if(activeCar){player.position.copy(activeCar.group.position);player.position.x+=Math.cos(activeCar.group.rotation.y)*3;activeCar.speed=0;activeCar=null;player.visible=true;say('Exited car');return}const c=nearestCar();if(c){activeCar=c;player.visible=false;say(c.isBike?'Riding delivery bike! W/S move · A/D steer · E exit':'Driving! W/S move · A/D steer · E exit')}else say('Walk closer to a parked car')}
 function begin(){started=true;paused=false;start.style.display='none';hud.style.display='block';say('Welcome to Kerala! Use W A S D to explore')}
 gameReady=true;if(startRequested)begin();
 document.getElementById('pauseBtn').addEventListener('click',()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶ Resume':'Ⅱ Pause'});
@@ -187,7 +208,7 @@ function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.ge
  if(started&&!paused){
   if(talkingNpc&&player.position.distanceTo(talkingNpc.g.position)>7)endNpcTalk();
   const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);
-  if(activeCar){const c=activeCar;c.speed+=(forward*17-c.speed*1.5)*dt;c.speed=Math.max(-9,Math.min(23,c.speed));c.group.rotation.y+=turn*dt*Math.min(1,Math.abs(c.speed)/5);c.group.position.x+=Math.sin(c.group.rotation.y)*c.speed*dt;c.group.position.z+=Math.cos(c.group.rotation.y)*c.speed*dt;player.position.copy(c.group.position)}
+  if(activeCar){const c=activeCar;c.speed+=(forward*(c.accel||17)-c.speed*1.5)*dt;c.speed=Math.max(-9,Math.min(c.maxSpeed||23,c.speed));c.group.rotation.y+=turn*dt*Math.min(1,Math.abs(c.speed)/5);c.group.position.x+=Math.sin(c.group.rotation.y)*c.speed*dt;c.group.position.z+=Math.cos(c.group.rotation.y)*c.speed*dt;player.position.copy(c.group.position)}
   else{yaw+=turn*dt*2.2;const speed=keys.shift?13:7;player.position.x+=Math.sin(yaw)*forward*speed*dt;player.position.z+=Math.cos(yaw)*forward*speed*dt;player.rotation.y=yaw;walk+=dt*8;for(let j=0;j<2;j++){pLegs[j].rotation.x=Math.sin(walk+j*Math.PI)*.45;pArms[j].rotation.x=-Math.sin(walk+j*Math.PI)*.28}player.position.y=keys.space&&player.position.y<.05?0.1:Math.max(0,player.position.y-dt*2);if(keys.space&&player.position.y<.12)vertical=7;if(vertical>0){player.position.y+=vertical*dt;vertical-=18*dt}else if(player.position.y>.0)player.position.y=Math.max(0,player.position.y-dt*5)}
   for(const p of people){
   if(talkingNpc===p){const dx=player.position.x-p.g.position.x,dz=player.position.z-p.g.position.z;p.g.rotation.y=Math.atan2(dx,dz)}
