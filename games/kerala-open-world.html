@@ -12,7 +12,7 @@ const start=document.getElementById('start'),errorBox=document.getElementById('e
 function fail(e){start.style.display='none';errorBox.style.display='grid';errorText.textContent=String(e?.message||e||'Unknown startup error');}
 let THREE;
 try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.1/build/three.module.js')}catch(e2){fail('Unable to load the 3D engine. Check your internet connection and reload.');throw e2}}
-let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;
+let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;\nconst pArms=[],pLegs=[];
 const keys={},cars=[],people=[],orbs=[],clock=new THREE.Clock();let talkingNpc=null;
 const hud=document.getElementById('hud'),toast=document.getElementById('toast');
 function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.remove('show'),1800)}
@@ -58,7 +58,7 @@ try{
  part(player,new THREE.CylinderGeometry(.09,.1,.16,10),pSkin,0,1.66,0);
  part(player,new THREE.SphereGeometry(.23,18,14),pSkin,0,1.91,0);
  part(player,new THREE.SphereGeometry(.235,16,10,0,Math.PI*2,0,Math.PI*.62),pHair,0,1.97,0);
- const pArms=[],pLegs=[];
+ pArms.length=0;pLegs.length=0;
  for(const side of [-1,1]){
   const arm=part(player,new THREE.CapsuleGeometry(.085,.42,4,8),pShirt,side*.34,1.25,0);arm.rotation.z=side*.12;pArms.push(arm);
   part(player,new THREE.SphereGeometry(.09,10,8),pSkin,side*.35,.96,.01);
