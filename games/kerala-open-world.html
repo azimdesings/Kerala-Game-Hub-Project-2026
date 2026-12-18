@@ -46,7 +46,7 @@ try{
  const terrainPos=terrainGeo.attributes.position;
  for(let i=0;i<terrainPos.count;i++){
   const x=terrainPos.getX(i),z=-terrainPos.getY(i);
-  const edge=Math.max(0,Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-155)/150));
+  const edge=Math.max(0,Math.min(1,(Math.max(Math.abs(z),Math.abs(x)*.55)-260)/120));
   const rise=edge*edge*(3.5+Math.sin(x*.025)*2.2+Math.cos(z*.031)*2.8+Math.sin((x+z)*.018)*1.6);
   terrainPos.setZ(i,rise);
  }
