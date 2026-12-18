@@ -1,50 +1,63 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07131c"><title>Kerala Open World | Kerala Game Hub</title>
-<style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#09151b;color:#fff;font:14px system-ui,Arial}canvas{display:block}#start,#error{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(135deg,#07131cf5,#0b4238e8);padding:20px}.intro{max-width:560px;text-align:center;padding:32px;border:1px solid #ffffff2c;border-radius:24px;background:#071722f2}.intro h1{font-size:clamp(34px,7vw,58px);margin:12px}.intro p{color:#bdd0d5;line-height:1.6}.brand{color:#5df2c1;font-weight:900;letter-spacing:2px}.play{border:0;border-radius:12px;background:#5df2c1;color:#06231c;padding:15px 24px;font-weight:900;font-size:16px;cursor:pointer}#hud{position:fixed;inset:0;pointer-events:none;display:none}.top{display:flex;justify-content:space-between;gap:8px;padding:12px}.card{background:#071722dd;border:1px solid #ffffff25;border-radius:13px;padding:10px 13px;backdrop-filter:blur(8px)}.stat{font-weight:800;font-size:18px}.actions{pointer-events:auto;display:flex;gap:7px}.ui{background:#102d36;color:white;border:1px solid #ffffff33;border-radius:9px;padding:9px 12px;font-weight:700}#mission{position:absolute;bottom:14px;left:14px;max-width:270px;line-height:1.5}#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);opacity:0;background:#071722eF;border:1px solid #5df2c1;padding:10px 16px;border-radius:24px;transition:.2s}#toast.show{opacity:1}.mobile{position:fixed;right:12px;bottom:18px;display:none;gap:7px;pointer-events:auto}.mobile button{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff66;background:#092b30dd;color:white;font-size:18px;touch-action:none}@font-face{font-family:'Noto Malayalam';src:url('https://fonts.gstatic.com/s/notosansmalayalam/v27/4UaErENHsxJlGDuGo1OIlL3Owp4.woff2') format('woff2');font-display:swap} @media(max-width:700px){.mobile{display:flex}.top{padding:7px}.card{padding:8px;font-size:12px}#mission{max-width:190px;font-size:12px}}
-</style></head><body>
-<div id="start"><div class="intro"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരള ഗെയിം ഹബ് • ദൈവത്തിന്റെ സ്വന്തം നാട്</div><h1>കേരളം <span style="color:#5df2c1">Open World</span></h1><p>നാടൻ ചായക്കടകളും മലയാളം ബോർഡുകളും നാട്ടുകാരും പച്ചപ്പും നിറഞ്ഞ കേരളത്തിലേക്ക് സ്വാഗതം!</p><p>W/S move · A/D turn · SHIFT sprint · SPACE jump · E enter/exit car · Mouse look</p><button id="startBtn" class="play">ENTER THE WORLD ↗</button></div></div>
-<div id="error" style="display:none"><div class="intro"><h1>Could not start</h1><p id="errorText"></p><button class="play" onclick="location.reload()">RELOAD</button></div></div>
-<div id="hud"><div class="top"><div class="card"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരളം / യാത്രികൻ</div><small>മലയാള നാട് • COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town, collect glowing orbs and visit അമ്മൂസ് ചായക്കട. Press F at the tea shop to start a delivery!</div><div id="toast">Ready!</div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
-<div class="mobile"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">⤒</button><button id="talkBtn">F</button><button id="enterBtn">E</button></div>
-<script type="module">
-const start=document.getElementById('start'),errorBox=document.getElementById('error'),errorText=document.getElementById('errorText');
-function fail(e){start.style.display='none';errorBox.style.display='grid';errorText.textContent=String(e?.stack||e?.message||e||'Unknown startup error');}
-let startRequested=false,gameReady=false;
-start.addEventListener('click',()=>{startRequested=true;if(gameReady)begin()});
-addEventListener('error',e=>fail(e.error||e.message));
-addEventListener('unhandledrejection',e=>fail(e.reason));
-let THREE;
-try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.1/build/three.module.js')}catch(e2){try{THREE=await import('https://esm.sh/three@0.160.1')}catch(e3){fail('3D engine could not load from three sources. Check internet and reload. Details: '+(e3?.message||e2?.message||e?.message));throw e3}}}
-let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;
-const pArms=[],pLegs=[];
-const keys={},cars=[],people=[],orbs=[],clock=new THREE.Clock();let talkingNpc=null;
-const hud=document.getElementById('hud'),toast=document.getElementById('toast');
-function say(s){toast.textContent=s;toast.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.remove('show'),1800)}
-try{
- scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd8ed);scene.fog=new THREE.Fog(0x9bd8ed,90,330);
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
- renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
- const hemi=new THREE.HemisphereLight(0xe7f8ff,0x506344,2.2);scene.add(hemi);
- const sun=new THREE.DirectionalLight(0xffe6bd,2.2);sun.position.set(-40,80,30);scene.add(sun);
- const material=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
- function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));m.position.set(x,y,z);parent.add(m);return m}
  function addTree(x,z){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.3,4,7),material(0x805b37));trunk.position.y=2;g.add(trunk);for(let i=0;i<6;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.55,4,5),material(0x247b49));leaf.position.set(Math.cos(i*Math.PI/3)*1.1,4.4,Math.sin(i*Math.PI/3)*1.1);leaf.rotation.z=-.9;leaf.rotation.y=i*Math.PI/3;g.add(leaf)}g.position.set(x,0,z);scene.add(g)}
- box(700,1,700,0x66894c,0,-.65,0);
+ // Stage 1 terrain: a gently rolling Kerala landscape, kept almost level around the town centre for reliable movement.
+ const terrainGeo=new THREE.PlaneGeometry(700,700,120,120);
+ const terrainPos=terrainGeo.attributes.position;
+ for(let i=0;i<terrainPos.count;i++){
+  const x=terrainPos.getX(i),z=-terrainPos.getY(i);
+  const edge=Math.max(0,Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-155)/150));
+  const rise=edge*edge*(3.5+Math.sin(x*.025)*2.2+Math.cos(z*.031)*2.8+Math.sin((x+z)*.018)*1.6);
+  terrainPos.setZ(i,rise);
+ }
+ terrainGeo.computeVertexNormals();terrainGeo.rotateX(-Math.PI/2);
+ const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66894c,roughness:1}));terrain.position.y=-.58;terrain.receiveShadow=true;scene.add(terrain);
  // sea and beach on the northern edge
+ function addTree(x,z){
+  const g=new THREE.Group(),bark=material(0x765238),leafMat=material(0x267647),leafLight=material(0x438c4e);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.31,6.3,9),bark);trunk.position.set(0,3.05,0);trunk.rotation.z=.035;g.add(trunk);
+  // Long arching palm fronds built from tapered segments.
+  for(let i=0;i<9;i++){
+   const a=i*Math.PI*2/9,dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
+   const points=[];
+   for(let j=0;j<=8;j++){const t=j/8;points.push(new THREE.Vector3(dir.x*(.2+t*4.5),6.0+Math.sin(t*Math.PI)*1.0-t*1.7,dir.z*(.2+t*4.5)))}
+   const curve=new THREE.CatmullRomCurve3(points),frond=new THREE.Mesh(new THREE.TubeGeometry(curve,16,.055,5,false),leafMat);g.add(frond);
+   for(let j=2;j<8;j++){const t=j/8,p=points[j];for(const side of [-1,1]){
+    const leaflet=new THREE.Mesh(new THREE.ConeGeometry(.12,.95,5),j%2?leafMat:leafLight);
+    leaflet.position.set(p.x-dir.z*side*.32,p.y-.05,p.z+dir.x*side*.32);
+    leaflet.rotation.set(.15, a, side*.82);g.add(leaflet);
+   }}
+  }
+  for(let i=0;i<3;i++){const nut=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),material(0x72502d));nut.position.set(Math.cos(i*2.1)*.35,5.7,Math.sin(i*2.1)*.35);g.add(nut)}
+  g.position.set(x,0,z);scene.add(g);
+ }
  box(700,.4,75,0x168eaf,0,-.25,-360);box(700,.35,16,0xe6d29b,0,-.12,-314);
  // Road grid and lane markings
  for(let i=-4;i<=4;i++){box(7,.08,700,0x42494b,i*40,.02,0);box(700,.08,7,0x42494b,0,.03,i*40);
   for(let p=-330;p<340;p+=20){box(.12,.025,3,0xf0e5c5,i*40,.08,p);box(3,.025,.12,0xe8c95b,p,.08,i*40)}}
  // Kerala-style buildings in the blocks between roads
- const houseColors=[0xf0c98f,0xe3a58d,0xb8d4bd,0xe7dfbd,0xc5b4dc];
+ // Fixed-seed town generation: the same streets and homes appear on every visit.
+ let worldSeed=20261218;
+ const rand=()=>{worldSeed=(worldSeed*1664525+1013904223)>>>0;return worldSeed/4294967296};
+ const houseColors=[0xf0c98f,0xe3a58d,0xb8d4bd,0xe7dfbd,0xc5b4dc,0xd9b58b];
+ function makeKeralaHouse(x,z,w,d,h,color){
+  const g=new THREE.Group();
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));wall.position.y=h/2;g.add(wall);
+  // Sloped tiled roof with a visible ridge, deep eaves and warm terracotta tiles.
+  const roofMat=material(0x874737),half=w/2+.9,depth=d/2+.8,ridge=h+.95,eave=h+.12;
+  const left=new THREE.Mesh(new THREE.BoxGeometry(half*1.42,.22,d+1.6),roofMat);left.position.set(-half*.34,(ridge+eave)/2,0);left.rotation.z=-.48;g.add(left);
+  const right=new THREE.Mesh(new THREE.BoxGeometry(half*1.42,.22,d+1.6),roofMat);right.position.set(half*.34,(ridge+eave)/2,0);right.rotation.z=.48;g.add(right);
+  const ridgeBeam=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,d+1.8),material(0x59352b));ridgeBeam.position.set(0,ridge,0);g.add(ridgeBeam);
+  // Veranda, pillars, door and shaded windows.
+  const porch=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.22,1.45),material(0xc8b18d));porch.position.set(0,.14,d/2+.68);g.add(porch);
+  for(const px of [-w*.31,w*.31]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.5,8),material(0xe8ddc6));post.position.set(px,1.35,d/2+1.1);g.add(post)}
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2,.12),material(0x68452e));door.position.set(0,1,d/2+.07);g.add(door);
+  for(const px of [-w*.28,w*.28]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.05,1,.12),material(0x376777));win.position.set(px,2.55,d/2+.08);g.add(win);const frame=new THREE.Mesh(new THREE.BoxGeometry(1.18,1.12,.08),material(0xe8ddc6));frame.position.set(px,2.55,d/2+.02);g.add(frame)}
+  g.position.set(x,0,z);scene.add(g);
+ }
  for(let x=-140;x<=140;x+=20)for(let z=-140;z<=140;z+=20){
   if(Math.abs(x%40)<7||Math.abs(z%40)<7)continue;
-  if(Math.random()<.16){addTree(x,z);continue}
-  const w=8+Math.random()*3,d=8+Math.random()*3,h=5+Math.random()*7,c=houseColors[Math.floor(Math.random()*houseColors.length)];
-  box(w,h,d,c,x,h/2,z);const roof=box(w+1,.45,d+1,0x914c3b,x,h+.2,z);roof.rotation.z=(Math.random()-.5)*.04;
-  box(1.2,2,.12,0x67432e,x-w/2+1.1,1,z+d/2+.08);
-  for(let wx=-w/2+2;wx<w/2-1;wx+=3)box(1.1,1.1,.12,0x477a86,x+wx,2.8,z+d/2+.08);
+  if(rand()<.13){addTree(x,z);continue}
+  const w=8+rand()*2.5,d=8+rand()*2.5,h=4.2+rand()*1.5,c=houseColors[Math.floor(rand()*houseColors.length)];
+  makeKeralaHouse(x,z,w,d,h,c);
  }
  // Kerala street details: tea stall, bus shelter, benches and street lamps
  function streetLamp(x,z){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,6,8),material(0x41494a));pole.position.set(x,3,z);scene.add(pole);box(1.1,.09,.09,0x41494a,x+.45,5.8,z);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshBasicMaterial({color:0xffe6a1}));lamp.position.set(x+.9,5.65,z);scene.add(lamp)}
@@ -55,6 +68,38 @@ try{
  for(let i=0;i<95;i++){const x=(Math.random()-.5)*650,z=(Math.random()-.5)*610;if(z>-300)addTree(x,z)}
  // Distant hills
  for(let i=0;i<32;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),material(0x658b54));h.scale.set(18+Math.random()*22,8+Math.random()*12,20+Math.random()*25);h.position.set((Math.random()-.5)*650,-1,170+Math.random()*100);scene.add(h)}
+ // Winding backwater river through the rural edge of the map.
+ const riverVertices=[],riverIndices=[];
+ for(let i=0;i<=100;i++){
+  const x=-350+i*7,z=235+Math.sin(x*.018)*15+Math.sin(x*.043)*5;
+  riverVertices.push(x,-.08,z-8,x,-.08,z+8);
+  if(i<100){const n=i*2;riverIndices.push(n,n+1,n+2,n+1,n+3,n+2)}
+ }
+ const riverGeo=new THREE.BufferGeometry();riverGeo.setAttribute('position',new THREE.Float32BufferAttribute(riverVertices,3));riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
+ const river=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x287f91,roughness:.22,metalness:.12,side:THREE.DoubleSide}));scene.add(river);
+ // Sandy banks and a road bridge crossing the river near the village.
+ for(const x of [-350,-280,-210,-140,-70,70,140,210,280,350]){
+  const z=235+Math.sin(x*.018)*15+Math.sin(x*.043)*5;
+  const bank=new THREE.Mesh(new THREE.BoxGeometry(7,.16,20),material(0x9b9860));bank.position.set(x,-.12,z);scene.add(bank);
+ }
+ const bridge=new THREE.Group();
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(11,.65,27),material(0x777d78));deck.position.y=.32;bridge.add(deck);
+ for(const side of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.22,1.05,27),material(0xddd6c5));rail.position.set(side*5.1,1.05,0);bridge.add(rail);for(let z=-11;z<=11;z+=5){const post=new THREE.Mesh(new THREE.BoxGeometry(.32,1.5,.32),material(0x777d78));post.position.set(side*5.1,.65,z);bridge.add(post)}}
+ bridge.position.set(0,0,235);scene.add(bridge);
+ // Green paddy plots with raised earthen bunds and irrigation channels.
+ for(let row=0;row<3;row++)for(let col=0;col<5;col++){
+  const x=-300+col*125+(row%2)*18,z=275+row*27;
+  const plot=new THREE.Mesh(new THREE.PlaneGeometry(105,20),new THREE.MeshStandardMaterial({color:row%2?0x6b9650:0x789b55,roughness:1,side:THREE.DoubleSide}));
+  plot.rotation.x=-Math.PI/2;plot.position.set(x,-.12,z);scene.add(plot);
+  const channel=new THREE.Mesh(new THREE.BoxGeometry(105,.08,.45),material(0x397d83));channel.position.set(x,-.05,z-10);scene.add(channel);
+  for(let k=0;k<34;k++){const px=x+(rand()-.5)*98,pz=z+(rand()-.5)*16;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.42,4),material(0x87a94b));stem.position.set(px,.12,pz);scene.add(stem)}
+ }
+ // Distant layered Western Ghats-style ridgelines to frame the horizon.
+ for(let layer=0;layer<3;layer++)for(let i=0;i<16;i++){
+  const h=20+rand()*24,w=28+rand()*35;
+  const hill=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),material([0x547c55,0x456e4d,0x385f49][layer]));
+  hill.scale.set(w,h,w*.8);hill.position.set(-360+i*48,-3-layer*2,315+layer*34+rand()*15);scene.add(hill);
+ }
  // Detailed third-person player character with clothing, hair, hands and shoes
  player=new THREE.Group();
  const pSkin=material(0xa96f4e),pShirt=material(0x176d62),pPants=material(0x263447),pHair=material(0x201a17),pShoe=material(0x242321);
