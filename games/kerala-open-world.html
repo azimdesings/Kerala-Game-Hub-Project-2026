@@ -40,19 +40,32 @@ function sphere(r,c,x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,
 cube(700,.25,700,0x526f45,0,-.2,0,false);
 // sea and sand coastline
 cube(700,.2,65,0x238eb0,0,-.08,-350,false);cube(700,.25,22,0xe5d19a,0,-.03,-305,false);
-for(let i=-4;i<=4;i++){cube(7,.035,700,0x444b50,i*28,.01,0,false);for(let z=-340;z<350;z+=12)cube(.12,.04,3,0xf2e8c9,i*28,.04,z,false)}
+// Build road markings as instanced meshes. This keeps the large map smooth on modest PCs.
+function makeMarks(geometry, material, positions){
+ const mesh=new THREE.InstancedMesh(geometry,material,positions.length);
+ const dummy=new THREE.Object3D();
+ positions.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+ mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+}
+for(let i=-4;i<=4;i++)cube(7,.035,700,0x444b50,i*28,.01,0,false);
 for(let i=-4;i<=4;i++)cube(700,.035,7,0x343a3d,0,.015,i*28,false);
-// Road edge lines, broken centre lines and raised pavements.
+const pale=mat(0xf2e8c9),yellow=mat(0xe8c95b),edge=mat(0xe8e2c9);
+const palePositions=[],yellowX=[],yellowZ=[];
 for(let i=-4;i<=4;i++){
- const z=i*28;
+ const z=i*28,x=i*28;
  cube(700,.035,.13,0xe8e2c9,0,.055,z-3.25,false);
  cube(220,.035,.13,0xe8e2c9,0,.055,z+3.25,false);
- for(let x=-340;x<350;x+=12)cube(5,.035,.13,0xe8c95b,x,.06,z,false);
- const x=i*28;
  cube(.13,.035,700,0xe8e2c9,x-3.25,.055,0,false);
  cube(.13,.035,220,0xe8e2c9,x+3.25,.055,0,false);
- for(let z2=-340;z2<350;z2+=12)cube(.13,.035,5,0xe8c95b,x,.06,z2,false);
+ for(let q=-340;q<350;q+=24){
+  palePositions.push([x,.04,q]);
+  yellowX.push([q,.06,z]);
+  yellowZ.push([x,.06,q]);
+ }
 }
+makeMarks(new THREE.BoxGeometry(.12,.04,3),pale,palePositions);
+makeMarks(new THREE.BoxGeometry(5,.035,.13),yellow,yellowX);
+makeMarks(new THREE.BoxGeometry(.13,.035,5),yellow,yellowZ);
 const solid=[];
 function house(x,z,w,d,h,color){
  cube(w,h,d,color,x,h/2,z);
