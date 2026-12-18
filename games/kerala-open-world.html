@@ -192,7 +192,7 @@ try{
   const front=new THREE.Mesh(new THREE.BoxGeometry(2.8,1.15,.06),glass);front.position.set(0,2.55,5.28);g.add(front);
   for(const side of [-1,1])for(const z of [-3.35,3.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.34,20),rubber);w.rotation.z=Math.PI/2;w.position.set(side*1.9,.67,z);g.add(w);wheels.push(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.36,12),silver);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);g.add(hub)}
   const board=new THREE.Mesh(new THREE.BoxGeometry(2.7,.42,.08),material(0x174d3b));board.position.set(0,3.05,-5.3);g.add(board);
-  g.position.set(-330,0,3.6);scene.add(g);return {group:g,wheels};
+  g.position.set(-330,0,3.6);g.rotation.y=Math.PI/2;scene.add(g);return {group:g,wheels};
  }
  ksrtc=makeKsrtcBus();
  // Parked Kerala-style delivery motorcycle with rear delivery box
