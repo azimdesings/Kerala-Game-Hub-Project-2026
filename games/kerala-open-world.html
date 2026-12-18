@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07131c"><title>Kerala Open World | Kerala Game Hub</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#09151b;color:#fff;font:14px system-ui,Arial}canvas{display:block}#start,#error{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(135deg,#07131cf5,#0b4238e8);padding:20px}.intro{max-width:560px;text-align:center;padding:32px;border:1px solid #ffffff2c;border-radius:24px;background:#071722f2}.intro h1{font-size:clamp(34px,7vw,58px);margin:12px}.intro p{color:#bdd0d5;line-height:1.6}.brand{color:#5df2c1;font-weight:900;letter-spacing:2px}.play{border:0;border-radius:12px;background:#5df2c1;color:#06231c;padding:15px 24px;font-weight:900;font-size:16px;cursor:pointer}#hud{position:fixed;inset:0;pointer-events:none;display:none}.top{display:flex;justify-content:space-between;gap:8px;padding:12px}.card{background:#071722dd;border:1px solid #ffffff25;border-radius:13px;padding:10px 13px;backdrop-filter:blur(8px)}.stat{font-weight:800;font-size:18px}.actions{pointer-events:auto;display:flex;gap:7px}.ui{background:#102d36;color:white;border:1px solid #ffffff33;border-radius:9px;padding:9px 12px;font-weight:700}#mission{position:absolute;bottom:14px;left:14px;max-width:270px;line-height:1.5}#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);opacity:0;background:#071722eF;border:1px solid #5df2c1;padding:10px 16px;border-radius:24px;transition:.2s}#toast.show{opacity:1}.mobile{position:fixed;right:12px;bottom:18px;display:none;gap:7px;pointer-events:auto}.mobile button{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff66;background:#092b30dd;color:white;font-size:18px;touch-action:none}@font-face{font-family:'Noto Malayalam';src:url('https://fonts.gstatic.com/s/notosansmalayalam/v27/4UaErENHsxJlGDuGo1OIlL3Owp4.woff2') format('woff2');font-display:swap} @media(max-width:700px){.mobile{display:flex}.top{padding:7px}.card{padding:8px;font-size:12px}#mission{max-width:190px;font-size:12px}}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#09151b;color:#fff;font:14px system-ui,Arial}canvas{display:block}#start,#error{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(135deg,#07131cf5,#0b4238e8);padding:20px}.intro{max-width:560px;text-align:center;padding:32px;border:1px solid #ffffff2c;border-radius:24px;background:#071722f2}.intro h1{font-size:clamp(34px,7vw,58px);margin:12px}.intro p{color:#bdd0d5;line-height:1.6}.brand{color:#5df2c1;font-weight:900;letter-spacing:2px}.play{border:0;border-radius:12px;background:#5df2c1;color:#06231c;padding:15px 24px;font-weight:900;font-size:16px;cursor:pointer}#hud{position:fixed;inset:0;pointer-events:none;display:none}.top{display:flex;justify-content:space-between;gap:8px;padding:12px}.card{background:#071722dd;border:1px solid #ffffff25;border-radius:13px;padding:10px 13px;backdrop-filter:blur(8px)}.stat{font-weight:800;font-size:18px}.actions{pointer-events:auto;display:flex;gap:7px}.ui{background:#102d36;color:white;border:1px solid #ffffff33;border-radius:9px;padding:9px 12px;font-weight:700}#mission{position:absolute;bottom:14px;left:14px;max-width:270px;line-height:1.5}#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);opacity:0;background:#071722eF;border:1px solid #5df2c1;padding:10px 16px;border-radius:24px;transition:.2s}#toast.show{opacity:1}#phonePanel{display:none;position:absolute;right:14px;top:76px;width:min(290px,calc(100vw - 28px));pointer-events:auto;background:#071722f2;border:1px solid #5df2c1;border-radius:16px;padding:14px;box-shadow:0 12px 35px #0008}#phonePanel.open{display:block}#phonePanel button{margin:4px 3px}.mobile{position:fixed;right:12px;bottom:18px;display:none;gap:7px;pointer-events:auto}.mobile button{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff66;background:#092b30dd;color:white;font-size:18px;touch-action:none}@font-face{font-family:'Noto Malayalam';src:url('https://fonts.gstatic.com/s/notosansmalayalam/v27/4UaErENHsxJlGDuGo1OIlL3Owp4.woff2') format('woff2');font-display:swap} @media(max-width:700px){.mobile{display:flex}.top{padding:7px}.card{padding:8px;font-size:12px}#mission{max-width:190px;font-size:12px}}
 </style></head><body>
 <div id="start"><div class="intro"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരള ഗെയിം ഹബ് • ദൈവത്തിന്റെ സ്വന്തം നാട്</div><h1>കേരളം <span style="color:#5df2c1">Open World</span></h1><p>നാടൻ ചായക്കടകളും മലയാളം ബോർഡുകളും നാട്ടുകാരും പച്ചപ്പും നിറഞ്ഞ കേരളത്തിലേക്ക് സ്വാഗതം!</p><p>W/S move · A/D turn · SHIFT sprint · SPACE jump · E enter/exit car · Mouse look</p><button id="startBtn" class="play">ENTER THE WORLD ↗</button></div></div>
 <div id="error" style="display:none"><div class="intro"><h1>Could not start</h1><p id="errorText"></p><button class="play" onclick="location.reload()">RELOAD</button></div></div>
-<div id="hud"><div class="top"><div class="card"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരളം / യാത്രികൻ</div><small>മലയാള നാട് • COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town, collect glowing orbs and visit അമ്മൂസ് ചായക്കട. Press F at the tea shop to start a delivery!</div><div id="toast">Ready!</div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
+<div id="hud"><div class="top"><div class="card"><div class="brand" style="font-family:Noto Malayalam,system-ui">കേരളം / യാത്രികൻ</div><small>മലയാള നാട് • COASTAL DISTRICT</small></div><div class="card">ORBS <span id="orbCount" class="stat">0 / 5</span></div><div class="actions"><button id="phoneBtn" class="ui">📱 Phone</button><button id="pauseBtn" class="ui">Ⅱ Pause</button><button class="ui" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="card"><b style="color:#5df2c1">MISSION</b><br>Explore the town, collect glowing orbs and visit അമ്മൂസ് ചായക്കട. Press F at the tea shop to start a delivery!</div><div id="toast">Ready!</div><div id="phonePanel"><b style="color:#5df2c1">KERALA PHONE</b><p>Performance settings</p><button class="ui" id="qualityLow">⚡ Smooth</button><button class="ui" id="qualityUltra">🌿 Balanced</button><p id="qualityInfo" style="color:#bdd0d5;font-size:12px">Smooth mode reduces render load.</p><button class="ui" id="phoneClose">Close</button></div><div id="dialogue" class="card" style="display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(440px,90vw);pointer-events:auto"><b id="npcName" style="color:#5df2c1">Local resident</b><p id="npcLine" style="margin:8px 0">Hello!</p><small>Press F to continue · Walk away to end</small></div></div>
 <div class="mobile"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key=" ">⤒</button><button id="talkBtn">F</button><button id="enterBtn">E</button></div>
 <script type="module">
 const start=document.getElementById('start'),errorBox=document.getElementById('error'),errorText=document.getElementById('errorText');
@@ -61,7 +61,7 @@ try{
  const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66894c,roughness:1}));terrain.position.y=-.15;terrain.receiveShadow=true;scene.add(terrain);
  box(700,.4,75,0x168eaf,0,-.25,-360);box(700,.35,16,0xe6d29b,0,-.12,-314);
  // Road grid and lane markings
- for(let i=-4;i<=4;i++){box(7,.08,700,0x42494b,i*40,.02,0);box(700,.08,7,0x42494b,0,.03,i*40);
+ for(let i=-4;i<=4;i++){box(13,.08,700,0x42494b,i*40,.02,0);box(700,.08,13,0x42494b,0,.03,i*40);
   for(let p=-330;p<340;p+=20){box(.12,.025,3,0xf0e5c5,i*40,.08,p);box(3,.025,.12,0xe8c95b,p,.08,i*40)}}
  // Kerala-style buildings in the blocks between roads
  // Fixed-seed town generation: the same streets and homes appear on every visit.
@@ -92,18 +92,19 @@ try{
   for(const px of [-w*.28,w*.28]){const frame=new THREE.Mesh(new THREE.BoxGeometry(1.18,1.12,.08),material(0xe8ddc6));frame.position.set(px,2.55,d/2+.02);g.add(frame);const win=new THREE.Mesh(new THREE.BoxGeometry(1.05,1,.12),material(0x376777));win.position.set(px,2.55,d/2+.08);g.add(win)}
   g.position.set(x,0,z);scene.add(g);
  }
- for(let x=-140;x<=140;x+=20)for(let z=-140;z<=140;z+=20){
-  if(Math.abs(x%40)<7||Math.abs(z%40)<7)continue;
+ for(let x=-260;x<=260;x+=20)for(let z=-260;z<=260;z+=20){
+  if(Math.abs(x%40)<10||Math.abs(z%40)<10)continue;
   if(rand()<.13){addTree(x,z);continue}
   makeKeralaHouse(x,z,8+rand()*2.5,8+rand()*2.5,4.2+rand()*1.5,houseColors[Math.floor(rand()*houseColors.length)]);
  }
  // Kerala street details: tea stall, bus shelter, benches and street lamps
  function streetLamp(x,z){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,6,8),material(0x41494a));pole.position.set(x,3,z);scene.add(pole);box(1.1,.09,.09,0x41494a,x+.45,5.8,z);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshBasicMaterial({color:0xffe6a1}));lamp.position.set(x+.9,5.65,z);scene.add(lamp)}
- for(let z=-120;z<=120;z+=40){streetLamp(5,z);streetLamp(-75,z)}
+ for(let z=-280;z<=280;z+=40){streetLamp(9,z);streetLamp(-9,z)}
+ for(let x=-280;x<=280;x+=40){streetLamp(x,9);streetLamp(x,-9)}
  box(9,4.2,6,0xd7bd91,27,2.1,84);box(9,.35,6.4,0x9b4435,27,4.3,84);box(9,.5,1.1,0x3c6f55,27,3.5,80.8);box(2.4,1.1,.2,0x6c4028,27,2.15,80.7);box(4,.8,.15,0x176d52,27,4.8,80.8);
  box(7,.16,3,0x53666a,-28,.15,42);for(const x of [-31,-25])box(.14,3,.14,0x53666a,x,1.5,41);box(7,.16,3,0x8a9a9a,-28,3,42);box(5,.45,.5,0x76513a,-28,.65,43.1);
  for(const x of [-18,18,58]){box(3,.18,.65,0x805638,x,.65,-285);for(const dx of [-1.2,1.2])box(.14,.65,.14,0x41494a,x+dx,.34,-285)}
- for(let i=0;i<95;i++){const x=(Math.random()-.5)*650,z=(Math.random()-.5)*610;if(z>-300)addTree(x,z)}
+ for(let i=0;i<145;i++){const x=(Math.random()-.5)*650,z=(Math.random()-.5)*610;const ax=Math.abs(x%40),az=Math.abs(z%40),nearRoad=Math.min(ax,40-ax,az,40-az);if(z>-300&&nearRoad>11)addTree(x,z)}
  // Distant hills
  for(let i=0;i<32;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),material(0x658b54));h.scale.set(18+Math.random()*22,8+Math.random()*12,20+Math.random()*25);h.position.set((Math.random()-.5)*650,-1,170+Math.random()*100);scene.add(h)}
  // Winding backwater river through the rural edge of the map.
@@ -145,7 +146,7 @@ try{
  scene.add(player);
  // Detailed, recognizable 3D vehicles (generic sedan, SUV and hatchback styles)
  function makeCar(x,z,color,rot=0,style=0){
-  const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.3}),glass=new THREE.MeshStandardMaterial({color:0x173b4b,metalness:.35,roughness:.18}),rubber=material(0x17191b),chrome=new THREE.MeshStandardMaterial({color:0xb9c5c7,metalness:.85,roughness:.22});
+  const g=new THREE.Group(),wheelParts=[],paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.3}),glass=new THREE.MeshStandardMaterial({color:0x173b4b,metalness:.35,roughness:.18}),rubber=material(0x17191b),chrome=new THREE.MeshStandardMaterial({color:0xb9c5c7,metalness:.85,roughness:.22});
   const sphere=(sx,sy,sz,px,py,pz,mat)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat);m.scale.set(sx,sy,sz);m.position.set(px,py,pz);g.add(m);return m};
   const cyl=(r1,r2,h,px,py,pz,mat,axis='x')=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),mat);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.position.set(px,py,pz);g.add(m);return m};
   // Sculpted lower body, bonnet and boot create a rounded car silhouette
@@ -168,7 +169,7 @@ try{
   pane(.72,.2,.035,0,.72,2.075,0);
   // Four detailed wheels with alloy rims and hubs
   for(const side of [-1,1])for(const zz of [-1.35,1.35]){
-   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.24,24),rubber);tire.rotation.z=Math.PI/2;tire.position.set(side*1.04,.48,zz);g.add(tire);
+   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.24,24),rubber);tire.rotation.z=Math.PI/2;tire.position.set(side*1.04,.48,zz);g.add(tire);wheelParts.push(tire);
    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.255,16),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);g.add(rim);
    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.27,12),material(0x454b50));hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
    for(let n=0;n<5;n++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.34,.055),chrome);spoke.position.set(side*1.18,.48,zz);spoke.rotation.x=n*Math.PI/5;g.add(spoke)}
@@ -176,14 +177,28 @@ try{
   // Roof rails on the SUV variant and rear spoiler on the sporty hatchback
   if(style===1){for(const side of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,1.9),chrome);rail.position.set(side*.62,1.91,-.1);g.add(rail)}}
   if(style===2){const spoiler=new THREE.Mesh(new THREE.BoxGeometry(1.55,.09,.28),paint);spoiler.position.set(0,1.28,-1.83);g.add(spoiler)}
-  g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);cars.push({group:g,speed:0});
+  g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);cars.push({group:g,speed:0,wheels:wheelParts});
  }
  makeCar(-12,12,0xb92e27);makeCar(18,38,0xd8d8d0,0,1);makeCar(50,-15,0x2369a5,Math.PI/2,2);makeCar(-50,-35,0xd6a52d);makeCar(78,76,0x303943,0,1);makeCar(-80,65,0x267b57,Math.PI/2);
 
+
+ // Moving KSRTC-style bus on the main road.
+ function makeKsrtcBus(){
+  const g=new THREE.Group(),cream=material(0xf0e5c8),red=material(0xc92f27),glass=new THREE.MeshStandardMaterial({color:0x173d4a,roughness:.22}),rubber=material(0x17191b),silver=material(0xaeb9b8),wheels=[];
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.8,3.25,10.5),cream);body.position.y=2.05;g.add(body);
+  const lower=new THREE.Mesh(new THREE.BoxGeometry(3.84,.85,10.55),red);lower.position.y=.95;g.add(lower);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.86,.18,10.56),red);stripe.position.y=1.55;g.add(stripe);
+  for(const side of [-1,1])for(let z=-3.8;z<=3.9;z+=1.65){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,1.15,1.35),glass);win.position.set(side*1.92,2.45,z);g.add(win)}
+  const front=new THREE.Mesh(new THREE.BoxGeometry(2.8,1.15,.06),glass);front.position.set(0,2.55,5.28);g.add(front);
+  for(const side of [-1,1])for(const z of [-3.35,3.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.34,20),rubber);w.rotation.z=Math.PI/2;w.position.set(side*1.9,.67,z);g.add(w);wheels.push(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.36,12),silver);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);g.add(hub)}
+  const board=new THREE.Mesh(new THREE.BoxGeometry(2.7,.42,.08),material(0x174d3b));board.position.set(0,3.05,-5.3);g.add(board);
+  g.position.set(-330,0,3.6);scene.add(g);return {group:g,wheels};
+ }
+ const ksrtc=makeKsrtcBus();
  // Parked Kerala-style delivery motorcycle with rear delivery box
  function makeBike(x,z){
-  const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color:0x167c55,metalness:.35,roughness:.42}),metal=new THREE.MeshStandardMaterial({color:0x9aa5a8,metalness:.8,roughness:.25}),rubber=material(0x17191b),seat=material(0x252a2b),boxMat=material(0xf0c84b);
-  const wheel=(zz)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.43,.12,10,22),rubber);t.position.set(0,.48,zz);g.add(t);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.16,16),metal);hub.rotation.z=Math.PI/2;hub.position.set(0,.48,zz);g.add(hub)};
+  const g=new THREE.Group(),wheelParts=[],paint=new THREE.MeshStandardMaterial({color:0x167c55,metalness:.35,roughness:.42}),metal=new THREE.MeshStandardMaterial({color:0x9aa5a8,metalness:.8,roughness:.25}),rubber=material(0x17191b),seat=material(0x252a2b),boxMat=material(0xf0c84b);
+  const wheel=(zz)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.43,.12,10,22),rubber);t.position.set(0,.48,zz);g.add(t);wheelParts.push(t);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.16,16),metal);hub.rotation.z=Math.PI/2;hub.position.set(0,.48,zz);g.add(hub)};
   wheel(-1.05);wheel(1.05);
   const bar=(a,b,r,mat)=>{const d=new THREE.Vector3().subVectors(new THREE.Vector3(...b),new THREE.Vector3(...a));const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(m)};
   bar([0,.5,-1.05],[0,1.05,-.2],.075,metal);bar([0,.5,1.05],[0,1.05,.15],.075,metal);bar([0,1.05,-.2],[0,1.12,.35],.1,paint);
@@ -193,7 +208,7 @@ try{
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),new THREE.MeshBasicMaterial({color:0xfff1b0}));lamp.position.set(0,1.1,.43);g.add(lamp);
   const delivery=new THREE.Mesh(new THREE.BoxGeometry(.85,.68,.72),boxMat);delivery.position.set(0,1.75,-.78);g.add(delivery);
   const label=new THREE.Mesh(new THREE.PlaneGeometry(.68,.32),new THREE.MeshBasicMaterial({color:0x174f3d}));label.position.set(0,1.76,-.415);g.add(label);
-  g.position.set(x,0,z);g.rotation.y=Math.PI;scene.add(g);cars.push({group:g,speed:0,isBike:true,maxSpeed:18,accel:22});
+  g.position.set(x,0,z);g.rotation.y=Math.PI;scene.add(g);cars.push({group:g,speed:0,isBike:true,maxSpeed:18,accel:22,wheels:wheelParts});
  }
  makeBike(34,91);
 
@@ -232,6 +247,24 @@ try{
   for(const xx of [0,2.5]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.5,.12),material(0x39717a));win.position.set(xx,2.4,3.57);g.add(win)}
   g.position.set(x,0,z);scene.add(g);
  }
+
+ // Kerala Police station beside the main town road.
+ function policeStation(x,z){
+  const g=new THREE.Group(),wall=material(0xe7dfc8),blue=material(0x174b80);
+  const main=new THREE.Mesh(new THREE.BoxGeometry(17,6.5,12),wall);main.position.y=3.25;g.add(main);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(18,.45,13),material(0x4c6260));roof.position.y=6.55;g.add(roof);
+  const portico=new THREE.Mesh(new THREE.BoxGeometry(6,.35,3.5),material(0x9b9b87));portico.position.set(0,3.1,7);g.add(portico);
+  for(const xx of [-2.3,2.3]){const col=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,3.2,10),wall);col.position.set(xx,1.6,8.1);g.add(col)}
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.7,.15),material(0x354c55));door.position.set(0,1.35,6.08);g.add(door);
+  for(const xx of [-6,6]){const win=new THREE.Mesh(new THREE.BoxGeometry(2.1,1.5,.12),material(0x386a78));win.position.set(xx,3.5,6.08);g.add(win)}
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(10,1.55),signTexture("കേരള പോലീസ്","KERALA POLICE",0x174b80));board.position.set(0,5.5,6.12);g.add(board);
+  g.position.set(x,0,z);scene.add(g);
+ }
+ policeStation(105,-35);
+ shop(-125,125,"പുത്തൻ കട","PUTHEN STORES",0x356b83);
+ shop(165,125,"നാടൻ ഹോട്ടൽ","NAADAN HOTEL",0x9b542e);
+ shop(-165,-125,"മെഡിക്കൽസ്","MEDICALS",0x347d6a);
+ shop(165,-165,"ടൗൺ മാർക്കറ്റ്","TOWN MARKET",0x8a4b22);
  shop(42,84,'അമ്മൂസ് ചായക്കട','AMMUS TEA SHOP',0x9c3e2d);
  const teaPickup=new THREE.Vector3(42,0,91),teaDrop=new THREE.Vector3(65,0,46);let deliveryActive=false,deliveryDone=false;
  shop(-45,44,'മലബാർ സ്റ്റോർ','MALABAR STORES',0x246447);
@@ -247,7 +280,8 @@ try{
  for(let i=0;i<5;i++){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,1),new THREE.MeshStandardMaterial({color:0x6affcf,emissive:0x12d99b,emissiveIntensity:1.8}));g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.05,7,24),new THREE.MeshBasicMaterial({color:0xc0ffeb}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set([-60,55,-48,68,0][i],2.1,[-42,-55,50,60,-95][i]);scene.add(g);orbs.push(g)}
 }catch(e){fail(e);throw e}
 function nearestCar(){let best=null,dist=7;for(const c of cars){const d=player.position.distanceTo(c.group.position);if(d<dist){dist=d;best=c}}return best}
-function talkToNpc(){
+function talkToNpc(){try{
+ if(!player||!started)return;
  if(activeCar){say('Exit the vehicle before interacting');return}
  if(!deliveryDone&&!deliveryActive&&player.position.distanceTo(teaPickup)<12){deliveryActive=true;document.getElementById('mission').innerHTML='<b style="color:#5df2c1">TEA DELIVERY</b><br>Order collected! Take the green delivery bike to the bus stop and press F to deliver.';say('Tea order received! Find your green delivery bike.');return}
  if(deliveryActive&&player.position.distanceTo(teaDrop)<10){deliveryActive=false;deliveryDone=true;document.getElementById('mission').innerHTML='<b style="color:#5df2c1">DELIVERY COMPLETE!</b><br>You delivered the tea safely. Thanks for helping the tea shop!';say('Delivery complete! Well done.');return}
@@ -255,6 +289,7 @@ function talkToNpc(){
  let nearest=null,dist=4.8;for(const p of people){const d=player.position.distanceTo(p.g.position);if(d<dist){dist=d;nearest=p}}
  if(!nearest){say('Move closer to a person to talk');return}
  talkingNpc=nearest;showNpcLine(nearest);
+ }catch(err){console.error("F interaction failed:",err);say("Interaction hiccup — move closer and press F again.");}
 }
 function showNpcLine(p){
  const lines=['നമസ്കാരം! നമ്മുടെ നാട്ടിലേക്ക് സ്വാഗതം!','വൈകുന്നേരം കടൽത്തീരത്ത് നല്ല കാറ്റാണ്. ഒന്ന് പോയി നോക്കൂ!','അടുത്തുള്ള ചായക്കടയിലെ ചായ അടിപൊളിയാണ്!','ശരി, പിന്നെ കാണാം. യാത്ര സുഖകരമാകട്ടെ!'];
@@ -268,8 +303,11 @@ function begin(){started=true;paused=false;start.style.display='none';hud.style.
 gameReady=true;if(startRequested)begin();
 document.getElementById('pauseBtn').addEventListener('click',()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶ Resume':'Ⅱ Pause'});
 document.getElementById('enterBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)enterCar()});
-document.getElementById('talkBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)talkToNpc()});
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat&&started&&!paused)enterCar();if(k==='f'&&!e.repeat&&started&&!paused)talkToNpc();if(e.code==='Space')keys.space=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
+document.getElementById("talkBtn").addEventListener("pointerdown",e=>{e.preventDefault();if(started&&!paused)talkToNpc()});
+document.getElementById("phoneBtn").addEventListener("click",()=>document.getElementById("phonePanel").classList.toggle("open"));document.getElementById("phoneClose").addEventListener("click",()=>document.getElementById("phonePanel").classList.remove("open"));
+function setQuality(mode){const low=mode==="low";renderer.setPixelRatio(Math.min(devicePixelRatio,low?0.65:(isMobile?0.9:1.1)));renderer.shadowMap.enabled=!low&&!isMobile;renderer.setSize(innerWidth,innerHeight);scene.fog.far=low?210:330;document.getElementById("qualityInfo").textContent=low?"Smooth mode active: lower resolution and no shadows.":"Balanced mode active: clearer view with device-safe shadows.";say(low?"Smooth mode enabled":"Balanced mode enabled")}
+document.getElementById("qualityLow").addEventListener("click",()=>setQuality("low"));document.getElementById("qualityUltra").addEventListener("click",()=>setQuality("balanced"));
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat&&started&&!paused)enterCar();if(k==='f'&&!e.repeat&&started&&!paused){e.preventDefault();talkToNpc();}if(e.code==='Space')keys.space=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')keys.space=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused)yaw-=e.movementX*.002});
@@ -277,10 +315,12 @@ renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&innerWidt
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760) ? 0.9 : 1.25))});
 function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  if(started&&!paused){
+  ksrtc.group.position.x+=10*dt;if(ksrtc.group.position.x>350)ksrtc.group.position.x=-350;for(const w of ksrtc.wheels)w.rotation.x-=10*dt*1.7;
   if(talkingNpc&&player.position.distanceTo(talkingNpc.g.position)>7)endNpcTalk();
   const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);
-  if(activeCar){const c=activeCar;c.speed+=(forward*(c.accel||17)-c.speed*1.5)*dt;c.speed=Math.max(-9,Math.min(c.maxSpeed||23,c.speed));c.group.rotation.y+=turn*dt*Math.min(1,Math.abs(c.speed)/5);c.group.position.x+=Math.sin(c.group.rotation.y)*c.speed*dt;c.group.position.z+=Math.cos(c.group.rotation.y)*c.speed*dt;player.position.copy(c.group.position)}
+  if(activeCar){const c=activeCar;c.speed+=(forward*(c.accel||17)-c.speed*1.5)*dt;c.speed=Math.max(-9,Math.min(c.maxSpeed||23,c.speed));c.group.rotation.y+=turn*dt*Math.min(1,Math.abs(c.speed)/5);c.group.position.x+=Math.sin(c.group.rotation.y)*c.speed*dt;c.group.position.z+=Math.cos(c.group.rotation.y)*c.speed*dt;for(const w of (c.wheels||[]))w.rotation.x-=c.speed*dt*2.2;player.position.copy(c.group.position)}
   else{yaw+=turn*dt*2.2;const speed=keys.shift?13:7;player.position.x+=Math.sin(yaw)*forward*speed*dt;player.position.z+=Math.cos(yaw)*forward*speed*dt;player.rotation.y=yaw;walk+=dt*8;for(let j=0;j<2;j++){pLegs[j].rotation.x=Math.sin(walk+j*Math.PI)*.45;pArms[j].rotation.x=-Math.sin(walk+j*Math.PI)*.28}player.position.y=keys.space&&player.position.y<.05?0.1:Math.max(0,player.position.y-dt*2);if(keys.space&&player.position.y<.12)vertical=7;if(vertical>0){player.position.y+=vertical*dt;vertical-=18*dt}else if(player.position.y>.0)player.position.y=Math.max(0,player.position.y-dt*5)}
+  for(const c of cars){if(!activeCar||c!==activeCar){for(const w of (c.wheels||[]))w.rotation.x-=c.speed*dt*1.2}}
   for(const p of people){
   if(talkingNpc===p){const dx=player.position.x-p.g.position.x,dz=player.position.z-p.g.position.z;p.g.rotation.y=Math.atan2(dx,dz)}
   else{const dx=p.targetX-p.g.position.x,dz=p.targetZ-p.g.position.z,dist=Math.hypot(dx,dz);
