@@ -123,6 +123,7 @@ try{
   if(!window.__riceInstances){const riceGeo=new THREE.CylinderGeometry(.018,.025,.42,4),riceMat=material(0x87a94b);window.__riceInstances=new THREE.InstancedMesh(riceGeo,riceMat,510);window.__riceInstances.count=0;window.__riceDummy=new THREE.Object3D();scene.add(window.__riceInstances)}
   for(let k=0;k<34;k++){const px=x+(rand()-.5)*98,pz=z+(rand()-.5)*16,dummy=window.__riceDummy;dummy.position.set(px,.12,pz);dummy.rotation.set(0,rand()*Math.PI,0);dummy.updateMatrix();window.__riceInstances.setMatrixAt(window.__riceInstances.count++,dummy.matrix)}
  }
+ window.__riceInstances.instanceMatrix.needsUpdate=true;window.__riceInstances.computeBoundingSphere();
  // Layered distant ridgelines frame the horizon.
  for(let layer=0;layer<3;layer++)for(let i=0;i<16;i++){const h=20+rand()*24,w=28+rand()*35,hill=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),material([0x547c55,0x456e4d,0x385f49][layer]));hill.scale.set(w,h,w*.8);hill.position.set(-360+i*48,-3-layer*2,315+layer*34+rand()*15);scene.add(hill)}
  // Detailed third-person player character with clothing, hair, hands and shoes
