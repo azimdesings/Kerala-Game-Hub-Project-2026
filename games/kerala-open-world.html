@@ -29,6 +29,12 @@ try {
  throw error;
 }
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+let started=false,paused=true;
+const startScreen=document.getElementById('start');
+document.getElementById('startBtn').addEventListener('click',()=>{startScreen.style.display='none';started=true;paused=false;try{renderer.domElement.requestPointerLock?.()}catch(e){}});
+function showGameError(message){startScreen.style.display='grid';startScreen.innerHTML='';const box=document.createElement('div');box.className='intro';const heading=document.createElement('h1');heading.textContent='Game script error';const detail=document.createElement('p');detail.textContent=String(message||'Unknown error');const reload=document.createElement('button');reload.className='play';reload.textContent='RELOAD GAME';reload.onclick=()=>location.reload();box.append(heading,detail,reload);startScreen.append(box)}
+window.addEventListener('error',e=>showGameError(e.message||'A JavaScript error stopped the game.'));
+window.addEventListener('unhandledrejection',e=>showGameError(e.reason?.message||e.reason||'A game resource failed to load.'));
 scene.add(new THREE.HemisphereLight(0xdff5ff,0x526b49,2.1));const sun=new THREE.DirectionalLight(0xffedce,3);sun.position.set(-35,65,25);sun.castShadow=false;scene.add(sun);
 const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 function surfaceTexture(base,spots,count,repeat=8){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<count;i++){x.globalAlpha=.08+Math.random()*.18;x.fillStyle=spots[Math.floor(Math.random()*spots.length)];const s=1+Math.random()*7;x.fillRect(Math.random()*512,Math.random()*512,s,s)}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=THREE.SRGBColorSpace;return t;}
@@ -212,11 +218,11 @@ for(const side of [-1,1]){
 }
 scene.add(player);
 const orbMat=new THREE.MeshStandardMaterial({color:0x7affdc,emissive:0x16ffb0,emissiveIntensity:2,metalness:.2,roughness:.2});const orbs=[];for(let i=0;i<5;i++){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),orbMat);g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.055,8,32),new THREE.MeshBasicMaterial({color:0xa5ffe8}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.set([-55,48,-45,62,0][i],2.2,[-40,-48,48,55,-80][i]);scene.add(g);orbs.push(g)}
-let collected=0,paused=true,started=false,yVel=0,walk=0,dist=0,yaw=0,pitch=.18;const keys={};let lastPos=new THREE.Vector3();
+let collected=0,yVel=0,walk=0,dist=0,yaw=0,pitch=.18;const keys={};let lastPos=new THREE.Vector3();
 function blocked(x,z){return solid.some(o=>Math.abs(x-o.x)<o.w+.6&&Math.abs(z-o.z)<o.d+.6)}
 const toast=document.getElementById('toast');function notify(t){toast.textContent=t;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800)}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
-document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';started=true;paused=false;renderer.domElement.requestPointerLock?.()};
+
 document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'▶ Resume':'Ⅱ Pause'};
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.repeat&&started&&!paused)enterExitVehicle();keys[e.key.toLowerCase()]=true;if(e.code==='Space')keys[' ']=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
 document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')keys[' ']=false});
