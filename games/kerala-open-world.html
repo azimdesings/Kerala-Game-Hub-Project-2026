@@ -16,7 +16,7 @@ addEventListener('error',e=>fail(e.error||e.message));
 addEventListener('unhandledrejection',e=>fail(e.reason));
 let THREE;
 try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js')}catch(e){try{THREE=await import('https://unpkg.com/three@0.160.1/build/three.module.js')}catch(e2){try{THREE=await import('https://esm.sh/three@0.160.1')}catch(e3){fail('3D engine could not load from three sources. Check internet and reload. Details: '+(e3?.message||e2?.message||e?.message));throw e3}}}
-let scene,camera,renderer,player,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;
+let scene,camera,renderer,player,ksrtc,started=false,paused=true,activeCar=null,yaw=0,vertical=0,walk=0,score=0,elapsed=0;
 const pArms=[],pLegs=[];
 const keys={},cars=[],people=[],orbs=[],clock=new THREE.Clock();let talkingNpc=null;
 const hud=document.getElementById('hud'),toast=document.getElementById('toast');
@@ -194,7 +194,7 @@ try{
   const board=new THREE.Mesh(new THREE.BoxGeometry(2.7,.42,.08),material(0x174d3b));board.position.set(0,3.05,-5.3);g.add(board);
   g.position.set(-330,0,3.6);scene.add(g);return {group:g,wheels};
  }
- const ksrtc=makeKsrtcBus();
+ ksrtc=makeKsrtcBus();
  // Parked Kerala-style delivery motorcycle with rear delivery box
  function makeBike(x,z){
   const g=new THREE.Group(),wheelParts=[],paint=new THREE.MeshStandardMaterial({color:0x167c55,metalness:.35,roughness:.42}),metal=new THREE.MeshStandardMaterial({color:0x9aa5a8,metalness:.8,roughness:.25}),rubber=material(0x17191b),seat=material(0x252a2b),boxMat=material(0xf0c84b);
