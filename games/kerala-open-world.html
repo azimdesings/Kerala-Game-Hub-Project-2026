@@ -7,11 +7,29 @@
 <div id="hud"><div class="top"><div class="panel"><div class="brand">KERALA / EXPLORER</div><div class="muted" style="font-size:11px">COASTAL DISTRICT • 700m × 700m</div></div><div class="panel stats"><div class="stat">ORBS<b id="orbs">0 / 5</b></div><div class="stat">DISTANCE<b id="distance">0 m</b></div></div><div class="actions"><button class="uiBtn" id="pauseBtn">Ⅱ Pause</button><button class="uiBtn" onclick="location.href='../index.html'">Hub ↗</button></div></div><div id="mission" class="panel"><b style="color:#5df2c1">YOUR FIRST MISSION</b><br>Explore the expanded district. Press E near a parked car to drive; press E again to get out.</div><div id="toast">Orb collected!</div></div>
 <div class="mobile"><button data-key="ArrowLeft">◀</button><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button><button data-key=" ">⤒</button><button id="mobileEnter">E</button></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+let THREE;
+try {
+ THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+} catch (firstError) {
+ try {
+  THREE = await import('https://unpkg.com/three@0.160.1/build/three.module.js');
+ } catch (secondError) {
+  const start=document.getElementById('start');
+  start.innerHTML='<div class="intro"><h1>Game could not load</h1><p>The 3D engine could not be downloaded. Check your internet connection, then reload the game.</p><p style="font-size:12px;color:#91aab2">If this keeps happening, try again later.</p><button class="play" onclick="location.reload()">RELOAD GAME</button></div>';
+  throw secondError;
+ }
+}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd8ed);scene.fog=new THREE.Fog(0x9bd8ed,120,520);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff5ff,0x526b49,2.1));const sun=new THREE.DirectionalLight(0xffedce,3);sun.position.set(-35,65,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+let renderer;
+try {
+ renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+} catch (error) {
+ document.getElementById('start').innerHTML='<div class="intro"><h1>3D graphics unavailable</h1><p>This browser or graphics driver could not start the 3D game. In Chrome, enable “Use graphics acceleration when available” in Settings → System, restart Chrome, and reload.</p><p style="font-size:12px;color:#91aab2">You can also try a newer browser or update the display driver.</p><button class="play" onclick="location.reload()">TRY AGAIN</button></div>';
+ throw error;
+}
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff5ff,0x526b49,2.1));const sun=new THREE.DirectionalLight(0xffedce,3);sun.position.set(-35,65,25);sun.castShadow=false;scene.add(sun);
 const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 function surfaceTexture(base,spots,count,repeat=8){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<count;i++){x.globalAlpha=.08+Math.random()*.18;x.fillStyle=spots[Math.floor(Math.random()*spots.length)];const s=1+Math.random()*7;x.fillRect(Math.random()*512,Math.random()*512,s,s)}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=THREE.SRGBColorSpace;return t;}
 const grassMap=surfaceTexture('#668d50',['#344f32','#9ab66b','#c3b77a'],6500,12);
