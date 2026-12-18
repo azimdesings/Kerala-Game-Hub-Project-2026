@@ -80,18 +80,60 @@ for(let i=0;i<4;i++){const boat=cube(3,.5,8,0x8a4d2e,-35+i*22,.25,-70);boat.rota
 
 // Parked, enterable vehicles with simple arcade driving.
 function makeVehicle(x,z,color,rotation=0){
- const g=new THREE.Group();const bodyMat=new THREE.MeshStandardMaterial({color,metalness:.58,roughness:.28});
- const glassMat=new THREE.MeshPhysicalMaterial({color:0x19313c,metalness:.2,roughness:.14,clearcoat:1});
- const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.72,4.25),bodyMat);body.position.y=.78;body.castShadow=true;g.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.78,.72,2.05),glassMat);cabin.position.set(0,1.43,-.22);cabin.castShadow=true;g.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(1.82,.12,1.95),bodyMat);roof.position.set(0,1.82,-.22);g.add(roof);
- for(const s of [-1,1]){
-  const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.06),new THREE.MeshStandardMaterial({color:0xfff2c4,emissive:0x554422}));head.position.set(s*.68,.86,2.15);g.add(head);
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(.4,.16,.06),new THREE.MeshStandardMaterial({color:0xe42c22,emissive:0x440500}));tail.position.set(s*.7,.86,-2.15);g.add(tail);
+ const g=new THREE.Group();
+ const paint=new THREE.MeshStandardMaterial({color,metalness:.62,roughness:.24});
+ const trim=mat(0x171d22,.42), chrome=new THREE.MeshStandardMaterial({color:0xb9c5c8,metalness:.85,roughness:.2});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x173443,metalness:.25,roughness:.12,clearcoat:1,clearcoatRoughness:.08});
+ const rubber=mat(0x111416,.96), alloy=new THREE.MeshStandardMaterial({color:0xbfc8ca,metalness:.9,roughness:.22});
+ // One continuous, sloped side profile gives the body a recognisable bonnet, cabin and boot.
+ const profile=new THREE.Shape();
+ profile.moveTo(-2.12,.43);profile.lineTo(-2.02,.83);profile.quadraticCurveTo(-1.96,1.02,-1.68,1.04);
+ profile.lineTo(-1.12,1.09);profile.lineTo(-.62,1.73);profile.quadraticCurveTo(-.48,1.84,-.25,1.84);
+ profile.lineTo(.82,1.84);profile.quadraticCurveTo(1.02,1.82,1.15,1.63);
+ profile.lineTo(1.55,1.08);profile.lineTo(1.94,1.02);profile.quadraticCurveTo(2.08,.98,2.12,.78);
+ profile.lineTo(2.1,.43);profile.quadraticCurveTo(0,.25,-2.12,.43);
+ const shell=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:1.82,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.075,bevelThickness:.07}),paint);
+ shell.rotation.y=Math.PI/2;shell.position.x=-.91;shell.castShadow=true;shell.receiveShadow=true;g.add(shell);
+ // Dark lower sill and front/rear bumpers.
+ const sill=new THREE.Mesh(new THREE.BoxGeometry(1.94,.22,3.75),trim);sill.position.set(0,.48,0);g.add(sill);
+ for(const zed of [-2.08,2.08]){
+  const bumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.19,.16),chrome);bumper.position.set(0,.56,zed);g.add(bumper);
  }
+ // Sloped windscreen and rear glass, plus side windows.
+ function pane(points, xPos, material){
+  const s=new THREE.Shape();s.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)s.lineTo(points[i][0],points[i][1]);s.closePath();
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),material);m.rotation.y=Math.PI/2;m.position.x=xPos;m.castShadow=false;g.add(m);return m;
+ }
+ for(const side of [-1,1]){
+  const xSide=side*.925;
+  // Side window silhouettes sit just outside the cabin and follow its sloping roofline.
+  pane([[-1.02,1.15],[-.53,1.69],[-.18,1.69],[-.18,1.16]],xSide,glass);
+  pane([[-.08,1.69],[.72,1.69],[1.13,1.16],[-.08,1.16]],xSide,glass);
+  const divider=new THREE.Mesh(new THREE.BoxGeometry(.055,.62,.055),trim);divider.position.set(side*.94,1.43,.05);g.add(divider);
+  const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.13,.22),paint);mirror.position.set(side*1.02,1.15,.92);g.add(mirror);
+  // Door crease and handles.
+  const crease=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,1.18),chrome);crease.position.set(side*1.0,.91,-.05);g.add(crease);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(.035,.055,.2),chrome);handle.position.set(side*1.015,1.02,-.42);g.add(handle);
+ }
+ // Front and rear glass panels, shaped to match the roof angle.
+ const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.55,.48,.045),glass);windshield.position.set(0,1.48,1.18);windshield.rotation.x=-.48;g.add(windshield);
+ const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(1.5,.43,.045),glass);rearGlass.position.set(0,1.48,-1.18);rearGlass.rotation.x=.48;g.add(rearGlass);
+ // Grille, headlamps, indicators and tail lamps.
+ const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.22,.055),trim);grille.position.set(0,.78,2.16);g.add(grille);
+ for(const side of [-1,1]){
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.19,.07),new THREE.MeshStandardMaterial({color:0xfff3cf,emissive:0x8b7847,emissiveIntensity:.65}));head.position.set(side*.67,.86,2.16);g.add(head);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.07),new THREE.MeshStandardMaterial({color:0xe52c20,emissive:0x681008,emissiveIntensity:.45}));tail.position.set(side*.68,.83,-2.16);g.add(tail);
+  const fog=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,.06),chrome);fog.position.set(side*.68,.57,2.17);g.add(fog);
+ }
+ // Four detailed tyres with alloy rims and centre hubs.
  const wheels=[];
- for(const xx of [-1.12,1.12])for(const zz of [-1.35,1.35]){
-  const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,20),mat(0x171a1d,.95));w.rotation.z=Math.PI/2;w.position.set(xx,.45,zz);w.castShadow=true;g.add(w);wheels.push(w);
+ for(const xx of [-.99,.99])for(const zz of [-1.36,1.36]){
+  const wheel=new THREE.Group();wheel.position.set(xx,.48,zz);
+  const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,24),rubber);tyre.rotation.z=Math.PI/2;tyre.castShadow=true;wheel.add(tyre);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.275,.275,.265,24),alloy);rim.rotation.z=Math.PI/2;wheel.add(rim);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.28,16),chrome);hub.rotation.z=Math.PI/2;wheel.add(hub);
+  for(let k=0;k<5;k++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.34,.055),alloy);spoke.position.set(0,0,0);spoke.rotation.z=k*Math.PI/5;wheel.add(spoke)}
+  g.add(wheel);wheels.push(wheel);
  }
  g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
  const v={group:g,wheels,speed:0,steer:0};vehicles.push(v);return v;
