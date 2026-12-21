@@ -34,11 +34,31 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   modelRoot.position.z = -centerLocal.z * scale;
   modelRoot.position.y = -halfHeight - minLocal.y * scale;
   modelRoot.computeWorldMatrix(true);
-  const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\.\d+)?$/i.test(n.name));
+  const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\\.\\d+)?$/i.test(n.name));
   const wheelData=wheelNodes.map(node=>{
-   const p=node.getAbsolutePosition(),base=node.rotationQuaternion?node.rotationQuaternion.clone():B.Quaternion.FromEulerVector(node.rotation);
+   // The supplied GLB has wheel geometry offset from identity transform nodes.
+   // Move each wheel node to the real geometry centre and counter-offset its child meshes,
+   // preserving the visible model while creating a true axle pivot.
+   const children=node.getChildMeshes(false).filter(m=>m.parent===node);
+   if(!children.length)return null;
+   let lo=new B.Vector3(Infinity,Infinity,Infinity),hi=new B.Vector3(-Infinity,-Infinity,-Infinity);
+   for(const m of children){
+    m.computeWorldMatrix(true);
+    const bb=m.getBoundingInfo().boundingBox;
+    lo=B.Vector3.Minimize(lo,bb.minimumWorld);hi=B.Vector3.Maximize(hi,bb.maximumWorld);
+   }
+   const centerWorld=lo.add(hi).scale(.5);
+   node.parent?.computeWorldMatrix(true);
+   const parentWorld=node.parent?.getWorldMatrix()||B.Matrix.Identity();
+   const centerLocal=B.Vector3.TransformCoordinates(centerWorld,B.Matrix.Invert(parentWorld));
+   const delta=centerLocal.subtract(node.position);
+   node.position.addInPlace(delta);
+   for(const m of children)m.position.subtractInPlace(delta);
+   node.computeWorldMatrix(true);
+   const p=node.getAbsolutePosition();
+   const base=node.rotationQuaternion?node.rotationQuaternion.clone():B.Quaternion.FromEulerVector(node.rotation);
    return{node,base,front:p.z>collider.getAbsolutePosition().z,side:p.x-collider.getAbsolutePosition().x};
-  });
+  }).filter(Boolean);
   return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelData,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,wheelBase:isBus?5.8:isBike?1.25:2.75,maxSteer:isBus?.32:isBike?.55:.48,steer:0,entered:false};
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
 }
