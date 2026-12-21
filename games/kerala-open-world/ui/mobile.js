@@ -19,7 +19,12 @@ export function createControls() {
     for (const key of Object.values(keyMap)) state[key] = false;
     for (const key of ["forward","reverse","left","right","run","jump","brake","handbrake"]) state[key] = false;
     state.stickX = 0; state.stickY = 0;
-  });
+    state.cameraX = 0; state.cameraY = 0; state.lookActive = false;
+    const knobEl = document.getElementById("stickKnob");
+    if (knobEl) knobEl.style.transform = "translate(0,0)";
+  };
+  addEventListener("blur", clearMotion);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clearMotion(); });
 
   const holdButtons = document.querySelectorAll("[data-hold]");
   for (const button of holdButtons) {
