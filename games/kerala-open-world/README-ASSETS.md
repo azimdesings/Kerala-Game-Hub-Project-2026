@@ -8,7 +8,11 @@ Place licensed model files in this directory structure:
 - `assets/vehicles/motorcycle.glb` — motorcycle model.
 - `assets/buildings/*.glb` — optional building props.
 
-The runtime intentionally does not replace a missing vehicle model with a box or a fake placeholder car. The first game milestone still starts on foot if the Grand Vitara file has not been copied into the repository.
+## Current asset status
+
+The current `main` branch contains the asset folders and instructions, but no vehicle or building GLB binaries yet. The runtime intentionally does not replace a missing vehicle model with a box or a fake placeholder car. Until the Grand Vitara GLB is committed at the exact path above, the world starts on foot; missing traffic models are skipped. This is deliberate so the game never pretends a placeholder is an original vehicle.
+
+After uploading a model, check that the file appears in the GitHub folder and that its filename matches the configuration exactly. Keep each model's embedded textures/materials and preserve the required licence attribution.
 
 ## Vehicle model source notes
 
