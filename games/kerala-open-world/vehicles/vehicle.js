@@ -1,4 +1,4 @@
-import { CONFIG } from "../core/config.js";
+import { CONFIG } from "../core/config.js?v=20261221-fix2";
 const B=window.BABYLON;
 export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector3(4,1.25,12)){
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
