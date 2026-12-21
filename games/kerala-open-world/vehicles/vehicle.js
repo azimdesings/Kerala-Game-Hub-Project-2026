@@ -44,7 +44,7 @@ export function driveVehicle(vehicle,input,dt){
  vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
  if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
- const steering=B.Scalar.Clamp((input.left?1:0)-(input.right?1:0),-1,1);
+ const steering=B.Scalar.Clamp((input.right?1:0)-(input.left?1:0),-1,1);
  vehicle.steer=steering;
  const steerAngle=steering*vehicle.maxSteer;
  const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
