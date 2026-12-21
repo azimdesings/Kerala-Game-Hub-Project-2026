@@ -37,15 +37,27 @@ updateOrientation();
 function setQuality(level) {
   currentQuality = level;
   const settings = CONFIG.graphics[level] || CONFIG.graphics.medium;
-  engine.setHardwareScalingLevel(settings.scale);
-  scene.shadowsEnabled = settings.shadows;
-  const shadow = scene.getLightByName("sun-light")?.getShadowGenerator();
-  if (shadow) shadow.setDarkness(level === "high" ? 0.28 : 0.48);
+  if (engine) engine.setHardwareScalingLevel(settings.scale);
+  if (scene) {
+    scene.shadowsEnabled = settings.shadows;
+    const shadow = scene.getLightByName("sun-light")?.getShadowGenerator?.();
+    if (shadow) shadow.setDarkness(level === "high" ? 0.28 : 0.48);
+  }
   toast("Graphics: " + level.toUpperCase());
 }
 document.querySelectorAll("[data-quality]").forEach(button => {
   button.addEventListener("click", () => setQuality(button.dataset.quality));
 });
+
+for (const id of ["settingsPanel", "controlsPanel", "aboutPanel"]) {
+  document.getElementById("open" + id.replace("Panel", "").replace(/^./, c => c.toUpperCase()))
+    ?.addEventListener("click", () => {
+      const panel = document.getElementById(id);
+      const willOpen = panel.classList.contains("hidden");
+      for (const other of ["settingsPanel", "controlsPanel", "aboutPanel"]) document.getElementById(other).classList.add("hidden");
+      if (willOpen) panel.classList.remove("hidden");
+    });
+}
 
 function updateDistrict(position) {
   const label = position.x < -25 ? "OLD KERALA TOWN" : position.x > 25 ? "MODERN DISTRICT" : "CENTRAL JUNCTION";
@@ -91,10 +103,9 @@ function updateCamera(dt) {
 function toggleDrivingUI(value) {
   document.getElementById("walkControls").classList.toggle("hidden", value);
   document.getElementById("driveControls").classList.toggle("hidden", !value);
-  document.getElementById("enterButton").textContent = value ? "EXIT" : "ENTER";
 }
 function findCanEnter(position) {
-  return car && B.Vector3.Distance(position, car.mesh.position) < 6.5;
+  return car && B.Vector3.Distance(position, car.mesh.position) < 7.5;
 }
 function enterExitVehicle() {
   if (!car) { toast("Grand Vitara model not installed yet. See asset status."); return; }
@@ -105,6 +116,7 @@ function enterExitVehicle() {
     const p = car.mesh.position.add(new B.Vector3(3.2, 0.4, 0));
     player.mesh.position.copyFrom(p);
     car.body.setLinearVelocity(B.Vector3.Zero());
+    car.body.setAngularVelocity(B.Vector3.Zero());
     car.speed = 0; car.entered = false;
     player.mesh.setEnabled(true); player.visual.setEnabled(true);
     toggleDrivingUI(false); toast("You left the vehicle.");
@@ -112,11 +124,17 @@ function enterExitVehicle() {
 }
 
 async function startGame() {
-  if (started) return;
+  if (started) {
+    paused = false;
+    menuEl.classList.add("hidden"); hudEl.classList.remove("hidden");
+    loadingEl.classList.add("hidden");
+    return;
+  }
   started = true; paused = false;
   menuEl.classList.add("hidden");
   hudEl.classList.remove("hidden");
   loadingEl.textContent = "Preparing the Kerala world...";
+  loadingEl.classList.remove("hidden");
   try {
     if (!window.HavokPhysics) throw new Error("Havok physics library did not load. Check your internet connection and reload.");
     const havok = await window.HavokPhysics();
@@ -133,7 +151,6 @@ async function startGame() {
     const sun = new B.DirectionalLight("sun-light", new B.Vector3(-0.45, -1, 0.28), scene);
     sun.position = new B.Vector3(-80, 130, -40);
     sun.intensity = 2.0;
-    sun.shadowEnabled = true;
     const shadow = new B.ShadowGenerator(1024, sun);
     shadow.usePercentageCloserFiltering = true;
     shadow.bias = 0.0004;
@@ -151,7 +168,7 @@ async function startGame() {
     loadingEl.textContent = "Loading supplied Grand Vitara GLB...";
     try {
       car = await loadVehicle(scene, "grandVitara", new B.Vector3(13, 1.1, 20));
-      shadow.addShadowCaster(car.visual, true);
+      for (const mesh of [car.visual, ...car.visual.getChildMeshes(false)]) shadow.addShadowCaster(mesh, true);
       statusEl.textContent = "Grand Vitara GLB loaded";
       statusEl.className = "asset-ok";
     } catch (assetError) {
@@ -186,7 +203,17 @@ document.getElementById("exitButton").addEventListener("click", () => {
   paused = true; pauseEl.classList.add("hidden"); hudEl.classList.add("hidden"); menuEl.classList.remove("hidden");
 });
 document.getElementById("enterButton").addEventListener("click", enterExitVehicle);
-document.getElementById("jumpButton").addEventListener("click", () => { controls.jump = true; setTimeout(() => controls.jump = false, 120); });
+document.getElementById("exitDriveButton").addEventListener("click", enterExitVehicle);
+document.getElementById("jumpButton").addEventListener("click", () => {
+  controls.jump = true; setTimeout(() => controls.jump = false, 140);
+});
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "e" && !e.repeat && started && !paused) enterExitVehicle();
+  if (e.key === "Escape" && started && !paused) { paused = true; pauseEl.classList.remove("hidden"); }
+});
+canvas.addEventListener("click", () => {
+  if (started && !paused && innerWidth > 760 && canvas.requestPointerLock) canvas.requestPointerLock();
+});
 
 engine = new B.Engine(canvas, true, {
   preserveDrawingBuffer: false, stencil: false, adaptToDeviceRatio: true,
@@ -200,7 +227,11 @@ engine.runRenderLoop(() => {
   if (!paused && started) {
     const input = controls.getMove();
     if (car?.entered) {
-      driveVehicle(car, input, dt);
+      driveVehicle(car, {
+        ...input,
+        brake: input.brake || input.run,
+        handbrake: input.handbrake || input.jump
+      }, dt);
       speedEl.textContent = Math.round(Math.abs(car.speed) * 3.6) + " km/h";
     } else {
       const forward = (input.forward ? 1 : 0) - (input.reverse ? 1 : 0);
