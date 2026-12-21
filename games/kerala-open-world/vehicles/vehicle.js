@@ -1,9 +1,9 @@
-import { CONFIG } from "../core/config.js?v=20261221-fix2";
+import { CONFIG } from "../core/config.js?v=vitara-real-scale-20261222";
 const B=window.BABYLON;
 export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector3(4,1.25,12)){
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
  const url=CONFIG.assetRoot+file,isBus=kind==="ksrtc",isBike=kind==="bike";
- const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.55), height: isBus ? 2.75 : (isBike ? 1.2 : 1.85), depth: isBus ? 10.8 : (isBike ? 2.1 : 6.0)};
+ const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.05), height: isBus ? 2.75 : (isBike ? 1.2 : 1.65), depth: isBus ? 10.8 : (isBike ? 2.1 : 4.85)};
  const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
  aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.95);
@@ -12,19 +12,29 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   const modelRoot=result.meshes.find(m=>!m.parent)||result.meshes[0];if(!modelRoot)throw new Error("The GLB contains no model root.");
   modelRoot.parent=collider;modelRoot.isPickable=false;modelRoot.computeWorldMatrix(true);
   const modelMeshes=[modelRoot,...modelRoot.getChildMeshes(false)];
-  for(const m of modelMeshes){m.isPickable=false;m.receiveShadows=true;}
-  const bounds=modelRoot.getHierarchyBoundingVectors(true),dimensions3=bounds.max.subtract(bounds.min);
-  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:6.0,scale=targetLength/longest;
-  const origin = collider.getAbsolutePosition();
-  const minLocal = bounds.min.subtract(origin);
-  const centerLocal = bounds.min.add(bounds.max).scale(0.5).subtract(origin);
+  const origin=collider.getAbsolutePosition();
+  const min=new B.Vector3(Infinity,Infinity,Infinity),max=new B.Vector3(-Infinity,-Infinity,-Infinity);
+  for(const m of modelMeshes){
+   const groundPlane=/^plane(?:_|$)/i.test(m.name)||/^plane$/i.test(m.parent?.name||"");
+   if(groundPlane){m.setEnabled(false);continue;}
+   m.isPickable=false;m.receiveShadows=true;m.computeWorldMatrix(true);
+   if(typeof m.getTotalVertices!=="function"||m.getTotalVertices()===0)continue;
+   const bb=m.getBoundingInfo().boundingBox,lo=bb.minimumWorld,hi=bb.maximumWorld;
+   min.x=Math.min(min.x,lo.x);min.y=Math.min(min.y,lo.y);min.z=Math.min(min.z,lo.z);
+   max.x=Math.max(max.x,hi.x);max.y=Math.max(max.y,hi.y);max.z=Math.max(max.z,hi.z);
+  }
+  if(!Number.isFinite(min.x))throw new Error("Grand Vitara model has no visible body meshes.");
+  const dimensions3=max.subtract(min);
+  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:4.85,scale=targetLength/longest;
+  const minLocal=min.subtract(origin);
+  const centerLocal=min.add(max).scale(0.5).subtract(origin);
   modelRoot.scaling.scaleInPlace(scale);
   const halfHeight = dims.height / 2;
   modelRoot.position.x = -centerLocal.x * scale;
   modelRoot.position.z = -centerLocal.z * scale;
   modelRoot.position.y = -halfHeight - minLocal.y * scale;
   modelRoot.computeWorldMatrix(true);
-  const wheelNodes=result.transformNodes.filter(n=>/(wheel|tyre|tire)/i.test(n.name)&&!/(steering|spare|arch|well)/i.test(n.name));
+  const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\.\d+)?$/i.test(n.name));
   return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelNodes,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,turnRate: isBus ? 0.48 : (isBike ? 1.55 : 1.25),entered:false};
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
 }
