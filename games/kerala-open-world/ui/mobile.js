@@ -2,7 +2,7 @@ export function createControls() {
   const state = {
     forward: false, reverse: false, left: false, right: false,
     run: false, jump: false, brake: false, handbrake: false,
-    cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0
+    cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0, carSteer: 0, carSteerTarget: 0, driving: false
   };
   const keyMap = {
     w: "forward", ArrowUp: "forward", s: "reverse", ArrowDown: "reverse",
@@ -19,6 +19,7 @@ export function createControls() {
     for (const key of Object.values(keyMap)) state[key] = false;
     for (const key of ["forward","reverse","left","right","run","jump","brake","handbrake"]) state[key] = false;
     state.stickX = 0; state.stickY = 0;
+    state.carSteerTarget = 0;
     state.cameraX = 0; state.cameraY = 0; state.lookActive = false;
     const knobEl = document.getElementById("stickKnob");
     if (knobEl) knobEl.style.transform = "translate(0,0)";
@@ -65,6 +66,38 @@ export function createControls() {
   addEventListener("pointerup", resetStick);
   addEventListener("pointercancel", resetStick);
 
+  const steeringWheel = document.getElementById("steeringWheel");
+  if (steeringWheel) {
+    let wheelPointer = null, wheelStartX = 0, wheelStartSteer = 0;
+    const updateWheel = e => {
+      if (e.pointerId !== wheelPointer) return;
+      state.carSteerTarget = Math.max(-1, Math.min(1, wheelStartSteer + (e.clientX - wheelStartX) / 105));
+      steeringWheel.style.transform = `rotate(${state.carSteerTarget * 135}deg)`;
+    };
+    steeringWheel.addEventListener("pointerdown", e => {
+      e.preventDefault(); e.stopPropagation();
+      wheelPointer = e.pointerId; wheelStartX = e.clientX; wheelStartSteer = state.carSteerTarget;
+      steeringWheel.setPointerCapture(e.pointerId);
+      steeringWheel.classList.add("active");
+    });
+    steeringWheel.addEventListener("pointermove", updateWheel);
+    const releaseWheel = e => {
+      if (e.pointerId !== wheelPointer) return;
+      wheelPointer = null; state.carSteerTarget = 0;
+      steeringWheel.classList.remove("active");
+      steeringWheel.style.transform = "rotate(0deg)";
+    };
+    steeringWheel.addEventListener("pointerup", releaseWheel);
+    steeringWheel.addEventListener("pointercancel", releaseWheel);
+    steeringWheel.addEventListener("lostpointercapture", releaseWheel);
+    const smoothWheel = () => {
+      state.carSteer += (state.carSteerTarget - state.carSteer) * 0.22;
+      if (Math.abs(state.carSteerTarget - state.carSteer) < 0.002) state.carSteer = state.carSteerTarget;
+      requestAnimationFrame(smoothWheel);
+    };
+    requestAnimationFrame(smoothWheel);
+  }
+
   const look = document.getElementById("lookZone");
   let lookPointer = null, lastX = 0, lastY = 0;
   look.addEventListener("pointerdown", e => {
@@ -104,7 +137,7 @@ export function createControls() {
     return value;
   };
   state.getMove = () => {
-    const axisX = Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
+    const axisX = state.driving && steeringWheel ? state.carSteer : Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
     const axisY = Math.max(-1, Math.min(1, state.stickY + (state.forward ? 1 : 0) - (state.reverse ? 1 : 0)));
     return {
       axisX, axisY,
