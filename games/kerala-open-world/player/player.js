@@ -4,8 +4,8 @@ export function createPlayer(scene,startPosition,config){
  const collider=B.MeshBuilder.CreateCapsule("player-collider",{height:config.height,radius:config.radius,tessellation:12},scene);
  collider.position.copyFrom(startPosition);collider.isVisible=false;collider.rotationQuaternion=B.Quaternion.Identity();
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.CAPSULE,{mass:75,friction:.15,restitution:0},scene);
- aggregate.body.setLinearDamping(.15);aggregate.body.setAngularDamping(100);aggregate.body.setAngularVelocity(B.Vector3.Zero());aggregate.body.setMassProperties({inertia:B.Vector3.Zero()});
- const visual=new B.TransformNode("player-visual",scene);visual.parent=collider;
+ aggregate.body.setLinearDamping(.15);aggregate.body.setAngularDamping(100);aggregate.body.setAngularVelocity(B.Vector3.Zero());aggregate.body.setMassProperties({inertia:new B.Vector3(0,0,0)});
+ const visual=new B.TransformNode("player-visual",scene);visual.parent=collider;visual.rotationQuaternion=null;
  const shirt=mat(scene,"player-shirt","#247a68"),pants=mat(scene,"player-trousers","#26364b"),skin=mat(scene,"player-skin","#ad7656"),hair=mat(scene,"player-hair","#211c19"),shoes=mat(scene,"player-shoes","#252525");
  const torso=B.MeshBuilder.CreateCapsule("player-torso",{height:.92,radius:.28,tessellation:8},scene);torso.position.y=.47;torso.material=shirt;torso.parent=visual;
  const head=B.MeshBuilder.CreateSphere("player-head",{diameter:.39,segments:12},scene);head.position.y=1.18;head.material=skin;head.parent=visual;
