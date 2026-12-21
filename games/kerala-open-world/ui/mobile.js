@@ -2,7 +2,7 @@ export function createControls() {
   const state = {
     forward: false, reverse: false, left: false, right: false,
     run: false, jump: false, brake: false, handbrake: false,
-    cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0, carSteer: 0, carSteerTarget: 0, driving: false
+    cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0
   };
   const keyMap = {
     w: "forward", ArrowUp: "forward", s: "reverse", ArrowDown: "reverse",
@@ -19,9 +19,6 @@ export function createControls() {
     for (const key of Object.values(keyMap)) state[key] = false;
     for (const key of ["forward","reverse","left","right","run","jump","brake","handbrake"]) state[key] = false;
     state.stickX = 0; state.stickY = 0;
-    state.carSteer = 0; state.carSteerTarget = 0;
-    const wheel = document.getElementById("steeringWheel");
-    if (wheel) wheel.style.transform = "rotate(0deg)";
     state.cameraX = 0; state.cameraY = 0; state.lookActive = false;
     const knobEl = document.getElementById("stickKnob");
     if (knobEl) knobEl.style.transform = "translate(0,0)";
@@ -68,42 +65,6 @@ export function createControls() {
   addEventListener("pointerup", resetStick);
   addEventListener("pointercancel", resetStick);
 
-  const steeringWheel = document.getElementById("steeringWheel");
-  if (steeringWheel) {
-    let wheelPointer = null, wheelStartAngle = 0, wheelStartSteer = 0;
-    const angleAt = e => {
-      const rect = steeringWheel.getBoundingClientRect();
-      return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
-    };
-    const updateWheel = e => {
-      if (e.pointerId !== wheelPointer) return;
-      let delta = angleAt(e) - wheelStartAngle;
-      while (delta > Math.PI) delta -= Math.PI * 2;
-      while (delta < -Math.PI) delta += Math.PI * 2;
-      state.carSteerTarget = Math.max(-1, Math.min(1, wheelStartSteer + delta / 1.45));
-      steeringWheel.style.transform = `rotate(${state.carSteerTarget * 135}deg)`;
-    };
-    steeringWheel.addEventListener("pointerdown", e => {
-      e.preventDefault(); e.stopPropagation();
-      wheelPointer = e.pointerId;
-      wheelStartAngle = angleAt(e);
-      wheelStartSteer = state.carSteerTarget;
-      steeringWheel.setPointerCapture(e.pointerId);
-      steeringWheel.classList.add("active");
-    });
-    steeringWheel.addEventListener("pointermove", updateWheel);
-    const releaseWheel = e => {
-      if (e.pointerId !== wheelPointer) return;
-      wheelPointer = null;
-      state.carSteerTarget = 0;
-      steeringWheel.classList.remove("active");
-      steeringWheel.style.transform = "rotate(0deg)";
-    };
-    steeringWheel.addEventListener("pointerup", releaseWheel);
-    steeringWheel.addEventListener("pointercancel", releaseWheel);
-    steeringWheel.addEventListener("lostpointercapture", releaseWheel);
-  }
-
   const look = document.getElementById("lookZone");
   let lookPointer = null, lastX = 0, lastY = 0;
   look.addEventListener("pointerdown", e => {
@@ -143,11 +104,7 @@ export function createControls() {
     return value;
   };
   state.getMove = () => {
-    if (state.driving) {
-      state.carSteer += (state.carSteerTarget - state.carSteer) * 0.24;
-      if (Math.abs(state.carSteerTarget - state.carSteer) < 0.002) state.carSteer = state.carSteerTarget;
-    }
-    const axisX = state.driving && steeringWheel ? state.carSteer : Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
+    const axisX = Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
     const axisY = Math.max(-1, Math.min(1, state.stickY + (state.forward ? 1 : 0) - (state.reverse ? 1 : 0)));
     return {
       axisX, axisY,
