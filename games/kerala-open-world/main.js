@@ -1,9 +1,9 @@
 import { CONFIG } from "./core/config.js?v=vitara-real-scale-20261222";
 import { buildWorld } from "./world/world.js?v=road-surface-20261221";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
-import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=steering-wheel-controls-fix-20261222";
+import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=proportional-steering-response-20261222";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=grand-vitara-20261221";
-import { createControls } from "./ui/mobile.js?v=steering-wheel-controls-fix-20261222";
+import { createControls } from "./ui/mobile.js?v=proportional-steering-response-20261222";
 const B=window.BABYLON,mobileDevice=matchMedia("(pointer: coarse)").matches,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
 let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality=(matchMedia("(pointer: coarse)").matches?"low":"medium"),lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
 const cameraTarget=new B.Vector3(0,1.3,0);
