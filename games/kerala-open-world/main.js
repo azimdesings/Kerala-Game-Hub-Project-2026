@@ -1,9 +1,9 @@
-import { CONFIG } from "./core/config.js?v=20261221-fix2";
-import { buildWorld } from "./world/world.js?v=20261221-fix2";
-import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=20261221-fix2";
-import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=20261221-fix2";
-import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=20261221-fix2";
-import { createControls } from "./ui/mobile.js?v=20261221-fix2";
+import { CONFIG } from "./core/config.js?v=grand-vitara-20261221";
+import { buildWorld } from "./world/world.js?v=grand-vitara-20261221";
+import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
+import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=grand-vitara-20261221";
+import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=grand-vitara-20261221";
+import { createControls } from "./ui/mobile.js?v=grand-vitara-20261221";
 const B=window.BABYLON,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
 let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.22,currentQuality="medium",lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
 const cameraTarget=new B.Vector3(0,1.3,0);
@@ -47,7 +47,7 @@ async function startGame(){
   scene.activeCamera=new B.FreeCamera("third-person-camera",new B.Vector3(0,5,-9),scene);scene.activeCamera.fov=.85;scene.activeCamera.minZ=.1;scene.activeCamera.maxZ=850;scene.activeCamera.inputs.clear();
   loadingEl.textContent="Loading supplied Grand Vitara GLB…";
   try{car=await loadVehicle(scene,"grandVitara",new B.Vector3(10,.75,0));for(const mesh of [car.visual,...car.visual.getChildMeshes(false)])shadow.addShadowCaster(mesh,true);statusEl.textContent="Grand Vitara GLB loaded";statusEl.className="asset-ok";}
-  catch(e){statusEl.textContent="Vehicle asset missing: add assets/vehicles/suzuki_grand_vitara.glb";statusEl.className="asset-warn";console.warn(e);}
+  catch(e){statusEl.textContent="Grand Vitara model found, but loading failed. Check model format/network; see console.";statusEl.className="asset-warn";console.error("Grand Vitara GLB load failed:",e);}
   loadingEl.textContent="Loading traffic assets…";traffic=await loadTraffic(scene,currentQuality);loadingEl.textContent="World ready";toast("Welcome to Kerala. Explore the two connected districts.");updateDistrict(player.mesh.position);setTimeout(()=>loadingEl.classList.add("hidden"),900);
  }catch(e){console.error(e);loadingEl.textContent="Could not start: "+(e.message||e);loadingEl.classList.remove("hidden");started=false;menuEl.classList.remove("hidden");hudEl.classList.add("hidden");}
 }
