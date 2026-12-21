@@ -15,7 +15,7 @@ export function createControls() {
   addEventListener("keyup", e => {
     const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=false;
   });
-  addEventListener("blur", () => {
+  const clearMotion = () => {
     for (const key of Object.values(keyMap)) state[key] = false;
     for (const key of ["forward","reverse","left","right","run","jump","brake","handbrake"]) state[key] = false;
     state.stickX = 0; state.stickY = 0;
@@ -72,7 +72,7 @@ export function createControls() {
   });
   const stopLook = e => { if (e.pointerId === lookPointer) { lookPointer = null; state.lookActive = false; } };
   look.addEventListener("pointerup", stopLook);
-  look.addEventListener("pointercancel", stopLook);
+  look.addEventListener("pointercancel", stopLook);\n  addEventListener("pointerup", stopLook);\n  addEventListener("pointercancel", stopLook);
 
   addEventListener("mousemove", e => {
     if (document.pointerLockElement === document.getElementById("renderCanvas")) {
@@ -81,7 +81,7 @@ export function createControls() {
     }
   });
 
-  state.consumeCamera = () => {
+  state.reset = () => {\n    clearMotion();\n    stickPointer = null; lookPointer = null;\n    for (const button of holdButtons) {\n      const action = button.dataset.hold;\n      if (action) state[action] = false;\n    }\n  };\n  state.consumeCamera = () => {
     const value = { x: state.cameraX, y: state.cameraY };
     state.cameraX = 0; state.cameraY = 0;
     return value;
