@@ -34,7 +34,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   modelRoot.position.z = -centerLocal.z * scale;
   modelRoot.position.y = -halfHeight - minLocal.y * scale;
   modelRoot.computeWorldMatrix(true);
-  const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\\.\\d+)?$/i.test(n.name));
+  const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\.\d+)?$/i.test(n.name));
   const wheelData=wheelNodes.map(node=>{
    // The supplied GLB has wheel geometry offset from identity transform nodes.
    // Move each wheel node to the real geometry centre and counter-offset its child meshes,
