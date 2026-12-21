@@ -189,10 +189,14 @@ export function buildWorld(scene, quality = "medium") {
   const positions = ground.getVerticesData(B.VertexBuffer.PositionKind);
   for (let i = 0; i < positions.length; i += 3) {
     const x = positions[i], z = positions[i + 2];
-    const gentle = Math.sin(x * 0.012) * 0.36 + Math.cos(z * 0.015) * 0.25;
+    const gentle = Math.sin(x * 0.012) * 0.035 + Math.cos(z * 0.015) * 0.025;
     positions[i + 1] = gentle;
   }
   ground.updateVerticesData(B.VertexBuffer.PositionKind, positions);
+  const normals = [];
+  B.VertexData.ComputeNormals(positions, ground.getIndices(), normals);
+  ground.updateVerticesData(B.VertexBuffer.NormalKind, normals);
+  ground.refreshBoundingInfo();
   ground.material = material(scene, COLORS.grass, "terrain");
   ground.receiveShadows = true;
   new B.PhysicsAggregate(ground, B.PhysicsShapeType.MESH, { mass: 0, friction: 1.1 }, scene);
