@@ -68,7 +68,7 @@ export function driveVehicle(vehicle,input,dt){
  vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
  if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
- const steering=B.Scalar.Clamp((input.left?1:0)-(input.right?1:0),-1,1);
+ const steering=B.Scalar.Clamp((input.right?1:0)-(input.left?1:0),-1,1);
  vehicle.steer=steering;
  const steerAngle=steering*vehicle.maxSteer;
  const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
@@ -89,13 +89,14 @@ export function updateVehicleVisual(vehicle,dt){
   const angle=item.front?steer*max:0;
   const sideFactor=item.side>=0?1:-1;
   const ackermann=item.front&&Math.abs(steer)>.001
-   ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor<0?-.8:.8)))
+   ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor>0?-.8:.8)))
    :angle;
   const roll=B.Quaternion.RotationAxis(B.Axis.X,spin);
   // The GLB mirrors the left pivots. Apply roll in chassis space so every wheel uses the same verified X axle.
   const rollingRotation=roll.multiply(item.base);
   if(item.front&&Math.abs(steer)>.001){
-   const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
+   // wheel_rf_dummy is rotated 90 degrees around X in the GLB: local Z is the upright steering axis.
+   const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Z,Math.sign(angle)*Math.abs(ackermann));
    // Steering uses the vehicle upright axis; roll is applied in chassis space so imported pivot rotation cannot tilt the axle.
    item.node.rotationQuaternion=steeringRotation.multiply(rollingRotation);
   }else{
