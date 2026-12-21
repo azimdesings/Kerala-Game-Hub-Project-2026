@@ -3,7 +3,7 @@ const B=window.BABYLON;
 export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector3(4,1.25,12)){
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
  const url=CONFIG.assetRoot+file,isBus=kind==="ksrtc",isBike=kind==="bike";
- const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.3), height: isBus ? 2.75 : (isBike ? 1.2 : 1.8), depth: isBus ? 10.8 : (isBike ? 2.1 : 5.7)};
+ const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.4), height: isBus ? 2.75 : (isBike ? 1.2 : 1.8), depth: isBus ? 10.8 : (isBike ? 2.1 : 6.0)};
  const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
  aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.95);
@@ -25,7 +25,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   }
   if(!Number.isFinite(min.x))throw new Error("Grand Vitara model has no visible body meshes.");
   const dimensions3=max.subtract(min);
-  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:5.7,scale=targetLength/longest;
+  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:6.0,scale=targetLength/longest;
   const minLocal=min.subtract(origin);
   const centerLocal=min.add(max).scale(0.5).subtract(origin);
   modelRoot.scaling.scaleInPlace(scale);
@@ -44,8 +44,11 @@ export function driveVehicle(vehicle,input,dt){
  vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
  if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
- const steering=(input.left?1:0)+(input.right?-1:0),speedFactor=Math.min(1,Math.abs(vehicle.speed)/5);
- vehicle.body.setAngularVelocity(new B.Vector3(0,steering*vehicle.turnRate*speedFactor*Math.sign(vehicle.speed||1),0));
+ const steering=B.Scalar.Clamp((input.left?1:0)-(input.right?1:0),-1,1);
+ vehicle.steer=steering;
+ const steerAngle=steering*vehicle.maxSteer;
+ const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
+ vehicle.body.setAngularVelocity(new B.Vector3(0,yawRate,0));
  const yaw=vehicle.mesh.rotationQuaternion?vehicle.mesh.rotationQuaternion.toEulerAngles().y:vehicle.mesh.rotation.y;
  const forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  const right=new B.Vector3(forward.z,0,-forward.x);
@@ -57,6 +60,15 @@ export function driveVehicle(vehicle,input,dt){
 }
 export function updateVehicleVisual(vehicle,dt){
  if(!vehicle?.wheels?.length)return;
- const spin=-vehicle.speed*dt/.42;
- for(const wheel of vehicle.wheels)wheel.rotate(B.Axis.X,spin,B.Space.LOCAL);
+ const spin=-vehicle.speed*dt/.42,steer=vehicle.steer||0,max=vehicle.maxSteer||.48;
+ for(const item of vehicle.wheels){
+  const angle=item.front?steer*max:0;
+  const sideFactor=item.side>=0?1:-1;
+  const ackermann=item.front&&Math.abs(steer)>.001
+   ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor>0?-.8:.8)))
+   :angle;
+  const yaw=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
+  const roll=B.Quaternion.RotationAxis(B.Axis.X,spin);
+  item.node.rotationQuaternion=item.base.multiply(yaw).multiply(roll);
+ }
 }
