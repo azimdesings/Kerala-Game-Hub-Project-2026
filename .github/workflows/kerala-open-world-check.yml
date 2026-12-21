@@ -1,0 +1,38 @@
+name: Kerala Open World checks
+
+on:
+  push:
+    paths:
+      - "games/kerala-open-world/**"
+      - "games/kerala-open-world.html"
+      - ".github/workflows/kerala-open-world-check.yml"
+  pull_request:
+    paths:
+      - "games/kerala-open-world/**"
+      - "games/kerala-open-world.html"
+
+jobs:
+  syntax-and-entry-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript module syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done < <(find games/kerala-open-world -type f -name '*.js' | sort)
+      - name: Verify game entry and hub navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'kerala-open-world/main.js' games/kerala-open-world.html
+          grep -q 'location.href=.*index.html' games/kerala-open-world.html
+          grep -q 'kerala-open-world.html' index.html
