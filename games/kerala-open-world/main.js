@@ -43,10 +43,10 @@ async function startGame(){
   hemiLight=new B.HemisphericLight("sky-light",new B.Vector3(0,1,0),scene);hemiLight.intensity=.85;
   sunLight=new B.DirectionalLight("sun-light",new B.Vector3(-.45,-1,.28),scene);sunLight.position=new B.Vector3(-80,130,-40);sunLight.intensity=2;
   const shadow=new B.ShadowGenerator(currentQuality==="high"?1536:currentQuality==="low"?256:768,sunLight);shadow.usePercentageCloserFiltering=true;shadow.bias=.0004;scene.shadowsEnabled=currentQuality!=="low";
-  buildWorld(scene,currentQuality);player=createPlayer(scene,new B.Vector3(5,2.2,20),CONFIG.player);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);
+  buildWorld(scene,currentQuality);player=createPlayer(scene,new B.Vector3(5,2.2,0),CONFIG.player);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);
   scene.activeCamera=new B.FreeCamera("third-person-camera",new B.Vector3(0,5,-9),scene);scene.activeCamera.fov=.85;scene.activeCamera.minZ=.1;scene.activeCamera.maxZ=850;scene.activeCamera.inputs.clear();
   loadingEl.textContent="Loading supplied Grand Vitara GLB…";
-  try{car=await loadVehicle(scene,"grandVitara",new B.Vector3(10,1.1,20));for(const mesh of [car.visual,...car.visual.getChildMeshes(false)])shadow.addShadowCaster(mesh,true);statusEl.textContent="Grand Vitara GLB loaded";statusEl.className="asset-ok";}
+  try{car=await loadVehicle(scene,"grandVitara",new B.Vector3(10,.75,0));for(const mesh of [car.visual,...car.visual.getChildMeshes(false)])shadow.addShadowCaster(mesh,true);statusEl.textContent="Grand Vitara GLB loaded";statusEl.className="asset-ok";}
   catch(e){statusEl.textContent="Vehicle asset missing: add assets/vehicles/suzuki_grand_vitara.glb";statusEl.className="asset-warn";console.warn(e);}
   loadingEl.textContent="Loading traffic assets…";traffic=await loadTraffic(scene,currentQuality);loadingEl.textContent="World ready";toast("Welcome to Kerala. Explore the two connected districts.");updateDistrict(player.mesh.position);setTimeout(()=>loadingEl.classList.add("hidden"),900);
  }catch(e){console.error(e);loadingEl.textContent="Could not start: "+(e.message||e);loadingEl.classList.remove("hidden");started=false;menuEl.classList.remove("hidden");hudEl.classList.add("hidden");}
