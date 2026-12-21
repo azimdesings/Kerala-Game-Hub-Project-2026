@@ -11,9 +11,9 @@ export function createPedestrians(scene,count=18){
   const route=i%4,side=i%2===0?-1:1,along=-250+((i*67)%500),direction=i%3===0?-1:1;
   const lane=route===0?{x:side*10,z:null}:route===1?{x:null,z:side*10}:route===2?{x:160+side*10,z:null}:{x:null,z:160+side*10};
   const x=lane.x===null?along:lane.x,z=lane.z===null?along:lane.z;
-  root.position.set(x,.12,z);
+  root.position.set(x,.04,z);
   const person={root,legs,phase:i*1.7,target:null,lane,direction,pause:(i%4)*.18,name:["Ravi","Meera","Arjun","Anjali","Nikhil","Lakshmi"][i%6]};
-  person.nextTarget=()=>lane.x===null?new B.Vector3(B.Scalar.Clamp(root.position.x+person.direction*32,-300,300),.12,lane.z):new B.Vector3(lane.x,.12,B.Scalar.Clamp(root.position.z+person.direction*32,-300,300));
+  person.nextTarget=()=>lane.x===null?new B.Vector3(B.Scalar.Clamp(root.position.x+person.direction*32,-300,300),.04,lane.z):new B.Vector3(lane.x,.04,B.Scalar.Clamp(root.position.z+person.direction*32,-300,300));
   person.target=person.nextTarget();
   people.push(person);
  }
@@ -24,7 +24,7 @@ export function updatePedestrians(people,dt){
   p.phase+=dt*5;const d=p.target.subtract(p.root.position);d.y=0;const dist=d.length();
   if(p.pause>0){p.pause-=dt;}
   else if(dist<1.4){p.direction*=-1;p.pause=.5+(p.phase%0.8);p.target=p.nextTarget();}
-  else{d.normalize();p.root.position.addInPlace(d.scale(dt*1.05));p.root.rotation.y=Math.atan2(d.x,d.z);}
+  else{d.normalize();p.root.position.addInPlace(d.scale(dt*0.9));p.root.position.y=.04;p.root.rotationQuaternion=null;p.root.rotation.y=Math.atan2(d.x,d.z);}
   for(let i=0;i<p.legs.length;i++)p.legs[i].rotation.x=Math.sin(p.phase+i*Math.PI)*.28;
  }
 }
