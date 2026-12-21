@@ -149,6 +149,45 @@ function makeBusStop(scene, x, z, label = "BUS STOP") {
   g.position.set(x, 0, z);
 }
 
+function makeTrafficSignal(scene,x,z){
+  const g=new B.TransformNode("traffic-signal",scene);
+  const pole=B.MeshBuilder.CreateCylinder("signal-pole",{height:5.8,diameter:.16,tessellation:8},scene);
+  pole.position.set(0,2.9,0);pole.material=material(scene,"#41494a");pole.parent=g;
+  box(scene,"signal-arm",[1.25,.12,.12],[.52,5.55,0],"#41494a",g);
+  const housing=box(scene,"traffic-signal-housing",[.55,1.55,.42],[1.05,4.8,0],"#252c2d",g);
+  for(const [i,color] of [[0,"#ed3434"],[1,"#edb64a"],[2,"#36c878"]]){
+    const lens=B.MeshBuilder.CreateSphere("traffic-light-lens",{diameter:.31,segments:8},scene);
+    lens.position.set(1.05,5.27-i*.47,.235);
+    const lm=new B.StandardMaterial("signal-lens-"+color,scene);
+    lm.diffuseColor=B.Color3.FromHexString(color);
+    lm.emissiveColor=B.Color3.FromHexString(color).scale(.32);
+    lens.material=lm;lens.parent=g;
+  }
+  g.position.set(x,0,z);
+}
+
+function makeFuelStation(scene,x,z){
+  const g=new B.TransformNode("kerala-fuel-station",scene);
+  box(scene,"fuel-station-apron",[28,.18,23],[0,.09,0],"#858984",g);
+  box(scene,"fuel-station-canopy",[25,.55,13],[0,5.4,0],"#e9e5d7",g);
+  box(scene,"fuel-station-brand-band",[25,.42,1.1],[0,5.85,6.1],"#c94435",g);
+  for(const px of [-10,10])for(const pz of [-4.5,4.5]){
+    const column=B.MeshBuilder.CreateCylinder("fuel-canopy-column",{height:5.2,diameter:.28,tessellation:10},scene);
+    column.position.set(px,2.6,pz);column.material=material(scene,"#d5d2c7");column.parent=g;
+  }
+  for(const px of [-7,0,7]){
+    const base=box(scene,"fuel-pump-base",[1.4,1.25,1.15],[px,.72,-.3],"#d9ddd9",g);
+    box(scene,"fuel-pump-screen",[.95,.42,.08],[px,1.15,.29],"#1e3338",g);
+    box(scene,"fuel-pump-hose",[.09,.9,.09],[px+.65,.75,.15],"#252a2a",g);
+    box(scene,"fuel-pump-nozzle",[.18,.28,.14],[px+.65,.35,.18],"#252a2a",g);
+  }
+  const office=box(scene,"fuel-station-office",[8,4.2,5],[0,2.1,-9],"#eee2cb",g);
+  box(scene,"fuel-station-window",[4,1.6,.12],[0,2.5,-6.43],"#315b68",g);
+  g.position.set(x,0,z);
+  const collider=box(scene,"fuel-station-collider",[8.2,4.3,5.2],[x,2.15,z-9],"#ffffff");
+  collider.isVisible=false;staticCollider(scene,collider);
+}
+
 function makeRoadsideProps(scene) {
   // Tea stalls, benches, bins, electric poles and boundary fencing.
   const stallMat = material(scene, "#ead8b9");
@@ -243,6 +282,16 @@ export function buildWorld(scene, quality = "medium") {
     if (!nearMainRoad && (i % 3 === 0 || x < -30)) makePalm(scene, x, z, 0.65 + (i % 5) * 0.08);
   }
   makeRoadsideProps(scene);
+
+  // Signalised junctions and a compact petrol station add recognisable street landmarks.
+  for(const [x,z] of [[-12,-12],[12,12],[-172,12],[172,-12],[12,172],[-12,-172]]) makeTrafficSignal(scene,x,z);
+  makeFuelStation(scene,282,278);
+
+  // Painted parking bays beside the modern market plaza.
+  for(let row=0;row<2;row++)for(let col=0;col<7;col++){
+    const px=165+col*6.2,pz=56+row*9.2;
+    box(scene,"parking-bay-line",[.12,.025,8.2],[px,.29,pz],"#eee7cf");
+  }
 
   // Landmark gateway and zone identity boards.
   box(scene, "village-gateway-left", [1, 6.5, 1], [-18, 3.25, -22], "#eee2c9");
