@@ -63,12 +63,13 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
 }
 export function driveVehicle(vehicle,input,dt){
- const forwardInput = (input.forward ? 1 : 0) - (input.reverse ? 1 : 0);
- if(input.reverse){if(vehicle.speed>0.35)vehicle.speed=Math.max(0,vehicle.speed-vehicle.accel*2.8*dt);else vehicle.speed-=vehicle.accel*.72*dt;}else if(input.forward){vehicle.speed+=vehicle.accel*dt;}
+ // Swap the incoming pedal commands: the supplied vehicle's displayed front/back directions are reversed.
+ const forwardCommand=input.reverse,reverseCommand=input.forward;
+ if(reverseCommand){if(vehicle.speed>0.35)vehicle.speed=Math.max(0,vehicle.speed-vehicle.accel*2.8*dt);else vehicle.speed-=vehicle.accel*.72*dt;}else if(forwardCommand){vehicle.speed+=vehicle.accel*dt;}
  vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
  if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
- const steering=B.Scalar.Clamp((input.right?1:0)-(input.left?1:0),-1,1);
+ const steering=B.Scalar.Clamp((input.left?1:0)-(input.right?1:0),-1,1);
  vehicle.steer=steering;
  const steerAngle=steering*vehicle.maxSteer;
  const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
