@@ -71,8 +71,15 @@ export function updateVehicleVisual(vehicle,dt){
   const ackermann=item.front&&Math.abs(steer)>.001
    ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor>0?-.8:.8)))
    :angle;
-  const yaw=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
   const roll=B.Quaternion.RotationAxis(B.Axis.X,spin);
-  item.node.rotationQuaternion=item.base.multiply(yaw).multiply(roll);
+  const rollingRotation=item.base.multiply(roll);
+  if(item.front&&Math.abs(steer)>.001){
+   const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
+   // Steering is around the vehicle's upright Y axis; rolling stays around each wheel's own axle.
+   item.node.rotationQuaternion=steeringRotation.multiply(rollingRotation);
+  }else{
+   // Rear wheels only roll. Never apply steering yaw to the rear axle.
+   item.node.rotationQuaternion=rollingRotation;
+  }
  }
 }
