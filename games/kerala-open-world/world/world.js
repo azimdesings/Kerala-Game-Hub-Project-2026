@@ -1,0 +1,259 @@
+import { COLORS } from "../core/config.js";
+
+const B = window.BABYLON;
+const matCache = new Map();
+
+function material(scene, color, name = "surface") {
+  const key = name + ":" + color;
+  if (matCache.has(key)) return matCache.get(key);
+  const m = new B.StandardMaterial(key, scene);
+  m.diffuseColor = B.Color3.FromHexString(color);
+  m.specularColor = new B.Color3(0.12, 0.12, 0.12);
+  m.specularPower = 32;
+  matCache.set(key, m);
+  return m;
+}
+
+function box(scene, name, size, pos, color, parent = null) {
+  const mesh = B.MeshBuilder.CreateBox(name, {
+    width: size[0], height: size[1], depth: size[2]
+  }, scene);
+  mesh.position.set(pos[0], pos[1], pos[2]);
+  mesh.material = typeof color === "string" ? material(scene, color) : color;
+  if (parent) mesh.parent = parent;
+  return mesh;
+}
+
+function staticCollider(scene, mesh, friction = 0.85) {
+  new B.PhysicsAggregate(mesh, B.PhysicsShapeType.BOX,
+    { mass: 0, friction, restitution: 0.02 }, scene);
+}
+
+function makeRoad(scene, x, z, width, depth, crosswalk = false) {
+  const road = box(scene, "asphalt-road", [width, 0.12, depth], [x, 0.015, z], COLORS.asphalt);
+  road.receiveShadows = true;
+  if (width > depth) {
+    const lane = box(scene, "road-centre-line", [width - 2, 0.018, 0.17], [x, 0.088, z], "#e5d8a8");
+    lane.isPickable = false;
+  } else {
+    box(scene, "road-centre-line", [0.17, 0.018, depth - 2], [x, 0.088, z], "#e5d8a8");
+  }
+  if (crosswalk) {
+    for (let i = -4; i <= 4; i++) {
+      box(scene, "crosswalk-mark", [0.72, 0.025, 5.2], [x + i * 1.05, 0.095, z + depth / 2 - 4], "#eee9d9");
+    }
+  }
+  return road;
+}
+
+function makeTraditionalHouse(scene, x, z, seed) {
+  const g = new B.TransformNode("traditional-kerala-house", scene);
+  const w = 9 + (seed % 3), d = 8 + ((seed + 1) % 3), h = 4.1 + (seed % 2) * 0.45;
+  const wall = box(scene, "house-walls", [w, h, d], [0, h / 2, 0], COLORS.village[seed % COLORS.village.length], g);
+  const roofMat = material(scene, seed % 2 ? "#87483a" : "#9c5846", "terracotta");
+  const roof = B.MeshBuilder.CreateCylinder("pitched-roof", { diameterTop: 0.1, diameterBottom: w * 1.55, height: 2.2, tessellation: 4 }, scene);
+  roof.rotation.z = Math.PI / 2;
+  roof.scaling.z = d * 0.78 / (w * 1.55);
+  roof.position.set(0, h + 0.85, 0);
+  roof.material = roofMat;
+  roof.parent = g;
+  // Deep front veranda and supports.
+  box(scene, "veranda", [w * 0.76, 0.18, 1.8], [0, 0.16, d / 2 + 0.75], "#c9b99d", g);
+  for (const px of [-w * 0.3, w * 0.3]) {
+    const post = B.MeshBuilder.CreateCylinder("veranda-post", { diameter: 0.16, height: 2.7, tessellation: 8 }, scene);
+    post.position.set(px, 1.35, d / 2 + 1.25);
+    post.material = material(scene, "#e8dfcc");
+    post.parent = g;
+  }
+  box(scene, "front-door", [1.0, 2.0, 0.12], [0, 1.0, d / 2 + 0.07], "#65412e", g);
+  for (const px of [-w * 0.28, w * 0.28]) {
+    box(scene, "window-frame", [1.25, 1.15, 0.13], [px, 2.45, d / 2 + 0.08], "#f4ead7", g);
+    box(scene, "window-glass", [1.05, 0.95, 0.08], [px, 2.45, d / 2 + 0.16], "#477987", g);
+  }
+  g.position.set(x, 0, z);
+  const collider = box(scene, "house-collider", [w + 0.2, h + 0.35, d + 0.2], [x, (h + 0.35) / 2, z], "#ffffff");
+  collider.isVisible = false;
+  staticCollider(scene, collider);
+  return g;
+}
+
+function makeModernBuilding(scene, x, z, seed) {
+  const g = new B.TransformNode("modern-commercial-building", scene);
+  const w = 13 + (seed % 3) * 2, d = 12 + (seed % 2) * 3, floors = 3 + seed % 4, h = floors * 3.25;
+  box(scene, "building-core", [w, h, d], [0, h / 2, 0], COLORS.modern[seed % COLORS.modern.length], g);
+  box(scene, "roof-parapet", [w + 0.45, 0.45, d + 0.45], [0, h + 0.18, 0], "#626d70", g);
+  // Repeated windows and projecting shopfronts give buildings depth.
+  for (let floor = 0; floor < floors; floor++) {
+    for (let col = 0; col < 3; col++) {
+      const wx = (col - 1) * (w * 0.29);
+      const wy = 1.8 + floor * 3.25;
+      box(scene, "blue-glass-window", [2.3, 1.65, 0.12], [wx, wy, d / 2 + 0.08], "#315c70", g);
+      box(scene, "window-sill", [2.55, 0.12, 0.28], [wx, wy - 0.9, d / 2 + 0.13], "#a7b1b0", g);
+    }
+  }
+  box(scene, "shop-awning", [w + 0.5, 0.32, 1.7], [0, 3.15, d / 2 + 0.85], seed % 2 ? "#2f7564" : "#b65e3a", g);
+  box(scene, "shop-front-glass", [w * 0.72, 2.35, 0.12], [0, 1.35, d / 2 + 0.09], "#294e5b", g);
+  g.position.set(x, 0, z);
+  const collider = box(scene, "commercial-building-collider", [w + 0.3, h + 0.3, d + 0.3], [x, (h + 0.3) / 2, z], "#ffffff");
+  collider.isVisible = false;
+  staticCollider(scene, collider);
+  return g;
+}
+
+function makePalm(scene, x, z, scale = 1) {
+  const g = new B.TransformNode("coconut-palm", scene);
+  const trunk = B.MeshBuilder.CreateCylinder("palm-trunk", {
+    height: 7.2 * scale, diameterTop: 0.22 * scale, diameterBottom: 0.48 * scale, tessellation: 7
+  }, scene);
+  trunk.position.y = 3.55 * scale;
+  trunk.material = material(scene, "#79583d");
+  trunk.parent = g;
+  const leafMat = material(scene, "#287445", "palm-leaf");
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const leaf = B.MeshBuilder.CreateCylinder("palm-frond", {
+      height: 4.8 * scale, diameterTop: 0.025 * scale, diameterBottom: 0.19 * scale, tessellation: 5
+    }, scene);
+    leaf.position.set(Math.cos(a) * 1.8 * scale, 6.9 * scale, Math.sin(a) * 1.8 * scale);
+    leaf.rotation.z = Math.PI / 2.7 * Math.cos(a);
+    leaf.rotation.x = Math.PI / 2.7 * Math.sin(a);
+    leaf.material = leafMat;
+    leaf.parent = g;
+  }
+  g.position.set(x, 0, z);
+  return g;
+}
+
+function makeStreetLamp(scene, x, z) {
+  const g = new B.TransformNode("street-light", scene);
+  const pole = B.MeshBuilder.CreateCylinder("lamp-pole", { height: 6.2, diameter: 0.13, tessellation: 8 }, scene);
+  pole.position.y = 3.1; pole.material = material(scene, "#444b4a"); pole.parent = g;
+  const arm = box(scene, "lamp-arm", [1.0, 0.1, 0.1], [0.42, 5.95, 0], "#444b4a", g);
+  const lamp = B.MeshBuilder.CreateSphere("lamp-head", { diameter: 0.35, segments: 8 }, scene);
+  lamp.position.set(0.85, 5.8, 0);
+  const lm = new B.StandardMaterial("street-lamp-glow", scene);
+  lm.diffuseColor = new B.Color3(1, 0.82, 0.51); lm.emissiveColor = new B.Color3(0.75, 0.53, 0.25);
+  lamp.material = lm; lamp.parent = g; g.position.set(x, 0, z);
+}
+
+function makeBusStop(scene, x, z, label = "BUS STOP") {
+  const g = new B.TransformNode("kerala-bus-stop", scene);
+  box(scene, "bus-shelter-platform", [8, 0.22, 3], [0, 0.15, 0], "#777f7c", g);
+  for (const px of [-3.4, 3.4]) {
+    const post = B.MeshBuilder.CreateCylinder("shelter-post", { height: 2.7, diameter: 0.13 }, scene);
+    post.position.set(px, 1.45, 0); post.material = material(scene, "#4d5655"); post.parent = g;
+  }
+  box(scene, "shelter-roof", [8.2, 0.2, 3.3], [0, 2.85, 0], "#a5aaa5", g);
+  box(scene, "bench-seat", [4.4, 0.18, 0.55], [0, 0.75, 0.9], "#80583a", g);
+  box(scene, "route-sign", [2.5, 1.15, 0.12], [4.25, 2.0, 0], "#17624f", g);
+  g.position.set(x, 0, z);
+}
+
+function makeRoadsideProps(scene) {
+  // Tea stalls, benches, bins, electric poles and boundary fencing.
+  const stallMat = material(scene, "#ead8b9");
+  for (const [x, z, label, awning] of [
+    [-205, 18, "ചായക്കട", "#a54c32"], [-125, -112, "ബേക്കറി", "#39734e"],
+    [-85, 142, "പലചരക്ക്", "#376f82"], [128, 108, "CAFE", "#a45e39"],
+    [225, -122, "MARKET", "#39734e"]
+  ]) {
+    const g = new B.TransformNode("roadside-shop", scene);
+    box(scene, "shop-body", [8, 4.2, 6], [0, 2.1, 0], stallMat, g);
+    box(scene, "shop-awning", [8.5, 0.42, 2], [0, 3.55, 3.65], awning, g);
+    box(scene, "shop-counter", [5.5, 1.0, 0.65], [0, 0.8, 3.1], "#76513b", g);
+    box(scene, "shop-sign", [7.4, 0.85, 0.14], [0, 4.0, 3.08], "#174e42", g);
+    g.position.set(x, 0, z);
+    const c = box(scene, "shop-collider", [8.2, 4.3, 6.2], [x, 2.15, z], "#ffffff");
+    c.isVisible = false; staticCollider(scene, c);
+  }
+  for (const [x, z] of [[-28, -35], [-28, 35], [84, -35], [84, 35]]) makeBusStop(scene, x, z);
+  for (let z = -270; z <= 270; z += 55) {
+    makeStreetLamp(scene, -8.5, z);
+    makeStreetLamp(scene, 8.5, z);
+  }
+  for (let x = -275; x <= 275; x += 65) {
+    makeStreetLamp(scene, x, -8.5);
+    makeStreetLamp(scene, x, 8.5);
+  }
+  for (const [x, z] of [[-238, 8], [-165, -8], [-80, 8], [80, -8], [165, 8], [238, -8]]) {
+    const pole = B.MeshBuilder.CreateCylinder("electric-pole", { height: 8, diameter: 0.18, tessellation: 8 }, scene);
+    pole.position.set(x, 4, z); pole.material = material(scene, "#5c584b");
+    box(scene, "transformer", [1.2, 0.75, 0.8], [x, 7.3, z], "#686e6a");
+  }
+}
+
+export function buildWorld(scene, quality = "medium") {
+  const ground = B.MeshBuilder.CreateGround("kerala-terrain", {
+    width: 740, height: 740, subdivisions: 48, updatable: true
+  }, scene);
+  const positions = ground.getVerticesData(B.VertexBuffer.PositionKind);
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i], z = positions[i + 2];
+    const gentle = Math.sin(x * 0.012) * 0.36 + Math.cos(z * 0.015) * 0.25;
+    positions[i + 1] = gentle;
+  }
+  ground.updateVerticesData(B.VertexBuffer.PositionKind, positions);
+  ground.material = material(scene, COLORS.grass, "terrain");
+  ground.receiveShadows = true;
+  new B.PhysicsAggregate(ground, B.PhysicsShapeType.MESH, { mass: 0, friction: 1.1 }, scene);
+
+  // One connected road grid links the older village (west) and modern district (east).
+  makeRoad(scene, 0, 0, 690, 15, true);
+  makeRoad(scene, 0, 0, 15, 690, true);
+  for (const p of [-240, -160, -80, 80, 160, 240]) {
+    makeRoad(scene, p, 0, 8, 680);
+    makeRoad(scene, 0, p, 680, 8);
+  }
+  // Sidewalk strips along the central roads.
+  for (const s of [-1, 1]) {
+    box(scene, "main-sidewalk", [690, 0.22, 2.0], [0, 0.12, s * 9.0], "#b7b4a7");
+    box(scene, "main-sidewalk", [2.0, 0.22, 690], [s * 9.0, 0.12, 0], "#b7b4a7");
+  }
+
+  // Traditional residential blocks on the western half.
+  let seed = 17;
+  for (let x = -310; x <= -35; x += 28) {
+    for (let z = -305; z <= 305; z += 30) {
+      seed = (seed * 9301 + 49297) % 233280;
+      if (Math.abs(x % 80) < 16 || Math.abs(z % 80) < 16 || seed % 5 === 0) continue;
+      makeTraditionalHouse(scene, x, z, seed);
+      if (seed % 3 === 0) makePalm(scene, x - 8, z + 9, 0.78 + (seed % 4) * 0.06);
+    }
+  }
+
+  // Modern apartments and commercial blocks on the eastern half.
+  for (let x = 35; x <= 310; x += 42) {
+    for (let z = -300; z <= 300; z += 44) {
+      seed = (seed * 9301 + 49297) % 233280;
+      if (Math.abs(x % 80) < 18 || Math.abs(z % 80) < 18 || seed % 4 === 0) continue;
+      makeModernBuilding(scene, x, z, seed);
+      if (seed % 3 === 0) makePalm(scene, x + 11, z + 10, 0.9);
+    }
+  }
+
+  // Green belts and roadside tree rows, with lower foliage density on phones.
+  const density = quality === "low" ? 0.38 : quality === "high" ? 0.95 : 0.68;
+  for (let i = 0; i < 210 * density; i++) {
+    const x = -330 + ((i * 73) % 660), z = -330 + ((i * 137) % 660);
+    const nearMainRoad = Math.abs(x) < 13 || Math.abs(z) < 13;
+    if (!nearMainRoad && (i % 3 === 0 || x < -30)) makePalm(scene, x, z, 0.65 + (i % 5) * 0.08);
+  }
+  makeRoadsideProps(scene);
+
+  // Landmark gateway and zone identity boards.
+  box(scene, "village-gateway-left", [1, 6.5, 1], [-18, 3.25, -22], "#eee2c9");
+  box(scene, "village-gateway-right", [1, 6.5, 1], [18, 3.25, -22], "#eee2c9");
+  box(scene, "gateway-sign", [38, 1.2, 0.7], [0, 6.2, -22], "#17624f");
+  box(scene, "market-square-plaza", [52, 0.2, 36], [188, 0.16, 30], "#aaa99d");
+
+  return {
+    villageCenter: new B.Vector3(-170, 0, 25),
+    modernCenter: new B.Vector3(175, 0, 25),
+    roadRoutes: [
+      [new B.Vector3(-315, 0.6, 0), new B.Vector3(315, 0.6, 0)],
+      [new B.Vector3(0, 0.6, -315), new B.Vector3(0, 0.6, 315)],
+      [new B.Vector3(-315, 0.6, 160), new B.Vector3(315, 0.6, 160)],
+      [new B.Vector3(-315, 0.6, -160), new B.Vector3(315, 0.6, -160)]
+    ]
+  };
+}
