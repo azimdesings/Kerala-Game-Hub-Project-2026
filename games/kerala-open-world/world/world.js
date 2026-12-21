@@ -1,4 +1,4 @@
-import { COLORS } from "../core/config.js";
+import { COLORS, CONFIG } from "../core/config.js";
 
 const B = window.BABYLON;
 const matCache = new Map();
@@ -239,7 +239,44 @@ function makeRoadsideProps(scene) {
   }
 }
 
-export function buildWorld(scene, quality = "medium") {
+
+async function addImportedKeralaBuildings(scene) {
+  const groups = [
+    { file: "vehicles/traditional-kerala-house.glb", spots: [[-285,-270],[-215,-245],[-105,-270],[-285,245],[-145,255],[-65,235]] },
+    { file: "vehicles/kerala-style-house.glb", spots: [[-265,-190],[-175,-165],[-85,-185],[-250,165],[-165,185],[-75,165]] }
+  ];
+  for (const group of groups) {
+    try {
+      const result = await B.SceneLoader.ImportMeshAsync("", CONFIG.assetRoot, group.file, scene);
+      const root = result.meshes.find(mesh => !mesh.parent) || result.meshes[0];
+      if (!root) continue;
+      root.computeWorldMatrix(true);
+      const bounds = root.getHierarchyBoundingVectors(true);
+      const size = bounds.max.subtract(bounds.min);
+      const factor = 18 / Math.max(size.x, size.z, 0.1);
+      root.scaling.scaleInPlace(factor);
+      root.computeWorldMatrix(true);
+      const scaled = root.getHierarchyBoundingVectors(true);
+      root.position.x -= (scaled.min.x + scaled.max.x) / 2;
+      root.position.z -= (scaled.min.z + scaled.max.z) / 2;
+      root.position.y -= scaled.min.y;
+      for (const mesh of result.meshes) { mesh.isPickable = false; mesh.receiveShadows = true; }
+      const originX = root.position.x, originZ = root.position.z;
+      for (let i = 1; i < group.spots.length; i++) {
+        const clone = root.clone("imported-kerala-house-" + i, null, true);
+        if (clone) {
+          clone.position.x = originX + group.spots[i][0] - group.spots[0][0];
+          clone.position.z = originZ + group.spots[i][1] - group.spots[0][1];
+        }
+      }
+      root.position.x += group.spots[0][0];
+      root.position.z += group.spots[0][1];
+    } catch (error) {
+      console.warn("Building asset unavailable: " + group.file, error);
+    }
+  }
+}
+export async function buildWorld(scene, quality = "medium") {
   const ground = B.MeshBuilder.CreateGround("kerala-terrain", {
     width: 740, height: 740, subdivisions: 48, updatable: true
   }, scene);
@@ -302,6 +339,7 @@ export function buildWorld(scene, quality = "medium") {
     if (!nearMainRoad && (i % 3 === 0 || x < -30)) makePalm(scene, x, z, 0.65 + (i % 5) * 0.08);
   }
   makeRoadsideProps(scene);
+  await addImportedKeralaBuildings(scene);
 
   // Kerala roadside details: laterite compound walls, banana groves and drainage edges.
   const laterite = material(scene, "#985f45", "laterite");
