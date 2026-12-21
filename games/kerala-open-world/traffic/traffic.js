@@ -12,8 +12,10 @@ export function createPedestrians(scene,count=18){
   const lane=route===0?{x:side*10,z:null}:route===1?{x:null,z:side*10}:route===2?{x:160+side*10,z:null}:{x:null,z:160+side*10};
   const x=lane.x===null?along:lane.x,z=lane.z===null?along:lane.z;
   root.position.set(x,.12,z);
-  const target=()=>lane.x===null?new B.Vector3(B.Scalar.Clamp(root.position.x+direction*32,-300,300),.12,lane.z):new B.Vector3(lane.x,.12,B.Scalar.Clamp(root.position.z+direction*32,-300,300));
-  people.push({root,legs,phase:i*1.7,target:target(),lane,direction,pause:(i%4)*.18,name:["Ravi","Meera","Arjun","Anjali","Nikhil","Lakshmi"][i%6],nextTarget:target});
+  const person={root,legs,phase:i*1.7,target:null,lane,direction,pause:(i%4)*.18,name:["Ravi","Meera","Arjun","Anjali","Nikhil","Lakshmi"][i%6]};
+  person.nextTarget=()=>lane.x===null?new B.Vector3(B.Scalar.Clamp(root.position.x+person.direction*32,-300,300),.12,lane.z):new B.Vector3(lane.x,.12,B.Scalar.Clamp(root.position.z+person.direction*32,-300,300));
+  person.target=person.nextTarget();
+  people.push(person);
  }
  return people;
 }
