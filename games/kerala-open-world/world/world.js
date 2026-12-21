@@ -54,12 +54,13 @@ function makeTraditionalHouse(scene, x, z, seed) {
   const w = 9 + (seed % 3), d = 8 + ((seed + 1) % 3), h = 4.1 + (seed % 2) * 0.45;
   const wall = box(scene, "house-walls", [w, h, d], [0, h / 2, 0], COLORS.village[seed % COLORS.village.length], g);
   const roofMat = material(scene, seed % 2 ? "#87483a" : "#9c5846", "terracotta");
-  const roof = B.MeshBuilder.CreateCylinder("pitched-roof", { diameterTop: 0.1, diameterBottom: w * 1.55, height: 2.2, tessellation: 4 }, scene);
-  roof.rotation.z = Math.PI / 2;
-  roof.scaling.z = d * 0.78 / (w * 1.55);
-  roof.position.set(0, h + 0.85, 0);
-  roof.material = roofMat;
-  roof.parent = g;
+  // Two sloping terracotta roof planes with a visible ridge, closer to Kerala nalukettu rooflines.
+  const roofA = box(scene, "terracotta-roof-slope", [w * 1.16, 0.2, d * 0.62], [0, h + 0.72, -d * 0.19], roofMat, g);
+  roofA.rotation.x = -0.42;
+  const roofB = box(scene, "terracotta-roof-slope", [w * 1.16, 0.2, d * 0.62], [0, h + 0.72, d * 0.19], roofMat, g);
+  roofB.rotation.x = 0.42;
+  box(scene, "roof-ridge-cap", [w * 1.18, 0.22, 0.28], [0, h + 1.12, 0], "#704033", g);
+  box(scene, "front-eave", [w * 1.2, 0.16, 0.32], [0, h + 0.25, d * 0.49], "#704033", g);
   // Deep front veranda and supports.
   box(scene, "veranda", [w * 0.76, 0.18, 1.8], [0, 0.16, d / 2 + 0.75], "#c9b99d", g);
   for (const px of [-w * 0.3, w * 0.3]) {
@@ -125,6 +126,20 @@ function makePalm(scene, x, z, scale = 1) {
   }
   g.position.set(x, 0, z);
   return g;
+}
+
+function makeBananaPlant(scene, x, z, scale = 1) {
+  const g = new B.TransformNode("banana-plant", scene);
+  const stem = B.MeshBuilder.CreateCylinder("banana-stem", {height:2.5*scale,diameter:.22*scale,tessellation:7}, scene);
+  stem.position.y=1.2*scale; stem.material=material(scene,"#477344"); stem.parent=g;
+  const leafMat=material(scene,"#39834a","banana-leaf");
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    const leaf=B.MeshBuilder.CreatePlane("banana-leaf",{width:1.9*scale,height:.62*scale,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+    leaf.position.set(Math.cos(a)*.78*scale,2.15*scale,Math.sin(a)*.78*scale);
+    leaf.rotation.y=a; leaf.rotation.z=(i%2?-.42:.42); leaf.material=leafMat; leaf.parent=g;
+  }
+  g.position.set(x,0,z); return g;
 }
 
 function makeStreetLamp(scene, x, z) {
@@ -264,6 +279,7 @@ export function buildWorld(scene, quality = "medium") {
       if (nearStreetAxis(x) || nearStreetAxis(z) || seed % 5 === 0) continue;
       makeTraditionalHouse(scene, x, z, seed);
       if (seed % 3 === 0) makePalm(scene, x - 8, z + 9, 0.78 + (seed % 4) * 0.06);
+      if (seed % 7 === 0) makeBananaPlant(scene, x + 7, z - 7, 0.8);
     }
   }
 
@@ -274,6 +290,7 @@ export function buildWorld(scene, quality = "medium") {
       if (nearStreetAxis(x) || nearStreetAxis(z) || seed % 4 === 0) continue;
       makeModernBuilding(scene, x, z, seed);
       if (seed % 3 === 0) makePalm(scene, x + 11, z + 10, 0.9);
+      if (seed % 8 === 0) makeBananaPlant(scene, x - 10, z - 9, 0.82);
     }
   }
 
@@ -285,6 +302,23 @@ export function buildWorld(scene, quality = "medium") {
     if (!nearMainRoad && (i % 3 === 0 || x < -30)) makePalm(scene, x, z, 0.65 + (i % 5) * 0.08);
   }
   makeRoadsideProps(scene);
+
+  // Kerala roadside details: laterite compound walls, banana groves and drainage edges.
+  const laterite = material(scene, "#985f45", "laterite");
+  for (let z=-285; z<=285; z+=38) {
+    if (Math.abs(z)<22) continue;
+    const wall=box(scene,"laterite-compound-wall",[.42,1.15,18],[-326,.58,z],"#985f45");
+    wall.material=laterite;
+    box(scene,"wall-cap",[.58,.12,18],[-326,1.2,z],"#c6a17d");
+  }
+  for (const [x,z] of [[-292,-250],[-285,230],[-55,-265],[-45,260],[55,-260],[295,245],[300,-250]]) {
+    makeBananaPlant(scene,x,z,1.05);
+    makePalm(scene,x+5,z+4,1.05);
+  }
+  for (const z of [-160,160]) {
+    box(scene,"roadside-drain",[620,.22,.42],[0,.12,z+5.7],"#777f78");
+    for(let x=-300;x<=300;x+=24) box(scene,"drain-cover",[1.1,.08,.5],[x,.27,z+5.7],"#aaa99d");
+  }
 
   // Signalised junctions and a compact petrol station add recognisable street landmarks.
   for(const [x,z] of [[-12,-12],[12,12],[-172,12],[172,-12],[12,172],[-12,-172]]) makeTrafficSignal(scene,x,z);
