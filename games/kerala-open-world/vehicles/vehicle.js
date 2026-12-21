@@ -30,7 +30,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
 }
 export function driveVehicle(vehicle,input,dt){
  const forwardInput = (input.forward ? 1 : 0) - (input.reverse ? 1 : 0);
- vehicle.speed += forwardInput * vehicle.accel * dt;
+ if(input.reverse){if(vehicle.speed>0.35)vehicle.speed=Math.max(0,vehicle.speed-vehicle.accel*2.8*dt);else vehicle.speed-=vehicle.accel*.72*dt;}else if(input.forward){vehicle.speed+=vehicle.accel*dt;}
  vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
  if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
