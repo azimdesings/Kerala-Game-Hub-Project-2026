@@ -23,9 +23,9 @@ export function updatePedestrians(people,dt){
 }
 export async function loadTraffic(scene,quality="medium"){
  const defs=[
-  {kind:"ksrtc",position:new B.Vector3(-310,1.8,0),direction:1,speed:11,min:-320,max:320},
-  {kind:"taxi",position:new B.Vector3(285,1.1,160),direction:-1,speed:15,min:-320,max:320},
-  {kind:"bike",position:new B.Vector3(-280,1.1,-160),direction:1,speed:12,min:-320,max:320}
+  {kind:"ksrtc",position:new B.Vector3(-310,1.45,0),direction:1,speed:11,min:-320,max:320},
+  {kind:"taxi",position:new B.Vector3(285,.75,160),direction:-1,speed:15,min:-320,max:320},
+  {kind:"bike",position:new B.Vector3(-280,.675,-160),direction:1,speed:12,min:-320,max:320}
  ],loaded=[];
  for(const item of (quality==="low"?defs.slice(0,1):defs)){
   try{const vehicle=await loadVehicle(scene,item.kind,item.position);const yaw=item.direction>0?Math.PI/2:-Math.PI/2;vehicle.mesh.rotationQuaternion=B.Quaternion.FromEulerAngles(0,yaw,0);loaded.push({...item,vehicle});}
