@@ -4,7 +4,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
  const url=CONFIG.assetRoot+file,isBus=kind==="ksrtc",isBike=kind==="bike";
  const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 1.95), height: isBus ? 2.75 : (isBike ? 1.2 : 1.35), depth: isBus ? 10.8 : (isBike ? 2.1 : 4.55)};
- const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.isVisible=false;
+ const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
  aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.95);
  try{
@@ -30,15 +30,20 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
 }
 export function driveVehicle(vehicle,input,dt){
  const forwardInput = (input.forward ? 1 : 0) - (input.reverse ? 1 : 0);
- const brake = input.brake ? 0.72 : 1;
- vehicle.speed+=forwardInput*vehicle.accel*dt;if(!forwardInput)vehicle.speed*=Math.max(0,1-.8*dt);vehicle.speed*=brake;
- if(input.handbrake)vehicle.speed*=Math.max(0,1-4.5*dt);
+ vehicle.speed += forwardInput * vehicle.accel * dt;
+ vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
+ if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
  const steering=(input.left?-1:0)+(input.right?1:0),speedFactor=Math.min(1,Math.abs(vehicle.speed)/5);
  vehicle.body.setAngularVelocity(new B.Vector3(0,steering*vehicle.turnRate*speedFactor*Math.sign(vehicle.speed||1),0));
  const yaw=vehicle.mesh.rotationQuaternion?vehicle.mesh.rotationQuaternion.toEulerAngles().y:vehicle.mesh.rotation.y;
- const forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw)),current=vehicle.body.getLinearVelocity();
- vehicle.body.setLinearVelocity(new B.Vector3(forward.x*vehicle.speed,current.y,forward.z*vehicle.speed));
+ const forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const right=new B.Vector3(forward.z,0,-forward.x);
+ const current=vehicle.body.getLinearVelocity();
+ const lateral=B.Vector3.Dot(current,right);
+ const lateralRetention=Math.exp(-(input.handbrake?0.45:3.8)*dt);
+ const targetVelocity=forward.scale(vehicle.speed).add(right.scale(lateral*lateralRetention));
+ vehicle.body.setLinearVelocity(new B.Vector3(targetVelocity.x,current.y,targetVelocity.z));
 }
 export function updateVehicleVisual(vehicle,dt){
  if(!vehicle?.wheels?.length)return;
