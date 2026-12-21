@@ -57,7 +57,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
    node.computeWorldMatrix(true);
    const p=node.getAbsolutePosition();
    const base=node.rotationQuaternion?node.rotationQuaternion.clone():B.Quaternion.FromEulerVector(node.rotation);
-   return{node,base,front:p.z>collider.getAbsolutePosition().z,side:p.x-collider.getAbsolutePosition().x};
+   return{node,base,front:p.z<collider.getAbsolutePosition().z,side:p.x-collider.getAbsolutePosition().x};
   }).filter(Boolean);
   return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelData,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,wheelBase:isBus?5.8:isBike?1.25:2.75,maxSteer:isBus?.32:isBike?.55:.48,steer:0,entered:false};
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
@@ -94,8 +94,8 @@ export function updateVehicleVisual(vehicle,dt){
   const roll=B.Quaternion.RotationAxis(B.Axis.X,spin);
   const rollingRotation=item.base.multiply(roll);
   if(item.front&&Math.abs(steer)>.001){
-   const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
-   // Steering is around the vehicle's upright Y axis; rolling stays around each wheel's own axle.
+   const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Z,Math.sign(angle)*Math.abs(ackermann));
+   // This GLB rotates its wheel parent 90 degrees: local Z maps to vehicle-up (Y).
    item.node.rotationQuaternion=steeringRotation.multiply(rollingRotation);
   }else{
    // Rear wheels only roll. Never apply steering yaw to the rear axle.
