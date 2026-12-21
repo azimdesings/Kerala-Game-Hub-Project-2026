@@ -1,7 +1,7 @@
-import { CONFIG } from "./core/config.js?v=world-view-20261221";
+import { CONFIG } from "./core/config.js?v=mobile-resolution-20261222";
 import { buildWorld } from "./world/world.js?v=road-surface-20261221";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
-import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=mobile-drive-layout-20261221";
+import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=vitara-wheel-scale-20261222";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=grand-vitara-20261221";
 import { createControls } from "./ui/mobile.js?v=grand-vitara-20261221";
 const B=window.BABYLON,mobileDevice=matchMedia("(pointer: coarse)").matches,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
