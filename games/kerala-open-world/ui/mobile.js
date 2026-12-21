@@ -70,23 +70,26 @@ export function createControls() {
 
   const steeringWheel = document.getElementById("steeringWheel");
   if (steeringWheel) {
-    let wheelPointer = null, wheelStartAngle = 0, wheelStartSteer = 0;
+    let wheelPointer = null, wheelLastAngle = 0, wheelStartSteer = 0, wheelAccumulated = 0;
     const angleAt = e => {
       const rect = steeringWheel.getBoundingClientRect();
       return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
     };
     const updateWheel = e => {
       if (e.pointerId !== wheelPointer) return;
-      let delta = angleAt(e) - wheelStartAngle;
-      while (delta > Math.PI) delta -= Math.PI * 2;
-      while (delta < -Math.PI) delta += Math.PI * 2;
-      state.carSteerTarget = Math.max(-1, Math.min(1, wheelStartSteer + delta / 1.45));
-      steeringWheel.style.transform = `rotate(${state.carSteerTarget * 135}deg)`;
+      let step = angleAt(e) - wheelLastAngle;
+      while (step > Math.PI) step -= Math.PI * 2;
+      while (step < -Math.PI) step += Math.PI * 2;
+      wheelLastAngle = angleAt(e);
+      wheelAccumulated = Math.max(-Math.PI * 3, Math.min(Math.PI * 3, wheelAccumulated + step));
+      state.carSteerTarget = Math.max(-1, Math.min(1, wheelStartSteer + wheelAccumulated / (Math.PI * 3)));
+      steeringWheel.style.transform = `rotate(${state.carSteerTarget * 540}deg)`;
     };
     steeringWheel.addEventListener("pointerdown", e => {
       e.preventDefault(); e.stopPropagation();
       wheelPointer = e.pointerId;
-      wheelStartAngle = angleAt(e);
+      wheelLastAngle = angleAt(e);
+      wheelAccumulated = 0;
       wheelStartSteer = state.carSteerTarget;
       steeringWheel.setPointerCapture(e.pointerId);
       steeringWheel.classList.add("active");
