@@ -4,7 +4,7 @@ export function createPlayer(scene,startPosition,config){
  const collider=B.MeshBuilder.CreateCapsule("player-collider",{height:config.height,radius:config.radius,tessellation:12},scene);
  collider.position.copyFrom(startPosition);collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.CAPSULE,{mass:75,friction:.15,restitution:0},scene);
- aggregate.body.setLinearDamping(.15);aggregate.body.setAngularDamping(1);
+ aggregate.body.setLinearDamping(.15);aggregate.body.setAngularDamping(35);aggregate.body.setAngularVelocity(B.Vector3.Zero());
  const visual=new B.TransformNode("player-visual",scene);visual.parent=collider;
  const shirt=mat(scene,"player-shirt","#247a68"),pants=mat(scene,"player-trousers","#26364b"),skin=mat(scene,"player-skin","#ad7656"),hair=mat(scene,"player-hair","#211c19"),shoes=mat(scene,"player-shoes","#252525");
  const torso=B.MeshBuilder.CreateCapsule("player-torso",{height:.92,radius:.28,tessellation:8},scene);torso.position.y=.47;torso.material=shirt;torso.parent=visual;
