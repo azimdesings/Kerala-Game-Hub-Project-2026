@@ -10,10 +10,10 @@ export function createControls() {
     Shift: "run", " ": "jump"
   };
   addEventListener("keydown", e => {
-    if (keyMap[e.key]) state[keyMap[e.key]] = true;
+    const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=true;
   });
   addEventListener("keyup", e => {
-    if (keyMap[e.key]) state[keyMap[e.key]] = false;
+    const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=false;
   });
   addEventListener("blur", () => {
     for (const key of Object.values(keyMap)) state[key] = false;
