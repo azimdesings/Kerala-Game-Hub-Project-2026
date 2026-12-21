@@ -35,7 +35,11 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   modelRoot.position.y = -halfHeight - minLocal.y * scale;
   modelRoot.computeWorldMatrix(true);
   const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\.\d+)?$/i.test(n.name));
-  return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelNodes,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,turnRate: isBus ? 0.48 : (isBike ? 1.55 : 1.25),entered:false};
+  const wheelData=wheelNodes.map(node=>{
+   const p=node.getAbsolutePosition(),base=node.rotationQuaternion?node.rotationQuaternion.clone():B.Quaternion.FromEulerVector(node.rotation);
+   return{node,base,front:p.z>collider.getAbsolutePosition().z,side:p.x-collider.getAbsolutePosition().x};
+  });
+  return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelData,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,wheelBase:isBus?5.8:isBike?1.25:2.75,maxSteer:isBus?.32:isBike?.55:.48,steer:0,entered:false};
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
 }
 export function driveVehicle(vehicle,input,dt){
