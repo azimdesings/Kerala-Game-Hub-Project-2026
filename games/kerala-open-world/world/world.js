@@ -1,4 +1,4 @@
-import { COLORS, CONFIG } from "../core/config.js";
+import { COLORS, CONFIG } from "../core/config.js?v=20261221-fix2";
 
 const B = window.BABYLON;
 const matCache = new Map();
