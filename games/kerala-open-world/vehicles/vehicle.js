@@ -6,7 +6,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
  const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.58), height: isBus ? 2.75 : (isBike ? 1.2 : 1.92), depth: isBus ? 10.8 : (isBike ? 2.1 : 6.45)};
  const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
- aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.95);
+ aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.08);
  try{
   const result=await B.SceneLoader.ImportMeshAsync("",CONFIG.assetRoot,file,scene);
   const modelRoot=result.meshes.find(m=>!m.parent)||result.meshes[0];if(!modelRoot)throw new Error("The GLB contains no model root.");
@@ -75,8 +75,11 @@ export function driveVehicle(vehicle,input,dt){
  if(input.handbrake)vehicle.speed*=Math.exp(-5.5*dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
  // The steering wheel's horizontal direction controls both the front wheels and vehicle yaw.
- const steering=B.Scalar.Clamp(Number.isFinite(input.axisX)?-input.axisX:((input.left?1:0)-(input.right?1:0)),-1,1);
+ const rawSteering=Number.isFinite(input.axisX)?-input.axisX:((input.left?1:0)-(input.right?1:0));
+ const steering=Math.abs(rawSteering)<.025?0:B.Scalar.Clamp(rawSteering,-1,1);
  vehicle.steer=steering;
+ // Bicycle-model steering: wheel angle determines turn radius; road speed determines yaw rate.
+ // This keeps small wheel movements as small arcs instead of fixed-angle snaps.
  const steerAngle=steering*vehicle.maxSteer;
  const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
  vehicle.body.setAngularVelocity(new B.Vector3(0,yawRate,0));
