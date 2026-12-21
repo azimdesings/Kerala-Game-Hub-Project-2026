@@ -1,7 +1,7 @@
 import { CONFIG } from "./core/config.js?v=vitara-real-scale-20261222";
 import { buildWorld } from "./world/world.js?v=road-surface-20261221";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
-import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=vitara-wheel-front-steering-20261222f";
+import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=vitara-wheel-axle-steer-fix-20261222g";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=grand-vitara-20261221";
 import { createControls } from "./ui/mobile.js?v=car-controls-polish-20261222";
 const B=window.BABYLON,mobileDevice=matchMedia("(pointer: coarse)").matches,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
