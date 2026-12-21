@@ -3,7 +3,7 @@ const B=window.BABYLON;
 export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector3(4,1.25,12)){
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
  const url=CONFIG.assetRoot+file,isBus=kind==="ksrtc",isBike=kind==="bike";
- const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.05), height: isBus ? 2.75 : (isBike ? 1.2 : 1.65), depth: isBus ? 10.8 : (isBike ? 2.1 : 4.85)};
+ const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.3), height: isBus ? 2.75 : (isBike ? 1.2 : 1.8), depth: isBus ? 10.8 : (isBike ? 2.1 : 5.7)};
  const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
  aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.95);
@@ -25,7 +25,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   }
   if(!Number.isFinite(min.x))throw new Error("Grand Vitara model has no visible body meshes.");
   const dimensions3=max.subtract(min);
-  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:4.85,scale=targetLength/longest;
+  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:5.7,scale=targetLength/longest;
   const minLocal=min.subtract(origin);
   const centerLocal=min.add(max).scale(0.5).subtract(origin);
   modelRoot.scaling.scaleInPlace(scale);
