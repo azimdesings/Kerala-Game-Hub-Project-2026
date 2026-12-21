@@ -1,5 +1,5 @@
 import { CONFIG } from "./core/config.js?v=world-view-20261221";
-import { buildWorld } from "./world/world.js?v=scene-diagnostics-20261221";
+import { buildWorld } from "./world/world.js?v=road-surface-20261221";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
 import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=grand-vitara-20261221";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=grand-vitara-20261221";
