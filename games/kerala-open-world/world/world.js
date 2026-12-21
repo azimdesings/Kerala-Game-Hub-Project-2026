@@ -29,6 +29,9 @@ function staticCollider(scene, mesh, friction = 0.85) {
     { mass: 0, friction, restitution: 0.02 }, scene);
 }
 
+const STREET_AXES = [-240,-160,-80,0,80,160,240];
+function nearStreetAxis(value) { return STREET_AXES.some(axis => Math.abs(value-axis) < 12); }
+
 function makeRoad(scene, x, z, width, depth, crosswalk = false) {
   const road = box(scene, "asphalt-road", [width, 0.12, depth], [x, 0.015, z], COLORS.asphalt);
   road.receiveShadows = true;
@@ -258,7 +261,7 @@ export function buildWorld(scene, quality = "medium") {
   for (let x = -310; x <= -35; x += 28) {
     for (let z = -305; z <= 305; z += 30) {
       seed = (seed * 9301 + 49297) % 233280;
-      if (Math.abs(x % 80) < 16 || Math.abs(z % 80) < 16 || seed % 5 === 0) continue;
+      if (nearStreetAxis(x) || nearStreetAxis(z) || seed % 5 === 0) continue;
       makeTraditionalHouse(scene, x, z, seed);
       if (seed % 3 === 0) makePalm(scene, x - 8, z + 9, 0.78 + (seed % 4) * 0.06);
     }
@@ -268,7 +271,7 @@ export function buildWorld(scene, quality = "medium") {
   for (let x = 35; x <= 310; x += 42) {
     for (let z = -300; z <= 300; z += 44) {
       seed = (seed * 9301 + 49297) % 233280;
-      if (Math.abs(x % 80) < 18 || Math.abs(z % 80) < 18 || seed % 4 === 0) continue;
+      if (nearStreetAxis(x) || nearStreetAxis(z) || seed % 4 === 0) continue;
       makeModernBuilding(scene, x, z, seed);
       if (seed % 3 === 0) makePalm(scene, x + 11, z + 10, 0.9);
     }
