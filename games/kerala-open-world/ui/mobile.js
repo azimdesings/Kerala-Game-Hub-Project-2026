@@ -39,7 +39,7 @@ export function createControls() {
   const moveStick = e => {
     const r = stick.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const max = r.width * 0.34;
+    const max = Math.max(1, Math.min(r.width, r.height) * 0.34);
     let dx = e.clientX - cx, dy = e.clientY - cy;
     const len = Math.hypot(dx, dy);
     if (len > max) { dx *= max / len; dy *= max / len; }
@@ -86,12 +86,15 @@ export function createControls() {
     state.cameraX = 0; state.cameraY = 0;
     return value;
   };
-  state.getMove = () => ({
-    forward: state.forward || state.stickY > 0.16,
-    reverse: state.reverse || state.stickY < -0.16,
-    left: state.left || state.stickX < -0.2,
-    right: state.right || state.stickX > 0.2,
-    run: state.run, jump: state.jump, brake: state.brake, handbrake: state.handbrake
-  });
+  state.getMove = () => {
+    const axisX = Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
+    const axisY = Math.max(-1, Math.min(1, state.stickY + (state.forward ? 1 : 0) - (state.reverse ? 1 : 0)));
+    return {
+      axisX, axisY,
+      forward: axisY > 0.16, reverse: axisY < -0.16,
+      left: axisX < -0.2, right: axisX > 0.2,
+      run: state.run, jump: state.jump, brake: state.brake, handbrake: state.handbrake
+    };
+  };
   return state;
 }
