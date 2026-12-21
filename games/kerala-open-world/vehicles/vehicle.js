@@ -3,7 +3,7 @@ const B=window.BABYLON;
 export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector3(4,1.25,12)){
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
  const url=CONFIG.assetRoot+file,isBus=kind==="ksrtc",isBike=kind==="bike";
- const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.2), height: isBus ? 2.75 : (isBike ? 1.2 : 1.5), depth: isBus ? 10.8 : (isBike ? 2.1 : 5.2)};
+ const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.55), height: isBus ? 2.75 : (isBike ? 1.2 : 1.85), depth: isBus ? 10.8 : (isBike ? 2.1 : 6.0)};
  const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
  aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.95);
@@ -14,17 +14,17 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   const modelMeshes=[modelRoot,...modelRoot.getChildMeshes(false)];
   for(const m of modelMeshes){m.isPickable=false;m.receiveShadows=true;}
   const bounds=modelRoot.getHierarchyBoundingVectors(true),dimensions3=bounds.max.subtract(bounds.min);
-  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:5.25,scale=targetLength/longest;
+  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:6.0,scale=targetLength/longest;
   const origin = collider.getAbsolutePosition();
   const minLocal = bounds.min.subtract(origin);
   const centerLocal = bounds.min.add(bounds.max).scale(0.5).subtract(origin);
   modelRoot.scaling.scaleInPlace(scale);
   const halfHeight = dims.height / 2;
-  modelRoot.position.x -= centerLocal.x * scale;
-  modelRoot.position.z -= centerLocal.z * scale;
+  modelRoot.position.x = -centerLocal.x * scale;
+  modelRoot.position.z = -centerLocal.z * scale;
   modelRoot.position.y = -halfHeight - minLocal.y * scale;
   modelRoot.computeWorldMatrix(true);
-  const wheelNodes=[...result.transformNodes,...result.meshes].filter(n=>/wheel|tyre|tire/i.test(n.name)&&n!==modelRoot);
+  const wheelNodes=result.transformNodes.filter(n=>/(wheel|tyre|tire)/i.test(n.name)&&!/(steering|spare|arch|well)/i.test(n.name));
   return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelNodes,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,turnRate: isBus ? 0.48 : (isBike ? 1.55 : 1.25),entered:false};
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
 }
@@ -47,6 +47,6 @@ export function driveVehicle(vehicle,input,dt){
 }
 export function updateVehicleVisual(vehicle,dt){
  if(!vehicle?.wheels?.length)return;
- const spin=-vehicle.speed*dt/.34;
+ const spin=-vehicle.speed*dt/.42;
  for(const wheel of vehicle.wheels)wheel.rotate(B.Axis.X,spin,B.Space.LOCAL);
 }
