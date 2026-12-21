@@ -33,17 +33,17 @@ const STREET_AXES = [-240,-160,-80,0,80,160,240];
 function nearStreetAxis(value) { return STREET_AXES.some(axis => Math.abs(value-axis) < 12); }
 
 function makeRoad(scene, x, z, width, depth, crosswalk = false) {
-  const road = box(scene, "asphalt-road", [width, 0.12, depth], [x, 0.015, z], COLORS.asphalt);
+  const road = box(scene, "asphalt-road", [width, 0.16, depth], [x, 0.12, z], COLORS.asphalt);
   road.receiveShadows = true;
   if (width > depth) {
-    const lane = box(scene, "road-centre-line", [width - 2, 0.018, 0.17], [x, 0.088, z], "#e5d8a8");
+    const lane = box(scene, "road-centre-line", [width - 2, 0.025, 0.17], [x, 0.215, z], "#e5d8a8");
     lane.isPickable = false;
   } else {
-    box(scene, "road-centre-line", [0.17, 0.018, depth - 2], [x, 0.088, z], "#e5d8a8");
+    box(scene, "road-centre-line", [0.17, 0.025, depth - 2], [x, 0.215, z], "#e5d8a8");
   }
   if (crosswalk) {
     for (let i = -4; i <= 4; i++) {
-      box(scene, "crosswalk-mark", [0.72, 0.025, 5.2], [x + i * 1.05, 0.095, z + depth / 2 - 4], "#eee9d9");
+      box(scene, "crosswalk-mark", [0.72, 0.03, 5.2], [x + i * 1.05, 0.215, z + depth / 2 - 4], "#eee9d9");
     }
   }
   return road;
