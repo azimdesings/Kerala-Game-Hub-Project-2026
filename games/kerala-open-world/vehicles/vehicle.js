@@ -63,13 +63,19 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
 }
 export function driveVehicle(vehicle,input,dt){
- // Swap the incoming pedal commands: the supplied vehicle's displayed front/back directions are reversed.
- const forwardCommand=input.reverse,reverseCommand=input.forward;
- if(reverseCommand){if(vehicle.speed>0.35)vehicle.speed=Math.max(0,vehicle.speed-vehicle.accel*2.8*dt);else vehicle.speed-=vehicle.accel*.72*dt;}else if(forwardCommand){vehicle.speed+=vehicle.accel*dt;}
- vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
- if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
+ const forwardCommand=!!input.forward;
+ const reverseCommand=!!input.reverse;
+ if(forwardCommand&&!reverseCommand){
+  vehicle.speed+=vehicle.accel*dt;
+ }else if(reverseCommand&&!forwardCommand){
+  if(vehicle.speed>0.35)vehicle.speed=Math.max(0,vehicle.speed-vehicle.accel*2.8*dt);
+  else vehicle.speed-=vehicle.accel*.72*dt;
+ }
+ vehicle.speed*=Math.exp(-(input.brake?7.5:0.8)*dt);
+ if(input.handbrake)vehicle.speed*=Math.exp(-5.5*dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
- // Use the same steering value for the front-wheel angle and chassis yaw. Analog joystick input gives partial turns; buttons still give full lock.\n const steering=B.Scalar.Clamp(Number.isFinite(input.axisX)?-input.axisX:((input.left?1:0)-(input.right?1:0)),-1,1);
+ // The steering wheel's horizontal direction controls both the front wheels and vehicle yaw.
+ const steering=B.Scalar.Clamp(Number.isFinite(input.axisX)?-input.axisX:((input.left?1:0)-(input.right?1:0)),-1,1);
  vehicle.steer=steering;
  const steerAngle=steering*vehicle.maxSteer;
  const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
