@@ -5,7 +5,7 @@ import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehic
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=grand-vitara-20261221";
 import { createControls } from "./ui/mobile.js?v=grand-vitara-20261221";
 const B=window.BABYLON,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
-let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality="medium",lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
+let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality=(matchMedia("(pointer: coarse)").matches?"low":"medium"),lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
 const cameraTarget=new B.Vector3(0,1.3,0);
 function toast(message){toastEl.textContent=message;toastEl.classList.add("visible");clearTimeout(lastToast);lastToast=setTimeout(()=>toastEl.classList.remove("visible"),2300);}
 function updateOrientation(){orientationEl.classList.toggle("show",innerWidth<innerHeight&&matchMedia("(pointer: coarse)").matches);}
