@@ -242,8 +242,8 @@ function makeRoadsideProps(scene) {
 
 async function addImportedKeralaBuildings(scene) {
   const groups = [
-    { file: "vehicles/traditional-kerala-house.glb", spots: [[-285,-270],[-215,-245],[-105,-270],[-285,245],[-145,255],[-65,235]] },
-    { file: "vehicles/kerala-style-house.glb", spots: [[-265,-190],[-175,-165],[-85,-185],[-250,165],[-165,185],[-75,165]] }
+    { file: "vehicles/traditional-kerala-house.glb", spots: [[-296,-290],[-240,-230],[-184,-170],[-128,170],[-184,230],[-240,290]] },
+    { file: "vehicles/kerala-style-house.glb", spots: [[-296,-230],[-240,-170],[-184,170],[-128,230],[-240,290],[-296,170]] }
   ];
   for (const group of groups) {
     try {
@@ -253,7 +253,7 @@ async function addImportedKeralaBuildings(scene) {
       root.computeWorldMatrix(true);
       const bounds = root.getHierarchyBoundingVectors(true);
       const size = bounds.max.subtract(bounds.min);
-      const factor = 18 / Math.max(size.x, size.z, 0.1);
+      const factor = 12.5 / Math.max(size.x, size.z, 0.1);
       root.scaling.scaleInPlace(factor);
       root.computeWorldMatrix(true);
       const scaled = root.getHierarchyBoundingVectors(true);
@@ -263,7 +263,7 @@ async function addImportedKeralaBuildings(scene) {
       for (const mesh of result.meshes) { mesh.isPickable = false; mesh.receiveShadows = true; }
       const originX = root.position.x, originZ = root.position.z;
       for (let i = 1; i < group.spots.length; i++) {
-        const clone = root.clone("imported-kerala-house-" + i, null, true);
+        const clone = root.clone("imported-kerala-house-" + i, null, false);
         if (clone) {
           clone.position.x = originX + group.spots[i][0] - group.spots[0][0];
           clone.position.z = originZ + group.spots[i][1] - group.spots[0][1];
