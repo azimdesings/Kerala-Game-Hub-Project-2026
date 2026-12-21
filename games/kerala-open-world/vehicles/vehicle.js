@@ -57,7 +57,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
    node.computeWorldMatrix(true);
    const p=node.getAbsolutePosition();
    const base=node.rotationQuaternion?node.rotationQuaternion.clone():B.Quaternion.FromEulerVector(node.rotation);
-   return{node,base,front:/^wheel(?:\.001)?$/i.test(node.name),side:p.x-collider.getAbsolutePosition().x};
+   return{node,base,front:/^(?:wheel|wheel\.002)$/i.test(node.name),side:p.x-collider.getAbsolutePosition().x};
   }).filter(Boolean);
   return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelData,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,wheelBase:isBus?5.8:isBike?1.25:2.75,maxSteer:isBus?.32:isBike?.55:.48,steer:0,entered:false};
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
@@ -68,7 +68,7 @@ export function driveVehicle(vehicle,input,dt){
  vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
  if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
- const steering=B.Scalar.Clamp((input.right?1:0)-(input.left?1:0),-1,1);
+ const steering=B.Scalar.Clamp((input.left?1:0)-(input.right?1:0),-1,1);
  vehicle.steer=steering;
  const steerAngle=steering*vehicle.maxSteer;
  const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
@@ -92,7 +92,7 @@ export function updateVehicleVisual(vehicle,dt){
    ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor>0?-.8:.8)))
    :angle;
   const roll=B.Quaternion.RotationAxis(B.Axis.X,spin);
-  const rollingRotation=roll.multiply(item.base);
+  const rollingRotation=item.base.multiply(roll);
   if(item.front&&Math.abs(steer)>.001){
    const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
    // Steering uses the vehicle upright axis; roll is applied in chassis space so imported pivot rotation cannot tilt the axle.
