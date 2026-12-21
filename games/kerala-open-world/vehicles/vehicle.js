@@ -34,7 +34,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   modelRoot.position.z = -centerLocal.z * scale;
   modelRoot.position.y = -halfHeight - minLocal.y * scale;
   modelRoot.computeWorldMatrix(true);
-  const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\.\d+)?$/i.test(n.name));
+  const wheelNodes=result.transformNodes.filter(n=>/(wheel|tire|tyre)/i.test(n.name));
   const wheelData=wheelNodes.map(node=>{
    // The supplied GLB has wheel geometry offset from identity transform nodes.
    // Move each wheel node to the real geometry centre and counter-offset its child meshes,
@@ -68,7 +68,7 @@ export function driveVehicle(vehicle,input,dt){
  vehicle.speed *= Math.exp(-(input.brake ? 7.5 : 0.8) * dt);
  if(input.handbrake) vehicle.speed *= Math.exp(-5.5 * dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
- const steering=B.Scalar.Clamp((input.right?1:0)-(input.left?1:0),-1,1);
+ const steering=B.Scalar.Clamp((input.left?1:0)-(input.right?1:0),-1,1);
  vehicle.steer=steering;
  const steerAngle=steering*vehicle.maxSteer;
  const yawRate=Math.abs(vehicle.speed)<.15?0:(vehicle.speed/vehicle.wheelBase)*Math.tan(steerAngle);
@@ -84,7 +84,7 @@ export function driveVehicle(vehicle,input,dt){
 }
 export function updateVehicleVisual(vehicle,dt){
  if(!vehicle?.wheels?.length)return;
- const spin=-vehicle.speed*dt/.42,steer=vehicle.steer||0,max=vehicle.maxSteer||.48;
+ vehicle.wheelSpin=(vehicle.wheelSpin||0)-(vehicle.speed*dt/.42);\n const spin=vehicle.wheelSpin,steer=vehicle.steer||0,max=vehicle.maxSteer||.48;
  for(const item of vehicle.wheels){
   const angle=item.front?steer*max:0;
   const sideFactor=item.side>=0?1:-1;
@@ -92,7 +92,7 @@ export function updateVehicleVisual(vehicle,dt){
    ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor>0?-.8:.8)))
    :angle;
   const roll=B.Quaternion.RotationAxis(B.Axis.X,spin);
-  const rollingRotation=roll.multiply(item.base);
+  const rollingRotation=item.base.multiply(roll);
   if(item.front&&Math.abs(steer)>.001){
    const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
    // Steering uses the vehicle upright axis; roll is applied in chassis space so imported pivot rotation cannot tilt the axle.
