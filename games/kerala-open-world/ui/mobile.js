@@ -1,20 +1,24 @@
 export function createControls() {
   const state = {
     forward: false, reverse: false, left: false, right: false,
-    run: false, jump: false, enter: false, brake: false,
+    run: false, jump: false, brake: false, handbrake: false,
     cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0
   };
-  const keys = new Set();
   const keyMap = {
     w: "forward", ArrowUp: "forward", s: "reverse", ArrowDown: "reverse",
     a: "left", ArrowLeft: "left", d: "right", ArrowRight: "right",
-    Shift: "run", " ": "jump", e: "enter"
+    Shift: "run", " ": "jump"
   };
   addEventListener("keydown", e => {
-    if (keyMap[e.key]) { keys.add(e.key); state[keyMap[e.key]] = true; }
+    if (keyMap[e.key]) state[keyMap[e.key]] = true;
   });
   addEventListener("keyup", e => {
-    if (keyMap[e.key]) { keys.delete(e.key); state[keyMap[e.key]] = false; }
+    if (keyMap[e.key]) state[keyMap[e.key]] = false;
+  });
+  addEventListener("blur", () => {
+    for (const key of Object.values(keyMap)) state[key] = false;
+    for (const key of ["forward","reverse","left","right","run","jump","brake","handbrake"]) state[key] = false;
+    state.stickX = 0; state.stickY = 0;
   });
 
   const holdButtons = document.querySelectorAll("[data-hold]");
@@ -70,6 +74,13 @@ export function createControls() {
   look.addEventListener("pointerup", stopLook);
   look.addEventListener("pointercancel", stopLook);
 
+  addEventListener("mousemove", e => {
+    if (document.pointerLockElement === document.getElementById("renderCanvas")) {
+      state.cameraX += e.movementX;
+      state.cameraY += e.movementY;
+    }
+  });
+
   state.consumeCamera = () => {
     const value = { x: state.cameraX, y: state.cameraY };
     state.cameraX = 0; state.cameraY = 0;
@@ -80,7 +91,7 @@ export function createControls() {
     reverse: state.reverse || state.stickY < -0.16,
     left: state.left || state.stickX < -0.2,
     right: state.right || state.stickX > 0.2,
-    run: state.run, jump: state.jump, enter: state.enter, brake: state.brake
+    run: state.run, jump: state.jump, brake: state.brake, handbrake: state.handbrake
   });
   return state;
 }
