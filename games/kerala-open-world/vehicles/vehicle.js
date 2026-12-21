@@ -89,10 +89,11 @@ export function updateVehicleVisual(vehicle,dt){
   const angle=item.front?steer*max:0;
   const sideFactor=item.side>=0?1:-1;
   const ackermann=item.front&&Math.abs(steer)>.001
-   ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor>0?-.8:.8)))
+   ?Math.atan((vehicle.wheelBase||2.75)/((vehicle.wheelBase||2.75)/Math.tan(Math.abs(angle))+(steer*sideFactor<0?-.8:.8)))
    :angle;
   const roll=B.Quaternion.RotationAxis(B.Axis.X,spin);
-  const rollingRotation=item.base.multiply(roll);
+  // The GLB mirrors the left pivots. Apply roll in chassis space so every wheel uses the same verified X axle.
+  const rollingRotation=roll.multiply(item.base);
   if(item.front&&Math.abs(steer)>.001){
    const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.sign(angle)*Math.abs(ackermann));
    // Steering uses the vehicle upright axis; roll is applied in chassis space so imported pivot rotation cannot tilt the axle.
