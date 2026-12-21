@@ -1,0 +1,117 @@
+export function createControls() {
+  const state = {
+    forward: false, reverse: false, left: false, right: false,
+    run: false, jump: false, brake: false, handbrake: false,
+    cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0
+  };
+  const keyMap = {
+    w: "forward", ArrowUp: "forward", s: "reverse", ArrowDown: "reverse",
+    a: "left", ArrowLeft: "left", d: "right", ArrowRight: "right",
+    Shift: "run", " ": "jump"
+  };
+  addEventListener("keydown", e => {
+    const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=true;
+  });
+  addEventListener("keyup", e => {
+    const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=false;
+  });
+  const clearMotion = () => {
+    for (const key of Object.values(keyMap)) state[key] = false;
+    for (const key of ["forward","reverse","left","right","run","jump","brake","handbrake"]) state[key] = false;
+    state.stickX = 0; state.stickY = 0;
+    state.cameraX = 0; state.cameraY = 0; state.lookActive = false;
+    const knobEl = document.getElementById("stickKnob");
+    if (knobEl) knobEl.style.transform = "translate(0,0)";
+  };
+  addEventListener("blur", clearMotion);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clearMotion(); });
+
+  const holdButtons = document.querySelectorAll("[data-hold]");
+  for (const button of holdButtons) {
+    const action = button.dataset.hold;
+    button.addEventListener("pointerdown", e => {
+      e.preventDefault(); button.setPointerCapture?.(e.pointerId); state[action] = true;
+    });
+    const release = e => { e.preventDefault?.(); state[action] = false; };
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+  }
+
+  const stick = document.getElementById("moveStick");
+  const knob = document.getElementById("stickKnob");
+  let stickPointer = null;
+  const moveStick = e => {
+    const r = stick.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const max = Math.max(1, Math.min(r.width, r.height) * 0.34);
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    const len = Math.hypot(dx, dy);
+    if (len > max) { dx *= max / len; dy *= max / len; }
+    state.stickX = dx / max;
+    state.stickY = -dy / max;
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+  };
+  stick.addEventListener("pointerdown", e => {
+    e.preventDefault(); stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e);
+  });
+  stick.addEventListener("pointermove", e => { if (e.pointerId === stickPointer) moveStick(e); });
+  const resetStick = e => {
+    if (e.pointerId !== stickPointer) return;
+    stickPointer = null; state.stickX = 0; state.stickY = 0; knob.style.transform = "translate(0,0)";
+  };
+  stick.addEventListener("pointerup", resetStick);
+  stick.addEventListener("pointercancel", resetStick);
+  addEventListener("pointerup", resetStick);
+  addEventListener("pointercancel", resetStick);
+
+  const look = document.getElementById("lookZone");
+  let lookPointer = null, lastX = 0, lastY = 0;
+  look.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    lookPointer = e.pointerId; lastX = e.clientX; lastY = e.clientY;
+    look.setPointerCapture(e.pointerId); state.lookActive = true;
+  });
+  look.addEventListener("pointermove", e => {
+    if (e.pointerId !== lookPointer) return;
+    state.cameraX += e.clientX - lastX; state.cameraY += e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  const stopLook = e => { if (e.pointerId === lookPointer) { lookPointer = null; state.lookActive = false; } };
+  look.addEventListener("pointerup", stopLook);
+  look.addEventListener("pointercancel", stopLook);
+  addEventListener("pointerup", stopLook);
+  addEventListener("pointercancel", stopLook);
+
+  addEventListener("mousemove", e => {
+    if (document.pointerLockElement === document.getElementById("renderCanvas")) {
+      state.cameraX += e.movementX;
+      state.cameraY += e.movementY;
+    }
+  });
+
+  state.reset = () => {
+    clearMotion();
+    stickPointer = null; lookPointer = null;
+    for (const button of holdButtons) {
+      const action = button.dataset.hold;
+      if (action) state[action] = false;
+    }
+  };
+  state.consumeCamera = () => {
+    const value = { x: state.cameraX, y: state.cameraY };
+    state.cameraX = 0; state.cameraY = 0;
+    return value;
+  };
+  state.getMove = () => {
+    const axisX = Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
+    const axisY = Math.max(-1, Math.min(1, state.stickY + (state.forward ? 1 : 0) - (state.reverse ? 1 : 0)));
+    return {
+      axisX, axisY,
+      forward: axisY > 0.16, reverse: axisY < -0.16,
+      left: axisX < -0.2, right: axisX > 0.2,
+      run: state.run, jump: state.jump, brake: state.brake, handbrake: state.handbrake
+    };
+  };
+  return state;
+}
