@@ -4,7 +4,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
  const url=CONFIG.assetRoot+file,isBus=kind==="ksrtc",isBike=kind==="bike";
  const isAuto=kind==="auto";
- const dims={width:isBus?2.55:(isBike?.9:isAuto?1.55:2.58),height:isBus?2.75:(isBike?1.2:isAuto?1.9:1.92),depth:isBus?10.8:(isBike?2.1:isAuto?2.8:6.45)};
+ const dims={width:isBus?2.55:(isBike ? 0.9:isAuto?1.55:2.58),height:isBus?2.75:(isBike?1.2:isAuto?1.9:1.92),depth:isBus?10.8:(isBike?2.1:isAuto?2.8:6.45)};
  const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
  aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.08);
