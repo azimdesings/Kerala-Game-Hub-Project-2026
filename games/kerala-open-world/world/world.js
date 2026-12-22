@@ -638,10 +638,24 @@ export async function buildWorld(scene, quality = "medium") {
     );
     // Keep the combined city/buildings render-only; one giant overlapping
     // building collider can trap the player. Terrain remains the walkable collider.
+    // BSK-inspired environment dressing: the real Kozhikode map stays the base,
+    // while the supplied Kerala house and tropical foliage packs add local character.
+    try {
+      await addImportedKeralaBuildings(scene);
+      console.info("[Kerala Open World] imported Kerala house landmarks around the map.");
+    } catch (houseError) {
+      console.warn("[Kerala Open World] Kerala house dressing skipped:", houseError);
+    }
+    try {
+      await importPackedNature(scene, quality);
+    } catch (natureError) {
+      console.warn("[Kerala Open World] tropical foliage dressing skipped:", natureError);
+    }
     console.info("[Kerala Open World] Kozhikode GLB map loaded:", {
       layers: mapResult.meshes.map(mesh => mesh.name),
       terrainVertices: terrainMesh.getTotalVertices?.() || 0,
-      scale: [7000, 700, 7000]
+      scale: [7000, 700, 7000],
+      environmentDressing: "Kerala houses + quality-scaled tropical foliage"
     });
     return {
       mapType: "Kozhikode GLB",
