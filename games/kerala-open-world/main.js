@@ -3,7 +3,7 @@ import { buildWorld } from "./world/world.js?v=camera-exit-fix-20261222";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
 import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=png-steering-wheel-540deg-20261222";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=ksrtc-fallback-traffic-20261222";
-import { createControls } from "./ui/mobile.js?v=camera-exit-fix-20261222";
+import { createControls } from "./ui/mobile.js?v=keyboard-S-brake-fix-20261222";
 const B=window.BABYLON,mobileDevice=matchMedia("(pointer: coarse)").matches,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
 let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality=(matchMedia("(pointer: coarse)").matches?"low":"medium"),lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
 const cameraTarget=new B.Vector3(0,1.3,0);
