@@ -269,6 +269,19 @@ function makeRoadsideProps(scene) {
 }
 
 
+
+function addImportedHouseCollider(scene, root, name) {
+  root.computeWorldMatrix(true);
+  const bounds=root.getHierarchyBoundingVectors(true);
+  const size=bounds.max.subtract(bounds.min);
+  const collider=B.MeshBuilder.CreateBox(name,{
+    width:Math.max(.5,size.x),height:Math.max(.5,size.y),depth:Math.max(.5,size.z)
+  },scene);
+  collider.position.copyFrom(bounds.min.add(bounds.max).scale(.5));
+  collider.isVisible=false;collider.isPickable=false;staticCollider(scene,collider,.92);
+  return collider;
+}
+
 async function addImportedKeralaBuildings(scene) {
   const groups = [
     { file: "vehicles/traditional-kerala-house.glb", spots: [[-296,-290],[-240,-230],[-184,-170],[-128,170],[-184,230],[-240,290]] },
@@ -291,15 +304,17 @@ async function addImportedKeralaBuildings(scene) {
       root.position.y -= scaled.min.y;
       for (const mesh of result.meshes) { mesh.isPickable = false; mesh.receiveShadows = true; }
       const originX = root.position.x, originZ = root.position.z;
+      root.position.x += group.spots[0][0];
+      root.position.z += group.spots[0][1];
+      addImportedHouseCollider(scene,root,"imported-house-collider-0");
       for (let i = 1; i < group.spots.length; i++) {
         const clone = root.clone("imported-kerala-house-" + i, null, false);
         if (clone) {
-          clone.position.x = originX + group.spots[i][0] - group.spots[0][0];
-          clone.position.z = originZ + group.spots[i][1] - group.spots[0][1];
+          clone.position.x = originX + group.spots[i][0] - group.spots[0][0] + group.spots[0][0];
+          clone.position.z = originZ + group.spots[i][1] - group.spots[0][1] + group.spots[0][1];
+          addImportedHouseCollider(scene,clone,"imported-house-collider-"+i);
         }
       }
-      root.position.x += group.spots[0][0];
-      root.position.z += group.spots[0][1];
     } catch (error) {
       console.warn("Building asset unavailable: " + group.file, error);
     }
