@@ -597,6 +597,13 @@ export async function buildWorld(scene, quality = "medium") {
       terrainMesh, B.PhysicsShapeType.MESH,
       { mass: 0, friction: 1.0, restitution: 0.02 }, scene
     );
+    const buildingsMesh = mapResult.meshes.find(mesh => /^Buildings$/i.test(mesh.name));
+    if (buildingsMesh) {
+      new B.PhysicsAggregate(
+        buildingsMesh, B.PhysicsShapeType.MESH,
+        { mass: 0, friction: 0.9, restitution: 0.02 }, scene
+      );
+    }
     console.info("[Kerala Open World] Kozhikode GLB map loaded:", {
       layers: mapResult.meshes.map(mesh => mesh.name),
       terrainVertices: terrainMesh.getTotalVertices?.() || 0,
