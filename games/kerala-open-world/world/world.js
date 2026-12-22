@@ -585,7 +585,7 @@ export async function buildWorld(scene, quality = "medium") {
     // Keep the vertical scale modest so roads/buildings stay close to the terrain.
     mapRoot.scaling.set(7000, 700, 7000);
     // The terrain layer starts at Y=0. Never bury the whole map below the player.
-    mapRoot.position.y = 0;
+    mapRoot.position.y = -1.0; // Lower the visible city to align it with the player/camera view.
     // Keep the imported city layers aligned with the playable ground.
     // The source terrain contains small vertical offsets (0–3.5 m after
     // scaling) which put the player and camera underneath the visible map.
@@ -629,7 +629,7 @@ export async function buildWorld(scene, quality = "medium") {
     const walkableFloor = B.MeshBuilder.CreateBox("kozhikode-walkable-floor", {
       width: 1400, height: 0.3, depth: 1400
     }, scene);
-    walkableFloor.position.set(0, -0.15, 0);
+    walkableFloor.position.set(0, -1.15, 0);
     walkableFloor.isVisible = false;
     walkableFloor.isPickable = false;
     new B.PhysicsAggregate(
