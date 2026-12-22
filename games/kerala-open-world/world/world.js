@@ -276,6 +276,78 @@ async function addImportedKeralaBuildings(scene) {
     }
   }
 }
+
+async function ensureJSZip() {
+  if (window.JSZip) return window.JSZip;
+  await new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Could not load the ZIP asset reader"));
+    document.head.appendChild(script);
+  });
+  if (!window.JSZip) throw new Error("ZIP asset reader unavailable");
+  return window.JSZip;
+}
+
+async function importPackedNature(scene, quality) {
+  const JSZip = await ensureJSZip();
+  const url = CONFIG.assetRoot + "vehicles/nature-countryside-low-poly-3d-models-full.zip";
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Nature asset pack HTTP " + response.status);
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  const folder = "nature-countryside-low-poly-3d-models/models/";
+  const placements = [
+    { file: "palm_tree.glb", points: [[-326,-300],[-300,-170],[-330,40],[-300,285],[-260,320],[-100,315],[30,320],[120,315],[255,315],[320,250],[325,-245],[255,-320],[100,-320],[-90,-320]], height: 9.5 },
+    { file: "tropical_tree.glb", points: [[-290,-260],[-250,-80],[-270,95],[-210,280],[-135,-285],[-70,285],[65,-280],[145,280],[220,-270],[285,100]], height: 8.5 },
+    { file: "broadleaf_tree.glb", points: [[-315,-115],[-280,180],[-225,320],[-165,-320],[-95,210],[75,260],[145,-285],[205,190],[285,-90]], height: 7.5 },
+    { file: "banana_plant.glb", points: [[-280,-220],[-250,245],[-190,-255],[-145,255],[-85,-255],[-45,245],[70,-245],[115,245],[175,-245],[225,245],[285,-220]], height: 3.2 },
+    { file: "bush_green.glb", points: [[-305,-205],[-265,215],[-205,-190],[-155,205],[-95,-210],[-45,205],[55,-205],[105,205],[165,-205],[215,205],[275,-205],[305,205]], height: 1.5 }
+  ];
+  const maxInstances = quality === "low" ? 24 : quality === "high" ? 56 : 40;
+  let placed = 0;
+  for (const item of placements) {
+    if (placed >= maxInstances) break;
+    const entry = zip.file(folder + item.file);
+    if (!entry) { console.warn("Nature model missing in pack:", item.file); continue; }
+    const blob = await entry.async("blob");
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      const imported = await B.SceneLoader.ImportMeshAsync("", "", objectUrl, scene, undefined, ".glb");
+      const roots = imported.meshes.filter(mesh => !mesh.parent);
+      if (!roots.length) continue;
+      const group = new B.TransformNode("nature-" + item.file.replace(".glb",""), scene);
+      for (const root of roots) root.parent = group;
+      group.computeWorldMatrix(true);
+      let bounds = group.getHierarchyBoundingVectors(true);
+      const size = bounds.max.subtract(bounds.min);
+      const factor = item.height / Math.max(size.y, 0.1);
+      group.scaling.scaleInPlace(factor);
+      group.computeWorldMatrix(true);
+      bounds = group.getHierarchyBoundingVectors(true);
+      group.position.y -= bounds.min.y;
+      for (const mesh of imported.meshes) {
+        mesh.isPickable = false;
+        mesh.receiveShadows = true;
+      }
+      const count = Math.min(item.points.length, Math.max(1, Math.ceil(maxInstances / placements.length)));
+      for (let i = 0; i < count && placed < maxInstances; i++) {
+        const [x,z] = item.points[i];
+        const instance = i === 0 ? group : group.clone("nature-" + item.file + "-" + i, null, true);
+        if (!instance) continue;
+        instance.position.x = x;
+        instance.position.z = z;
+        placed++;
+      }
+    } catch (error) {
+      console.warn("Could not import packed nature model:", item.file, error);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+  console.info("[Kerala Open World] imported nature instances:", placed);
+}
+
 export async function buildWorld(scene, quality = "medium") {
   const ground = B.MeshBuilder.CreateGround("kerala-terrain", {
     width: 740, height: 740, subdivisions: 48, updatable: true
@@ -340,6 +412,11 @@ export async function buildWorld(scene, quality = "medium") {
   }
   makeRoadsideProps(scene);
   await addImportedKeralaBuildings(scene);
+  try {
+    await importPackedNature(scene, quality);
+  } catch (error) {
+    console.warn("Packed nature assets skipped; procedural Kerala vegetation remains active.", error);
+  }
 
   // Kerala roadside details: laterite compound walls, banana groves and drainage edges.
   const laterite = material(scene, "#985f45", "laterite");
