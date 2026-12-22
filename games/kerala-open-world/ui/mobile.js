@@ -150,7 +150,13 @@ export function createControls() {
       state.carSteer += (state.carSteerTarget - state.carSteer) * 0.24;
       if (Math.abs(state.carSteerTarget - state.carSteer) < 0.002) state.carSteer = state.carSteerTarget;
     }
-    const axisX = state.driving && steeringWheel ? state.carSteer : Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
+    // On foot, keep the existing mobile joystick + keyboard mapping.
+    // In a vehicle, keyboard steering must remain available on desktop even though
+    // the mobile steering-wheel element exists in the DOM.
+    const keyboardSteer = (state.left ? 1 : 0) - (state.right ? 1 : 0);
+    const axisX = state.driving
+      ? (keyboardSteer !== 0 ? keyboardSteer : (steeringWheel ? state.carSteer : 0))
+      : Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
     const axisY = Math.max(-1, Math.min(1, state.stickY + (state.forward ? 1 : 0) - (state.reverse ? 1 : 0)));
     return {
       axisX, axisY,
