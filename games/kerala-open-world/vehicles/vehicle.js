@@ -75,7 +75,7 @@ export function driveVehicle(vehicle,input,dt){
  if(input.handbrake)vehicle.speed*=Math.exp(-5.5*dt);
  vehicle.speed=B.Scalar.Clamp(vehicle.speed,-vehicle.maxSpeed*.28,vehicle.maxSpeed);
  // The steering wheel's horizontal direction controls both the front wheels and vehicle yaw.
- const rawSteering=Number.isFinite(input.axisX)?-input.axisX:((input.left?1:0)-(input.right?1:0));
+ const rawSteering=Number.isFinite(input.axisX)?input.axisX:((input.right?1:0)-(input.left?1:0));
  const steering=Math.abs(rawSteering)<.025?0:B.Scalar.Clamp(rawSteering,-1,1);
  vehicle.steer=steering;
  // Bicycle-model steering: wheel angle determines turn radius; road speed determines yaw rate.
