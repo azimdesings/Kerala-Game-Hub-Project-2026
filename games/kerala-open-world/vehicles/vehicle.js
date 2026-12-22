@@ -3,7 +3,8 @@ const B=window.BABYLON;
 export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector3(4,1.25,12)){
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
  const url=CONFIG.assetRoot+file,isBus=kind==="ksrtc",isBike=kind==="bike";
- const dims={width: isBus ? 2.55 : (isBike ? 0.9 : 2.58), height: isBus ? 2.75 : (isBike ? 1.2 : 1.92), depth: isBus ? 10.8 : (isBike ? 2.1 : 6.45)};
+ const isAuto=kind==="auto";
+ const dims={width:isBus?2.55:(isBike?.9:isAuto?1.55:2.58),height:isBus?2.75:(isBike?1.2:isAuto?1.9:1.92),depth:isBus?10.8:(isBike?2.1:isAuto?2.8:6.45)};
  const collider=B.MeshBuilder.CreateBox("vehicle-physics-chassis",dims,scene);collider.position.copyFrom(position);collider.position.y=dims.height/2+0.075;collider.isVisible=false;
  const aggregate=new B.PhysicsAggregate(collider,B.PhysicsShapeType.BOX,{mass:isBus?9200:isBike?190:1480,friction:.85,restitution:.02},scene);
  aggregate.body.setLinearDamping(.12);aggregate.body.setAngularDamping(.08);
@@ -25,14 +26,18 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
   }
   if(!Number.isFinite(min.x))throw new Error("Grand Vitara model has no visible body meshes.");
   const dimensions3=max.subtract(min);
-  const longest=Math.max(dimensions3.x,dimensions3.z,.1),targetLength=isBus?10.7:isBike?2.1:6.45,scale=targetLength/longest;
   const minLocal=min.subtract(origin);
   const centerLocal=min.add(max).scale(0.5).subtract(origin);
-  modelRoot.scaling.scaleInPlace(scale);
-  const halfHeight = dims.height / 2;
-  modelRoot.position.x = -centerLocal.x * scale;
-  modelRoot.position.z = -centerLocal.z * scale;
-  modelRoot.position.y = -halfHeight - minLocal.y * scale;
+  // Fit supplied bus and auto models to realistic road-vehicle proportions on each axis.
+  // Other vehicles keep their existing uniform scale to preserve their original shape.
+  const axisFit=(isBus||isAuto)
+   ? {x:dims.width/Math.max(dimensions3.x,.1),y:dims.height/Math.max(dimensions3.y,.1),z:dims.depth/Math.max(dimensions3.z,.1)}
+   : (()=>{const longest=Math.max(dimensions3.x,dimensions3.z,.1),s=(isBike?2.1:6.45)/longest;return{x:s,y:s,z:s};})();
+  modelRoot.scaling.set(axisFit.x,axisFit.y,axisFit.z);
+  const halfHeight=dims.height/2;
+  modelRoot.position.x=-centerLocal.x*axisFit.x;
+  modelRoot.position.z=-centerLocal.z*axisFit.z;
+  modelRoot.position.y=-halfHeight-minLocal.y*axisFit.y;
   modelRoot.computeWorldMatrix(true);
   const wheelNodes=result.transformNodes.filter(n=>/^wheel(?:\.\d+)?$/i.test(n.name));
   const wheelData=wheelNodes.map(node=>{
