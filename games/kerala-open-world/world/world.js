@@ -405,19 +405,33 @@ function placeImportedGroup(result, scene, name, position, targetSize, rotationY
   return root;
 }
 
-async function importIndianHousePack(scene, quality) {
+async function importIndianHousePack(scene, quality, spots) {
   const JSZip = await ensureJSZip();
-  const url = CONFIG.assetRoot + "vehicles/indian-city-houses-pack.zip";
-  const response = await fetch(url);
+  const response = await fetch(CONFIG.assetRoot + "vehicles/indian-city-houses-pack.zip");
   if (!response.ok) throw new Error("Indian house pack HTTP " + response.status);
   const zip = await JSZip.loadAsync(await response.arrayBuffer());
-  const entry = "source/Indian_City_House_Pack_All_20 final.glb";
-  const result = await importGLBEntry(zip, entry, scene, "textures/");
-  const root = placeImportedGroup(result, scene, "indian-city-house-collection", [-165,0,-205], 148, 0);
-  if (root) {
-    root.setEnabled(true);
-    console.info("[Kerala Open World] imported the combined Indian city house collection.");
+  const result = await importGLBEntry(zip, "source/Indian_City_House_Pack_All_20 final.glb", scene, "textures/");
+  const houses = result.transformNodes.concat(result.meshes).filter(n => /^House_\d+$/.test(n.name));
+  if (!houses.length) throw new Error("No houses found in the pack");
+  const limit = Math.min(spots.length, quality === "low" ? 14 : quality === "high" ? 40 : 24);
+  for (let i = 0; i < limit; i++) {
+    const [x, z] = spots[i];
+    const holder = new B.TransformNode("imported-city-house-" + i, scene);
+    holder.scaling.z = -1; // same handedness flip as the glTF root
+    const copy = houses[i % houses.length].instantiateHierarchy(holder, { doNotInstantiate: true });
+    copy.position.set(0, 0, 0);
+    let bounds = holder.getHierarchyBoundingVectors(true);
+    const fit = Math.min(1, 16 / Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z, 0.1));
+    holder.scaling.scaleInPlace(fit);
+    holder.computeWorldMatrix(true);
+    bounds = holder.getHierarchyBoundingVectors(true);
+    holder.position.set(x - (bounds.min.x + bounds.max.x) / 2, -bounds.min.y, z - (bounds.min.z + bounds.max.z) / 2);
+    holder.computeWorldMatrix(true);
+    for (const mesh of holder.getChildMeshes(false)) { mesh.isPickable = false; mesh.computeWorldMatrix(true); }
+    addImportedHouseCollider(scene, holder, "city-house-collider-" + i);
   }
+  result.meshes[0].setEnabled(false); // hide the original all-in-one layout
+  return limit;
 }
 
 async function importCityRoadPack(scene, quality) {
@@ -589,13 +603,15 @@ export async function buildWorld(scene, quality = "medium") {
     }
   }
 
-  // Modern apartments and commercial blocks on the eastern half.
+  // Eastern half: tiled-roof shop-houses mixed with houses from the Indian city pack.
+  const houseSpots = [];
   const cityXStep = quality === "low" ? 60 : quality === "high" ? 40 : 49;
   const cityZStep = quality === "low" ? 62 : quality === "high" ? 42 : 51;
   for (let x = 35; x <= 310; x += cityXStep) {
     for (let z = -300; z <= 300; z += cityZStep) {
       seed = (seed * 9301 + 49297) % 233280;
       if (nearStreetAxis(x) || nearStreetAxis(z) || seed % 4 === 0) continue;
+      if (seed % 3 !== 1) { houseSpots.push([x, z, seed]); continue; }
       makeModernBuilding(scene, x, z, seed);
       if (seed % 3 === 0) makePalm(scene, x + 11, z + 10, 0.9);
       if (seed % 8 === 0) makeBananaPlant(scene, x - 10, z - 9, 0.82);
@@ -616,11 +632,14 @@ export async function buildWorld(scene, quality = "medium") {
   } catch (error) {
     console.warn("Packed nature assets skipped; procedural Kerala vegetation remains active.", error);
   }
+  let placed = 0;
   try {
-    // City-style house pack left out: the world uses Kerala-style buildings only.
+    placed = await importIndianHousePack(scene, quality, houseSpots);
   } catch (error) {
-    console.warn("Indian city house pack skipped; standalone Kerala houses remain active.", error);
+    console.warn("Indian house pack failed; using shop-houses instead.", error);
   }
+  // Any spot without a pack house gets a shop-house, so there are no empty plots.
+  for (const [x, z, seed] of houseSpots.slice(placed)) makeModernBuilding(scene, x, z, seed);
   try {
     await importCityRoadPack(scene, quality);
   } catch (error) {
