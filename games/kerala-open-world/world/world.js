@@ -636,8 +636,9 @@ export async function buildWorld(scene, quality = "medium") {
   const density = quality === "low" ? 0.38 : quality === "high" ? 0.95 : 0.68;
   for (let i = 0; i < 210 * density; i++) {
     const x = -330 + ((i * 73) % 660), z = -330 + ((i * 137) % 660);
-    const nearMainRoad = Math.abs(x) < 13 || Math.abs(z) < 13;
-    if (!nearMainRoad && (i % 3 === 0 || x < -30)) makePalm(scene, x, z, 0.65 + (i % 5) * 0.08);
+    // Keep trees and palms out of every marked street, not only the two central roads.
+    const nearAnyRoad = nearStreetAxis(x) || nearStreetAxis(z);
+    if (!nearAnyRoad && (i % 3 === 0 || x < -30)) makePalm(scene, x, z, 0.65 + (i % 5) * 0.08);
   }
   makeRoadsideProps(scene);
   await addImportedKeralaBuildings(scene);
