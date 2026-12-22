@@ -162,13 +162,9 @@ export function createControls() {
       ? (keyboardSteer !== 0 ? keyboardSteer : (steeringWheel ? state.carSteer : 0))
       : Math.max(-1, Math.min(1, state.stickX + (state.right ? 1 : 0) - (state.left ? 1 : 0)));
     const axisY = Math.max(-1, Math.min(1, state.stickY + (state.forward ? 1 : 0) - (state.reverse ? 1 : 0)));
-    // Vehicle pedals/keyboard directions are explicit inputs. Do not infer
-    // reverse from the combined walking/joystick axis: S must always request reverse.
-    const forwardCommand = state.driving ? (state.forward || state.stickY > 0.16) : axisY > 0.16;
-    const reverseCommand = state.driving ? (state.reverse || state.stickY < -0.16) : axisY < -0.16;
     return {
       axisX, axisY,
-      forward: forwardCommand, reverse: reverseCommand,
+      forward: axisY > 0.16, reverse: axisY < -0.16,
       left: axisX < -0.2, right: axisX > 0.2,
       run: state.run, jump: state.jump, brake: state.brake, handbrake: state.handbrake
     };
