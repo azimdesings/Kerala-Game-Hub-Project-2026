@@ -51,28 +51,28 @@ function makeRoad(scene, x, z, width, depth, crosswalk = false) {
 
 function makeTraditionalHouse(scene, x, z, seed) {
   const g = new B.TransformNode("traditional-kerala-house", scene);
-  const w = 9 + (seed % 3), d = 8 + ((seed + 1) % 3), h = 4.1 + (seed % 2) * 0.45;
+  const w = 12 + (seed % 3) * 1.2, d = 10.5 + ((seed + 1) % 3), h = 6.4 + (seed % 2) * 0.65;
   const wall = box(scene, "house-walls", [w, h, d], [0, h / 2, 0], COLORS.village[seed % COLORS.village.length], g);
   const roofMat = material(scene, seed % 2 ? "#87483a" : "#9c5846", "terracotta");
   // Two sloping terracotta roof planes with a visible ridge, closer to Kerala nalukettu rooflines.
-  const roofA = box(scene, "terracotta-roof-slope", [w * 1.16, 0.2, d * 0.62], [0, h + 0.72, -d * 0.19], roofMat, g);
+  const roofA = box(scene, "terracotta-roof-slope", [w * 1.16, 0.24, d * 0.62], [0, h + 1.05, -d * 0.19], roofMat, g);
   roofA.rotation.x = -0.42;
-  const roofB = box(scene, "terracotta-roof-slope", [w * 1.16, 0.2, d * 0.62], [0, h + 0.72, d * 0.19], roofMat, g);
+  const roofB = box(scene, "terracotta-roof-slope", [w * 1.16, 0.24, d * 0.62], [0, h + 1.05, d * 0.19], roofMat, g);
   roofB.rotation.x = 0.42;
-  box(scene, "roof-ridge-cap", [w * 1.18, 0.22, 0.28], [0, h + 1.12, 0], "#704033", g);
-  box(scene, "front-eave", [w * 1.2, 0.16, 0.32], [0, h + 0.25, d * 0.49], "#704033", g);
+  box(scene, "roof-ridge-cap", [w * 1.18, 0.26, 0.34], [0, h + 1.62, 0], "#704033", g);
+  box(scene, "front-eave", [w * 1.2, 0.2, 0.38], [0, h + 0.35, d * 0.49], "#704033", g);
   // Deep front veranda and supports.
-  box(scene, "veranda", [w * 0.76, 0.18, 1.8], [0, 0.16, d / 2 + 0.75], "#c9b99d", g);
+  box(scene, "veranda", [w * 0.76, 0.22, 2.2], [0, 0.16, d / 2 + 0.9], "#c9b99d", g);
   for (const px of [-w * 0.3, w * 0.3]) {
-    const post = B.MeshBuilder.CreateCylinder("veranda-post", { diameter: 0.16, height: 2.7, tessellation: 8 }, scene);
-    post.position.set(px, 1.35, d / 2 + 1.25);
+    const post = B.MeshBuilder.CreateCylinder("veranda-post", { diameter: 0.19, height: 3.8, tessellation: 8 }, scene);
+    post.position.set(px, 1.9, d / 2 + 1.45);
     post.material = material(scene, "#e8dfcc");
     post.parent = g;
   }
-  box(scene, "front-door", [1.0, 2.0, 0.12], [0, 1.0, d / 2 + 0.07], "#65412e", g);
+  box(scene, "front-door", [1.25, 2.5, 0.14], [0, 1.25, d / 2 + 0.07], "#65412e", g);
   for (const px of [-w * 0.28, w * 0.28]) {
-    box(scene, "window-frame", [1.25, 1.15, 0.13], [px, 2.45, d / 2 + 0.08], "#f4ead7", g);
-    box(scene, "window-glass", [1.05, 0.95, 0.08], [px, 2.45, d / 2 + 0.16], "#477987", g);
+    box(scene, "window-frame", [1.55, 1.5, 0.15], [px, 3.5, d / 2 + 0.08], "#f4ead7", g);
+    box(scene, "window-glass", [1.3, 1.28, 0.1], [px, 3.5, d / 2 + 0.16], "#477987", g);
   }
   g.position.set(x, 0, z);
   const collider = box(scene, "house-collider", [w + 0.2, h + 0.35, d + 0.2], [x, (h + 0.35) / 2, z], "#ffffff");
@@ -83,20 +83,20 @@ function makeTraditionalHouse(scene, x, z, seed) {
 
 function makeModernBuilding(scene, x, z, seed) {
   const g = new B.TransformNode("modern-commercial-building", scene);
-  const w = 13 + (seed % 3) * 2, d = 12 + (seed % 2) * 3, floors = 3 + seed % 4, h = floors * 3.25;
+  const w = 17 + (seed % 3) * 2.5, d = 15 + (seed % 2) * 3.5, floors = 5 + seed % 4, floorHeight = 3.6, h = floors * floorHeight;
   box(scene, "building-core", [w, h, d], [0, h / 2, 0], COLORS.modern[seed % COLORS.modern.length], g);
   box(scene, "roof-parapet", [w + 0.45, 0.45, d + 0.45], [0, h + 0.18, 0], "#626d70", g);
   // Repeated windows and projecting shopfronts give buildings depth.
   for (let floor = 0; floor < floors; floor++) {
     for (let col = 0; col < 3; col++) {
       const wx = (col - 1) * (w * 0.29);
-      const wy = 1.8 + floor * 3.25;
-      box(scene, "blue-glass-window", [2.3, 1.65, 0.12], [wx, wy, d / 2 + 0.08], "#315c70", g);
-      box(scene, "window-sill", [2.55, 0.12, 0.28], [wx, wy - 0.9, d / 2 + 0.13], "#a7b1b0", g);
+      const wy = 2.0 + floor * floorHeight;
+      box(scene, "blue-glass-window", [2.9, 2.0, 0.14], [wx, wy, d / 2 + 0.08], "#315c70", g);
+      box(scene, "window-sill", [3.15, 0.16, 0.32], [wx, wy - 1.08, d / 2 + 0.16], "#a7b1b0", g);
     }
   }
-  box(scene, "shop-awning", [w + 0.5, 0.32, 1.7], [0, 3.15, d / 2 + 0.85], seed % 2 ? "#2f7564" : "#b65e3a", g);
-  box(scene, "shop-front-glass", [w * 0.72, 2.35, 0.12], [0, 1.35, d / 2 + 0.09], "#294e5b", g);
+  box(scene, "shop-awning", [w + 0.7, 0.4, 2.1], [0, 3.7, d / 2 + 1.05], seed % 2 ? "#2f7564" : "#b65e3a", g);
+  box(scene, "shop-front-glass", [w * 0.72, 2.8, 0.14], [0, 1.55, d / 2 + 0.09], "#294e5b", g);
   g.position.set(x, 0, z);
   const collider = box(scene, "commercial-building-collider", [w + 0.3, h + 0.3, d + 0.3], [x, (h + 0.3) / 2, z], "#ffffff");
   collider.isVisible = false;
@@ -253,7 +253,7 @@ async function addImportedKeralaBuildings(scene) {
       root.computeWorldMatrix(true);
       const bounds = root.getHierarchyBoundingVectors(true);
       const size = bounds.max.subtract(bounds.min);
-      const factor = 12.5 / Math.max(size.x, size.z, 0.1);
+      const factor = 18.5 / Math.max(size.x, size.z, 0.1);
       root.scaling.scaleInPlace(factor);
       root.computeWorldMatrix(true);
       const scaled = root.getHierarchyBoundingVectors(true);
@@ -359,7 +359,7 @@ async function importIndianHousePack(scene, quality) {
   const zip = await JSZip.loadAsync(await response.arrayBuffer());
   const entry = "source/Indian_City_House_Pack_All_20 final.glb";
   const result = await importGLBEntry(zip, entry, scene, "textures/");
-  const root = placeImportedGroup(result, scene, "indian-city-house-collection", [-165,0,-205], 118, 0);
+  const root = placeImportedGroup(result, scene, "indian-city-house-collection", [-165,0,-205], 148, 0);
   if (root) {
     root.setEnabled(true);
     console.info("[Kerala Open World] imported the combined Indian city house collection.");
