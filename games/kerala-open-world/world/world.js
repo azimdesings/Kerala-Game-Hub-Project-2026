@@ -606,9 +606,18 @@ export async function buildWorld(scene, quality = "medium") {
     }
     const terrainMesh = mapResult.meshes.find(mesh => /^Terrain$/i.test(mesh.name));
     if (!terrainMesh) throw new Error("Kozhikode GLB is missing its Terrain layer.");
+    // Avoid a dense triangle-mesh physics collider pinning the player capsule.
+    // Keep the detailed map visible and use a stable, lightweight walkable floor.
+    terrainMesh.isPickable = false;
+    const walkableFloor = B.MeshBuilder.CreateBox("kozhikode-walkable-floor", {
+      width: 1400, height: 0.3, depth: 1400
+    }, scene);
+    walkableFloor.position.set(0, -0.15, 0);
+    walkableFloor.isVisible = false;
+    walkableFloor.isPickable = false;
     new B.PhysicsAggregate(
-      terrainMesh, B.PhysicsShapeType.MESH,
-      { mass: 0, friction: 1.0, restitution: 0.02 }, scene
+      walkableFloor, B.PhysicsShapeType.BOX,
+      { mass: 0, friction: 0.35, restitution: 0 }, scene
     );
     // Keep the combined city/buildings render-only; one giant overlapping
     // building collider can trap the player. Terrain remains the walkable collider.
