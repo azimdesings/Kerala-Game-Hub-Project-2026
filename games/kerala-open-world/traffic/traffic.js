@@ -145,12 +145,18 @@ export async function loadTraffic(scene,quality="medium"){
  ];
  const limit=quality==="low"?4:quality==="high"?14:9,loaded=[];
  for(const item of defs.slice(0,limit)){
-  const vehicle=createFallbackTrafficVehicle(scene,item.kind,item.position);
-  const yaw=item.axis==="x"?(item.direction>0?Math.PI/2:-Math.PI/2):(item.direction>0?0:Math.PI);
-  vehicle.mesh.rotationQuaternion=B.Quaternion.FromEulerAngles(0,yaw,0);
-  loaded.push({...item,vehicle,min:-320,max:320});
+  try{
+   // Only spawn a traffic vehicle when its actual GLB exists and loads.
+   // Never replace a missing model with procedural boxes.
+   const vehicle=await loadVehicle(scene,item.kind,item.position);
+   const yaw=item.axis==="x"?(item.direction>0?Math.PI/2:-Math.PI/2):(item.direction>0?0:Math.PI);
+   vehicle.mesh.rotationQuaternion=B.Quaternion.FromEulerAngles(0,yaw,0);
+   loaded.push({...item,vehicle,min:-320,max:320});
+  }catch(error){
+   console.warn("[Kerala Open World] Skipping "+item.kind+" traffic: real GLB unavailable or failed to load.",error.message);
+  }
  }
- console.info("[Kerala Open World] active traffic vehicles:",loaded.length);
+ console.info("[Kerala Open World] real GLB traffic vehicles loaded:",loaded.length);
  return loaded;
 }
 export function updateTraffic(traffic){
