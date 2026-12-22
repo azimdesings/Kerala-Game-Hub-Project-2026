@@ -277,6 +277,125 @@ async function addImportedKeralaBuildings(scene) {
   }
 }
 
+
+function makeBlobUrl(bytes, mime) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  window.__keralaAssetUrls = window.__keralaAssetUrls || [];
+  window.__keralaAssetUrls.push(url);
+  return url;
+}
+
+async function importGLBEntry(zip, entryPath, scene, texturePrefix = "") {
+  const entry = zip.file(entryPath);
+  if (!entry) throw new Error("Missing GLB in archive: " + entryPath);
+  let bytes = await entry.async("uint8array");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint32(0, true) === 0x46546c67 && view.getUint32(4, true) === 2) {
+    const jsonLength = view.getUint32(12, true);
+    const jsonType = view.getUint32(16, true);
+    if (jsonType === 0x4e4f534a) {
+      const jsonText = new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength)).trim();
+      const gltf = JSON.parse(jsonText);
+      for (const image of (gltf.images || [])) {
+        if (!image.uri || image.uri.startsWith("data:") || /^https?:/i.test(image.uri)) continue;
+        const candidates = [texturePrefix + image.uri, texturePrefix + image.uri.replace(/^.*\//, "")];
+        const textureEntry = candidates.map(name => zip.file(name)).find(Boolean);
+        if (!textureEntry) continue;
+        const ext = image.uri.split(".").pop().toLowerCase();
+        const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+        image.uri = makeBlobUrl(await textureEntry.async("uint8array"), mime);
+      }
+      const encoded = new TextEncoder().encode(JSON.stringify(gltf));
+      const paddedLength = Math.ceil(encoded.length / 4) * 4;
+      const restStart = 20 + jsonLength;
+      const rest = bytes.subarray(restStart);
+      const output = new Uint8Array(12 + 8 + paddedLength + rest.length);
+      const out = new DataView(output.buffer);
+      out.setUint32(0, 0x46546c67, true);
+      out.setUint32(4, 2, true);
+      out.setUint32(8, output.length, true);
+      out.setUint32(12, paddedLength, true);
+      out.setUint32(16, 0x4e4f534a, true);
+      output.set(encoded, 20);
+      output.fill(0x20, 20 + encoded.length, 20 + paddedLength);
+      output.set(rest, 20 + paddedLength);
+      bytes = output;
+    }
+  }
+  const url = makeBlobUrl(bytes, "model/gltf-binary");
+  return await B.SceneLoader.ImportMeshAsync("", "", url, scene, undefined, ".glb");
+}
+
+function placeImportedGroup(result, scene, name, position, targetSize, rotationY = 0) {
+  const roots = result.meshes.filter(mesh => !mesh.parent);
+  if (!roots.length) return null;
+  const root = new B.TransformNode(name, scene);
+  for (const mesh of roots) mesh.parent = root;
+  root.computeWorldMatrix(true);
+  let bounds = root.getHierarchyBoundingVectors(true);
+  const size = bounds.max.subtract(bounds.min);
+  const factor = targetSize / Math.max(size.x, size.z, 0.1);
+  root.scaling.scaleInPlace(factor);
+  root.computeWorldMatrix(true);
+  bounds = root.getHierarchyBoundingVectors(true);
+  root.position.set(
+    position[0] - (bounds.min.x + bounds.max.x) / 2,
+    position[1] - bounds.min.y,
+    position[2] - (bounds.min.z + bounds.max.z) / 2
+  );
+  root.rotation.y = rotationY;
+  for (const mesh of result.meshes) {
+    mesh.isPickable = false;
+    mesh.receiveShadows = true;
+  }
+  return root;
+}
+
+async function importIndianHousePack(scene, quality) {
+  const JSZip = await ensureJSZip();
+  const url = CONFIG.assetRoot + "vehicles/indian-city-houses-pack.zip";
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Indian house pack HTTP " + response.status);
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  const entry = "source/Indian_City_House_Pack_All_20 final.glb";
+  const result = await importGLBEntry(zip, entry, scene, "textures/");
+  const root = placeImportedGroup(result, scene, "indian-city-house-collection", [-165,0,-205], 118, 0);
+  if (root) {
+    root.setEnabled(true);
+    console.info("[Kerala Open World] imported the combined Indian city house collection.");
+  }
+}
+
+async function importCityRoadPack(scene, quality) {
+  const JSZip = await ensureJSZip();
+  const url = CONFIG.assetRoot + "vehicles/city-roads-glb-pack-72-free-cc0-3d-models-glb.zip";
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("City road pack HTTP " + response.status);
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  const folder = "kenney_city_roads_glb_cc0_v1/models_glb/";
+  const props = [
+    { file: "road-crossroad.glb", pos: [0,0.23,0], size: 16, yaw: 0 },
+    { file: "road-roundabout.glb", pos: [160,0.23,0], size: 17, yaw: 0 },
+    { file: "road-crossing.glb", pos: [-160,0.23,0], size: 16, yaw: 0 },
+    { file: "road-bend.glb", pos: [0,0.23,160], size: 16, yaw: Math.PI / 2 },
+    { file: "road-bridge.glb", pos: [0,0.23,-160], size: 17, yaw: 0 },
+    { file: "light-square.glb", pos: [12,0.23,12], size: 3.2, yaw: 0 },
+    { file: "light-square.glb", pos: [-12,0.23,-12], size: 3.2, yaw: Math.PI },
+    { file: "sign-highway-detailed.glb", pos: [22,0.23,-18], size: 5, yaw: -Math.PI / 2 },
+    { file: "construction-barrier.glb", pos: [18,0.23,18], size: 2.5, yaw: Math.PI / 2 }
+  ];
+  const selected = quality === "low" ? props.slice(0,5) : props;
+  for (const item of selected) {
+    try {
+      const result = await importGLBEntry(zip, folder + item.file, scene);
+      placeImportedGroup(result, scene, "city-road-" + item.file, item.pos, item.size, item.yaw);
+    } catch (error) {
+      console.warn("Could not import city-road asset:", item.file, error);
+    }
+  }
+  console.info("[Kerala Open World] imported city-road pack props:", selected.length);
+}
+
 async function ensureJSZip() {
   if (window.JSZip) return window.JSZip;
   await new Promise((resolve, reject) => {
@@ -416,6 +535,16 @@ export async function buildWorld(scene, quality = "medium") {
     await importPackedNature(scene, quality);
   } catch (error) {
     console.warn("Packed nature assets skipped; procedural Kerala vegetation remains active.", error);
+  }
+  try {
+    await importIndianHousePack(scene, quality);
+  } catch (error) {
+    console.warn("Indian city house pack skipped; standalone Kerala houses remain active.", error);
+  }
+  try {
+    await importCityRoadPack(scene, quality);
+  } catch (error) {
+    console.warn("City road pack skipped; procedural Kerala roads remain active.", error);
   }
 
   // Kerala roadside details: laterite compound walls, banana groves and drainage edges.
