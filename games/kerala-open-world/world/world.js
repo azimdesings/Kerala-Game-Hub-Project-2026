@@ -586,29 +586,46 @@ export async function buildWorld(scene, quality = "medium") {
     mapRoot.scaling.set(7000, 700, 7000);
     // The terrain layer starts at Y=0. Never bury the whole map below the player.
     mapRoot.position.y = 0;
-    // Give the imported city layers their own proportions: narrower road
-    // corridors and substantially taller city buildings, without stretching
-    // the terrain or changing the overall playable map footprint.
+    // Keep the imported city layers aligned with the playable ground.
+    // The source terrain contains small vertical offsets (0–3.5 m after
+    // scaling) which put the player and camera underneath the visible map.
+    const terrainMesh = mapResult.meshes.find(mesh => /^Terrain$/i.test(mesh.name));
+    if (!terrainMesh) throw new Error("Kozhikode GLB is missing its Terrain layer.");
+
     const roadLayer = mapResult.meshes.find(mesh => /^Roads?$/i.test(mesh.name));
     if (roadLayer) {
       roadLayer.scaling.x *= 0.72;
       roadLayer.scaling.z *= 0.72;
+      // Roads in this printable model are elevated in source coordinates.
+      // Reduce only their vertical offset so they sit close to the walkable surface.
+      roadLayer.scaling.y *= 0.2;
     }
     const buildingLayer = mapResult.meshes.find(mesh => /^Buildings?$/i.test(mesh.name));
     if (buildingLayer) buildingLayer.scaling.y *= 2.8;
+
+    // Flatten the tiny source height variation. This is a city-print mesh,
+    // not a game-ready terrain heightmap; leaving it at 700x vertical scale
+    // creates a 3.5 m ground ridge that hides the player and fills the camera.
+    const terrainPositions = terrainMesh.getVerticesData(B.VertexBuffer.PositionKind);
+    if (terrainPositions) {
+      for (let i = 1; i < terrainPositions.length; i += 3) terrainPositions[i] = 0.0001;
+      terrainMesh.updateVerticesData(B.VertexBuffer.PositionKind, terrainPositions);
+      const terrainNormals = [];
+      B.VertexData.ComputeNormals(terrainPositions, terrainMesh.getIndices(), terrainNormals);
+      terrainMesh.updateVerticesData(B.VertexBuffer.NormalKind, terrainNormals);
+      terrainMesh.refreshBoundingInfo();
+    }
+    // Replace the model's dark print-surface material with a readable Kerala
+    // grass/earth base; roads, buildings and water remain separate GLB layers.
+    terrainMesh.material = material(scene, COLORS.grass, "kozhikode-terrain");
     mapRoot.computeWorldMatrix(true);
     for (const mesh of mapResult.meshes) {
       mesh.isPickable = false;
-      // The imported city is already a dense, high-poly model. Avoid an
-      // expensive shadow pass over every map layer to reduce frame stutter.
       mesh.receiveShadows = false;
       mesh.computeWorldMatrix(true);
     }
-    const terrainMesh = mapResult.meshes.find(mesh => /^Terrain$/i.test(mesh.name));
-    if (!terrainMesh) throw new Error("Kozhikode GLB is missing its Terrain layer.");
-    // Avoid a dense triangle-mesh physics collider pinning the player capsule.
-    // Keep the detailed map visible and use a stable, lightweight walkable floor.
-    terrainMesh.isPickable = false;
+
+    // Stable lightweight collision plane under the flattened visible terrain.
     const walkableFloor = B.MeshBuilder.CreateBox("kozhikode-walkable-floor", {
       width: 1400, height: 0.3, depth: 1400
     }, scene);
