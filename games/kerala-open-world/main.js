@@ -1,5 +1,5 @@
 import { CONFIG } from "./core/config.js?v=graphics-scaling-fix-20261222";
-import { buildWorld } from "./world/world.js?v=graphics-optimization-final-20261222";
+import { buildWorld } from "./world/world.js?v=kerala-signage-collision-20261222";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
 import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=png-steering-wheel-540deg-20261222";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=ksrtc-fallback-traffic-20261222";
