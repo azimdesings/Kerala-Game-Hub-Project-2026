@@ -71,16 +71,16 @@ async function startGame(){
     }
    }
   }
-  player=createPlayer(scene,new B.Vector3(5,1.02,0),CONFIG.player);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);
+  player=createPlayer(scene,new B.Vector3(5,1.02,0),CONFIG.player);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);if(currentQuality!=="low"){for(const mesh of player.visual.getChildMeshes(false))shadow.addShadowCaster(mesh,false);for(const person of people)for(const mesh of person.root.getChildMeshes(false))shadow.addShadowCaster(mesh,false);}
   scene.activeCamera=new B.FreeCamera("third-person-camera",new B.Vector3(5,7,-18),scene);scene.activeCamera.fov=1.0;scene.activeCamera.minZ=.1;scene.activeCamera.maxZ=1200;scene.activeCamera.inputs.clear();scene.activeCamera.setTarget(new B.Vector3(5,2.3,0));scene.activeCamera.inertia=0;scene.activeCamera.speed=0;scene.activeCamera.viewport=new B.Viewport(0,0,1,1);engine.resize();
   loadingEl.textContent="Loading supplied Grand Vitara GLB…";
   try{car=await loadVehicle(scene,"grandVitara",new B.Vector3(10,.75,0));for(const mesh of [car.visual,...car.visual.getChildMeshes(false)])shadow.addShadowCaster(mesh,true);statusEl.textContent="Grand Vitara GLB loaded";statusEl.className="asset-ok";}
   catch(e){statusEl.textContent="Grand Vitara model found, but loading failed. Check model format/network; see console.";statusEl.className="asset-warn";console.error("Grand Vitara GLB load failed:",e);}
-  loadingEl.textContent="Loading traffic assets…";traffic=await loadTraffic(scene,currentQuality);loadingEl.textContent="World ready";paused=false;
+  loadingEl.textContent="Loading traffic assets…";try{traffic=await loadTraffic(scene,currentQuality);if(currentQuality!=="low")for(const item of traffic)for(const mesh of item.vehicle.visual.getChildMeshes(false))shadow.addShadowCaster(mesh,false);}catch(trafficError){traffic=[];console.warn("Traffic could not be loaded; continuing without moving traffic.",trafficError);}loadingEl.textContent="World ready";paused=false;
   const worldMeshes=scene.meshes.filter(m=>m.isEnabled()&&m.isVisible);
   const worldStats="Scene check: "+worldMeshes.length+" visible meshes / "+scene.meshes.length+" total · camera "+(scene.activeCamera?"OK":"MISSING");
   console.info("[Kerala Open World]",worldStats,"camera position",scene.activeCamera?.position.asArray(),"player",player.mesh.position.asArray());
-  statusEl.textContent="Grand Vitara GLB loaded · "+worldStats;
+  statusEl.textContent=(car?"Grand Vitara GLB loaded":"Vehicle model unavailable")+" · "+traffic.length+" traffic vehicles · "+worldStats;statusEl.className=car?"asset-ok":"asset-warn";
   toast("World objects created: "+worldMeshes.length);
   updateDistrict(player.mesh.position);setTimeout(()=>loadingEl.classList.add("hidden"),900);
  }catch(e){console.error(e);loadingEl.textContent="Could not start: "+(e.message||e);loadingEl.classList.remove("hidden");started=false;menuEl.classList.remove("hidden");hudEl.classList.add("hidden");}
