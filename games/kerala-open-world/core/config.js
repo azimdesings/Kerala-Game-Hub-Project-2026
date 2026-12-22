@@ -10,9 +10,9 @@ export const CONFIG = {
   },
   player: { walkSpeed: 7.2, runSpeed: 11.5, jumpSpeed: 6.5, radius: 0.38, height: 1.85 },
   graphics: {
-    low: { scale: 0.78, shadows: false, foliage: 0.45 },
-    medium: { scale: 0.68, shadows: true, foliage: 0.72 },
-    high: { scale: 0.58, shadows: true, foliage: 1.0 }
+    low: { scale: 1.35, shadows: false, foliage: 0.45 },
+    medium: { scale: 1.0, shadows: true, foliage: 0.72 },
+    high: { scale: 0.85, shadows: true, foliage: 1.0 }
   }
 };
 
