@@ -1,4 +1,4 @@
-import { loadVehicle } from "../vehicles/vehicle.js?v=real-bus-auto-glb-20261222";
+import { loadVehicle } from "../vehicles/vehicle.js?v=bsk-vehicle-traffic-pass-20261222";
 const B = window.BABYLON;
 function makeMaterial(scene,name,color){const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);return m;}
 export function createPedestrians(scene,count=18){
@@ -35,20 +35,13 @@ export async function loadTraffic(scene,quality="medium"){
  const defs=[
   {kind:"ksrtc",axis:"x",position:new B.Vector3(-310,1.45,-1.7),direction:1,speed:10},
   {kind:"taxi",axis:"x",position:new B.Vector3(285,.9,161.7),direction:-1,speed:14},
-  {kind:"bike",axis:"x",position:new B.Vector3(-280,.675,-158.3),direction:1,speed:12},
   {kind:"auto",axis:"x",position:new B.Vector3(210,1,1.7),direction:-1,speed:9},
-  {kind:"taxi",axis:"x",position:new B.Vector3(-105,.9,158.3),direction:1,speed:13},
-  {kind:"bike",axis:"x",position:new B.Vector3(35,.675,-161.7),direction:-1,speed:10},
-  {kind:"auto",axis:"x",position:new B.Vector3(265,1,-158.3),direction:-1,speed:9},
   {kind:"ksrtc",axis:"z",position:new B.Vector3(-1.7,1.45,-310),direction:1,speed:9},
   {kind:"taxi",axis:"z",position:new B.Vector3(161.7,.9,285),direction:-1,speed:13},
-  {kind:"bike",axis:"z",position:new B.Vector3(-158.3,.675,-275),direction:1,speed:11},
-  {kind:"auto",axis:"z",position:new B.Vector3(1.7,1,125),direction:-1,speed:9},
-  {kind:"taxi",axis:"z",position:new B.Vector3(158.3,.9,-115),direction:1,speed:14},
-  {kind:"bike",axis:"z",position:new B.Vector3(-161.7,.675,40),direction:-1,speed:10},
-  {kind:"taxi",axis:"z",position:new B.Vector3(-1.7,.9,235),direction:-1,speed:12}
+  {kind:"auto",axis:"z",position:new B.Vector3(1.7,1,125),direction:-1,speed:9}
+
  ];
- const limit=quality==="low"?4:quality==="high"?14:9,loaded=[];
+ const limit=quality==="low"?3:quality==="high"?6:4,loaded=[];
  for(const item of defs.slice(0,limit)){
   try{
    // Only spawn a traffic vehicle when its actual GLB exists and loads.
