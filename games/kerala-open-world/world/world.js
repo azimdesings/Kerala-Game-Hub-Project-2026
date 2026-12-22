@@ -1,4 +1,4 @@
-import { COLORS, CONFIG } from "../core/config.js?v=graphics-scaling-fix-20261222";
+import { COLORS, CONFIG } from "../core/config.js?v=kozhikode-glb-20261222";
 
 const B = window.BABYLON;
 const matCache = new Map();
