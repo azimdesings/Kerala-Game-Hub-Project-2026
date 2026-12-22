@@ -1,24 +1,22 @@
-# Kerala Open World 2.0 — asset folder
+# Kerala Open World 2.0 — environment assets
 
-Place licensed model files in this directory structure:
+The runtime asset root is `games/kerala-open-world/assets/`.
 
-- `assets/vehicles/suzuki_grand_vitara.glb` — the user's supplied Grand Vitara model.
-- `assets/vehicles/ksrtc_kerala_bus.glb` — preferred KSRTC bus model.
-- `assets/vehicles/taxi.glb` — taxi model.
-- `assets/vehicles/motorcycle.glb` — motorcycle model.
-- `assets/buildings/*.glb` — optional building props.
+## Uploaded assets now present
 
-## Current asset status
+- `assets/vehicles/suzuki_grand_vitara.glb` — supplied vehicle model.
+- `assets/vehicles/kerala-style-house.glb` and `traditional-kerala-house.glb` — loaded into the western residential district.
+- `assets/vehicles/nature-countryside-low-poly-3d-models-full.zip` — the world loader reads selected GLB vegetation models from this archive at runtime (palm, tropical tree, broadleaf tree, banana plant and green bush). A small, quality-dependent number of instances is created for mobile performance.
+- `assets/vehicles/indian-city-houses-pack.zip` — archived Indian house pack, retained for a later selective import after its combined model and texture references are validated.
+- `assets/vehicles/city-roads-glb-pack-72-free-cc0-3d-models-glb.zip` — modular road/prop pack. Its stylised road tiles are not substituted over the current Kerala road network because doing so would create a mismatched visual style and collision seams.
+- `assets/vehicles/pngwing.com.png` — steering wheel UI image.
 
-The current `main` branch contains the asset folders and instructions, but no vehicle or building GLB binaries yet. The runtime intentionally does not replace a missing vehicle model with a box or a fake placeholder car. Until the Grand Vitara GLB is committed at the exact path above, the world starts on foot; missing traffic models are skipped. This is deliberate so the game never pretends a placeholder is an original vehicle.
+## Runtime notes
 
-After uploading a model, check that the file appears in the GitHub folder and that its filename matches the configuration exactly. Keep each model's embedded textures/materials and preserve the required licence attribution.
+The nature archive is fetched and unpacked in the browser with JSZip. Babylon.js GLB loading is used for the extracted models. If the archive reader or network request is unavailable, the world falls back to its existing procedural Kerala vegetation and imported house models rather than failing to start.
 
-## Vehicle model source notes
+The two standalone Kerala house GLBs are imported from `assets/vehicles/` and placed around the western district. Keep their embedded materials and textures intact.
 
-- Suzuki Grand Vitara: user-provided GLB, originally credited to BHP3D on Sketchfab. Preserve its embedded materials and follow the source model's CC BY 4.0 attribution.
-- Kerala Bus 3D Model: https://sketchfab.com/3d-models/kerala-bus-3d-model-a1f06445141d4e68b500440570a72dbf — CC BY; attribution to rmxdesignz required. Download the model and save as `vehicles/ksrtc_kerala_bus.glb`.
-- Cartoonic KSRTC Bus: https://sketchfab.com/3d-models/cartoonic-ksrtc-bus-b96583589373404394474501d49d742b — CC BY; attribution to abhimanieusaji required. It is stylised rather than realistic.
-- For placeholder traffic testing only (not an exact KSRTC livery), a CC0 low-floor city bus model is available at https://tevy.dev/models/non-step-city-bus/v1/lod0.glb.
+## Attribution and licences
 
-Do not remove model credits or redistribute assets under a different licence.
+Keep each downloaded asset's original licence and creator attribution in the game credits. Do not relicense third-party models as original work. The Kenney City Roads pack is CC0; check the included source files for the precise terms of each other pack before redistributing the project.
