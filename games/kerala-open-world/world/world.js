@@ -572,6 +572,45 @@ function makePoliceStation(scene){
 }
 
 export async function buildWorld(scene, quality = "medium") {
+  // Prefer the supplied real Kozhikode GLB map. It contains separate terrain,
+  // building, water, road, rail and vegetation layers; do not stack the old
+  // procedural grid over this imported city.
+  try {
+    const mapResult = await B.SceneLoader.ImportMeshAsync(
+      "", CONFIG.assetRoot + "new/", "kozhikode-terraprinter.com.glb", scene
+    );
+    const mapRoot = mapResult.meshes.find(mesh => !mesh.parent) || mapResult.meshes[0];
+    if (!mapRoot) throw new Error("Kozhikode GLB has no scene root.");
+    // Source map is a 200 mm print representing about 3 km on the ground.
+    // Convert it to a roughly 700 m playable region while retaining elevation.
+    mapRoot.scaling.set(3500, 2333, 3500);
+    mapRoot.position.y = -11.665;
+    mapRoot.computeWorldMatrix(true);
+    for (const mesh of mapResult.meshes) {
+      mesh.isPickable = false;
+      mesh.receiveShadows = true;
+      mesh.computeWorldMatrix(true);
+    }
+    const terrainMesh = mapResult.meshes.find(mesh => /^Terrain$/i.test(mesh.name));
+    if (!terrainMesh) throw new Error("Kozhikode GLB is missing its Terrain layer.");
+    new B.PhysicsAggregate(
+      terrainMesh, B.PhysicsShapeType.MESH,
+      { mass: 0, friction: 1.0, restitution: 0.02 }, scene
+    );
+    console.info("[Kerala Open World] Kozhikode GLB map loaded:", {
+      layers: mapResult.meshes.map(mesh => mesh.name),
+      terrainVertices: terrainMesh.getTotalVertices?.() || 0,
+      scale: [3500, 2333, 3500]
+    });
+    return {
+      mapType: "Kozhikode GLB",
+      villageCenter: new B.Vector3(-170, 0, 25),
+      modernCenter: new B.Vector3(175, 0, 25),
+      roadRoutes: []
+    };
+  } catch (mapError) {
+    console.error("[Kerala Open World] Kozhikode map import failed; using existing Kerala world instead.", mapError);
+  }
   const ground = B.MeshBuilder.CreateGround("kerala-terrain", {
     width: 740, height: 740, subdivisions: 48, updatable: true
   }, scene);
