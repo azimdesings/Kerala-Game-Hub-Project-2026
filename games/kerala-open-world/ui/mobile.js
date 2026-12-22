@@ -10,7 +10,11 @@ export function createControls() {
     Shift: "run", " ": "jump"
   };
   addEventListener("keydown", e => {
-    const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=true;
+    const key=e.key.length===1?e.key.toLowerCase():e.key;
+    if(keyMap[key]){
+      if(state.driving || key.startsWith("Arrow") || key===" ") e.preventDefault();
+      state[keyMap[key]]=true;
+    }
   });
   addEventListener("keyup", e => {
     const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=false;
