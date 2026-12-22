@@ -3,7 +3,7 @@ import { buildWorld } from "./world/world.js?v=road-surface-20261221";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
 import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=png-steering-wheel-540deg-20261222";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=grand-vitara-20261221";
-import { createControls } from "./ui/mobile.js?v=pc-keyboard-controls-20261222";
+import { createControls } from "./ui/mobile.js?v=pc-exit-beside-car-20261222";
 const B=window.BABYLON,mobileDevice=matchMedia("(pointer: coarse)").matches,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
 let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality=(matchMedia("(pointer: coarse)").matches?"low":"medium"),lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
 const cameraTarget=new B.Vector3(0,1.3,0);
@@ -24,7 +24,21 @@ function enterExitVehicle(){
  if(!car.entered&&B.Vector3.Distance(player.mesh.position,car.mesh.position)<7.5){
   car.entered=true;player.body.setMotionType(B.PhysicsMotionType.STATIC);player.body.setLinearVelocity(B.Vector3.Zero());player.mesh.setEnabled(false);toggleDrivingUI(true);toast("Grand Vitara ready — drive carefully!");
  }else if(car.entered){
-  const p=car.mesh.position.add(new B.Vector3(3.2,.4,0));player.mesh.position.copyFrom(p);player.mesh.setEnabled(true);player.body.setMotionType(B.PhysicsMotionType.DYNAMIC);player.body.setLinearVelocity(B.Vector3.Zero());player.body.setAngularVelocity(B.Vector3.Zero());car.body.setLinearVelocity(B.Vector3.Zero());car.body.setAngularVelocity(B.Vector3.Zero());car.speed=0;car.entered=false;toggleDrivingUI(false);toast("You left the vehicle.");
+  // Exit beside the car, using its current heading rather than a fixed world direction.
+  const rotation=car.mesh.rotationQuaternion;
+  const carYaw=rotation?rotation.toEulerAngles().y:car.mesh.rotation.y;
+  const right=new B.Vector3(Math.cos(carYaw),0,-Math.sin(carYaw));
+  const exitPosition=car.mesh.position.add(right.scale(2.25));
+  exitPosition.y=car.mesh.position.y;
+  player.body.setMotionType(B.PhysicsMotionType.STATIC);
+  player.mesh.position.copyFrom(exitPosition);
+  player.mesh.rotation.y=carYaw;
+  player.mesh.computeWorldMatrix(true);
+  player.mesh.setEnabled(true);
+  player.body.setLinearVelocity(B.Vector3.Zero());
+  player.body.setAngularVelocity(B.Vector3.Zero());
+  player.body.setMotionType(B.PhysicsMotionType.DYNAMIC);
+  car.body.setLinearVelocity(B.Vector3.Zero());car.body.setAngularVelocity(B.Vector3.Zero());car.speed=0;car.entered=false;toggleDrivingUI(false);toast("You left the vehicle.");
  }else toast("Move closer to the Grand Vitara.");
 }
 function talkToNearestPerson(){if(!player||car?.entered)return;let nearest=null,dist=5.5;for(const p of people){const d=B.Vector3.Distance(player.mesh.position,p.root.position);if(d<dist){dist=d;nearest=p;}}if(!nearest){toast("Move closer to a pedestrian to talk.");return;}const lines=["നമസ്കാരം! നമ്മുടെ നാട്ടിലേക്ക് സ്വാഗതം!","അടുത്തുള്ള ചായക്കടയിലെ ചായ നല്ലതാണ്!","ഇവിടെ നിന്ന് ടൗൺ ജംഗ്ഷനിലേക്ക് നേരെ പോയാൽ മതി.","ശരി, പിന്നെ കാണാം. യാത്ര സുഖകരമാകട്ടെ!"];document.getElementById("npcName").textContent=nearest.name+" · നാട്ടുകാരൻ / നാട്ടുകാരി";document.getElementById("npcLine").textContent=lines[Math.floor(Math.random()*lines.length)];dialogueEl.classList.remove("hidden");setTimeout(()=>dialogueEl.classList.add("hidden"),4200);}
