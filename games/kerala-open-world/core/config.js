@@ -6,7 +6,7 @@ export const CONFIG = {
     grandVitara: "vehicles/suzuki_grand_vitara.glb",
     ksrtc: "new/indian-state-transport-bus.glb",
     auto: "new/indian-auto-rickshaw.glb",
-    taxi: "vehicles/taxi.glb",
+    taxi: "vehicles/suzuki_grand_vitara.glb",
     bike: "vehicles/motorcycle.glb"
   },
   player: { walkSpeed: 7.2, runSpeed: 11.5, jumpSpeed: 6.5, radius: 0.38, height: 1.85 },
