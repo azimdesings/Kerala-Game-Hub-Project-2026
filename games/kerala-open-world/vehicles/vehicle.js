@@ -59,6 +59,11 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
    const base=node.rotationQuaternion?node.rotationQuaternion.clone():B.Quaternion.FromEulerVector(node.rotation);
    return{node,base,front:/^(?:wheel|wheel\.002)$/i.test(node.name),side:p.x-collider.getAbsolutePosition().x};
   }).filter(Boolean);
+  if(kind==="grandVitara"){
+   // The GLB's nose points to -Z; turn it to face the driving direction (+Z).
+   const pivot=new B.TransformNode("vehicle-heading",scene);pivot.parent=collider;pivot.rotation.y=Math.PI;modelRoot.parent=pivot;
+   for(const item of wheelData)item.side=-item.side;
+  }
   return{kind,mesh:collider,visual:modelRoot,body:aggregate.body,wheels:wheelData,speed:0,maxSpeed:isBus?23:isBike?28:42,accel:isBus?5.5:isBike?8:10.5,wheelBase:isBus?5.8:isBike?1.25:2.75,maxSteer:isBus?.32:isBike?.55:.48,steer:0,entered:false};
  }catch(error){aggregate.dispose();collider.dispose();throw new Error("Could not load "+kind+" GLB at "+url+". "+(error?.message||error));}
 }
@@ -94,7 +99,8 @@ export function driveVehicle(vehicle,input,dt){
 }
 export function updateVehicleVisual(vehicle,dt){
  if(!vehicle?.wheels?.length)return;
- const spin=-vehicle.speed*dt/.42,steer=vehicle.steer||0,max=vehicle.maxSteer||.48;
+ vehicle.spin=((vehicle.spin||0)-vehicle.speed*dt/.42)%(Math.PI*2);
+ const spin=vehicle.spin,steer=vehicle.steer||0,max=vehicle.maxSteer||.48;
  for(const item of vehicle.wheels){
   const angle=item.front?steer*max:0;
   const sideFactor=item.side>=0?1:-1;
@@ -106,7 +112,7 @@ export function updateVehicleVisual(vehicle,dt){
   const rollingRotation=roll.multiply(item.base);
   if(item.front&&Math.abs(steer)>.001){
    // wheel_rf_dummy is rotated 90 degrees around X in the GLB: local Z is the upright steering axis.
-   const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Z,Math.sign(angle)*Math.abs(ackermann));
+   const steeringRotation=B.Quaternion.RotationAxis(B.Axis.Z,(vehicle.kind==="grandVitara"?-1:1)*Math.sign(angle)*Math.abs(ackermann));
    // Steering uses the vehicle upright axis; roll is applied in chassis space so imported pivot rotation cannot tilt the axle.
    item.node.rotationQuaternion=steeringRotation.multiply(rollingRotation);
   }else{
