@@ -88,12 +88,12 @@ function makeModernBuilding(scene, x, z, seed) {
   box(scene, "roof-parapet", [w + 0.45, 0.45, d + 0.45], [0, h + 0.18, 0], "#626d70", g);
   // Repeated windows and projecting shopfronts give buildings depth.
   for (let floor = 0; floor < floors; floor++) {
-    for (let col = 0; col < 3; col++) {
-      const wx = (col - 1) * (w * 0.29);
-      const wy = 2.0 + floor * floorHeight;
-      box(scene, "blue-glass-window", [2.9, 2.0, 0.14], [wx, wy, d / 2 + 0.08], "#315c70", g);
-      box(scene, "window-sill", [3.15, 0.16, 0.32], [wx, wy - 1.08, d / 2 + 0.16], "#a7b1b0", g);
+    const wy = 2.0 + floor * floorHeight;
+    box(scene, "blue-glass-window-band", [w * 0.84, 2.0, 0.14], [0, wy, d / 2 + 0.08], "#315c70", g);
+    for (const dividerX of [-w * 0.14, w * 0.14]) {
+      box(scene, "window-mullion", [0.12, 2.0, 0.18], [dividerX, wy, d / 2 + 0.12], "#a7b1b0", g);
     }
+    box(scene, "window-sill", [w * 0.88, 0.16, 0.32], [0, wy - 1.08, d / 2 + 0.16], "#a7b1b0", g);
   }
   box(scene, "shop-awning", [w + 0.7, 0.4, 2.1], [0, 3.7, d / 2 + 1.05], seed % 2 ? "#2f7564" : "#b65e3a", g);
   box(scene, "shop-front-glass", [w * 0.72, 2.8, 0.14], [0, 1.55, d / 2 + 0.09], "#294e5b", g);
@@ -373,18 +373,15 @@ async function importCityRoadPack(scene, quality) {
   if (!response.ok) throw new Error("City road pack HTTP " + response.status);
   const zip = await JSZip.loadAsync(await response.arrayBuffer());
   const folder = "kenney_city_roads_glb_cc0_v1/models_glb/";
+  // The procedural road grid already provides connected streets. Import only
+  // roadside details from this pack to avoid stacking duplicate asphalt meshes.
   const props = [
-    { file: "road-crossroad.glb", pos: [0,0.23,0], size: 16, yaw: 0 },
-    { file: "road-roundabout.glb", pos: [160,0.23,0], size: 17, yaw: 0 },
-    { file: "road-crossing.glb", pos: [-160,0.23,0], size: 16, yaw: 0 },
-    { file: "road-bend.glb", pos: [0,0.23,160], size: 16, yaw: Math.PI / 2 },
-    { file: "road-bridge.glb", pos: [0,0.23,-160], size: 17, yaw: 0 },
-    { file: "light-square.glb", pos: [12,0.23,12], size: 3.2, yaw: 0 },
-    { file: "light-square.glb", pos: [-12,0.23,-12], size: 3.2, yaw: Math.PI },
-    { file: "sign-highway-detailed.glb", pos: [22,0.23,-18], size: 5, yaw: -Math.PI / 2 },
-    { file: "construction-barrier.glb", pos: [18,0.23,18], size: 2.5, yaw: Math.PI / 2 }
+    { file: "light-square.glb", pos: [15,0.23,14], size: 3.2, yaw: 0 },
+    { file: "light-square.glb", pos: [-15,0.23,-14], size: 3.2, yaw: Math.PI },
+    { file: "sign-highway-detailed.glb", pos: [18,0.23,-24], size: 5, yaw: -Math.PI / 2 },
+    { file: "construction-barrier.glb", pos: [18,0.23,24], size: 2.5, yaw: Math.PI / 2 }
   ];
-  const selected = quality === "low" ? props.slice(0,5) : props;
+  const selected = quality === "low" ? props.slice(0,3) : props;
   for (const item of selected) {
     try {
       const result = await importGLBEntry(zip, folder + item.file, scene);
@@ -501,8 +498,10 @@ export async function buildWorld(scene, quality = "medium") {
 
   // Traditional residential blocks on the western half.
   let seed = 17;
-  for (let x = -310; x <= -35; x += 28) {
-    for (let z = -305; z <= 305; z += 30) {
+  const villageXStep = quality === "low" ? 42 : quality === "high" ? 27 : 33;
+  const villageZStep = quality === "low" ? 44 : quality === "high" ? 28 : 34;
+  for (let x = -310; x <= -35; x += villageXStep) {
+    for (let z = -305; z <= 305; z += villageZStep) {
       seed = (seed * 9301 + 49297) % 233280;
       if (nearStreetAxis(x) || nearStreetAxis(z) || seed % 5 === 0) continue;
       makeTraditionalHouse(scene, x, z, seed);
@@ -512,8 +511,10 @@ export async function buildWorld(scene, quality = "medium") {
   }
 
   // Modern apartments and commercial blocks on the eastern half.
-  for (let x = 35; x <= 310; x += 42) {
-    for (let z = -300; z <= 300; z += 44) {
+  const cityXStep = quality === "low" ? 60 : quality === "high" ? 40 : 49;
+  const cityZStep = quality === "low" ? 62 : quality === "high" ? 42 : 51;
+  for (let x = 35; x <= 310; x += cityXStep) {
+    for (let z = -300; z <= 300; z += cityZStep) {
       seed = (seed * 9301 + 49297) % 233280;
       if (nearStreetAxis(x) || nearStreetAxis(z) || seed % 4 === 0) continue;
       makeModernBuilding(scene, x, z, seed);
