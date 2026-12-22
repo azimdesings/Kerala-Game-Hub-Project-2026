@@ -1,5 +1,5 @@
 import { CONFIG } from "./core/config.js?v=kozhikode-glb-20261222";
-import { buildWorld, TEA_SPOT } from "./world/world.js?v=narrow-roads-tall-buildings-v1-20261222";
+import { buildWorld, TEA_SPOT } from "./world/world.js?v=player-physics-floor-fix-v2-20261222";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
 import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=real-bus-auto-glb-20261222";
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=kozhikode-traffic-glb-v2-20261222";
