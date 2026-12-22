@@ -5,8 +5,8 @@ export function createControls() {
     cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0, carSteer: 0, carSteerTarget: 0, driving: false
   };
   const keyMap = {
-    w: "forward", ArrowUp: "forward", s: "reverse", ArrowDown: "reverse",
-    a: "left", ArrowLeft: "left", d: "right", ArrowRight: "right",
+    w: "reverse", ArrowUp: "forward", s: "forward", ArrowDown: "reverse",
+    a: "right", ArrowLeft: "left", d: "left", ArrowRight: "right",
     Shift: "run", " ": "jump"
   };
   addEventListener("keydown", e => {
