@@ -24,6 +24,16 @@ function box(scene, name, size, pos, color, parent = null) {
   return mesh;
 }
 
+
+function textSignMaterial(scene,text,background="#174e42",foreground="#fff4dc"){
+  const texture=new B.DynamicTexture("sign-texture-"+text,{width:1024,height:256},scene,false);
+  const ctx=texture.getContext();ctx.fillStyle=background;ctx.fillRect(0,0,1024,256);
+  ctx.fillStyle=foreground;ctx.font="bold 112px 'Noto Sans Malayalam','Noto Sans',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,512,130);texture.update();
+  const mat=new B.StandardMaterial("sign-material-"+text,scene);mat.diffuseTexture=texture;
+  mat.emissiveColor=new B.Color3(.08,.08,.08);mat.specularColor=B.Color3.Black();return mat;
+}
+
 function staticCollider(scene, mesh, friction = 0.85) {
   new B.PhysicsAggregate(mesh, B.PhysicsShapeType.BOX,
     { mass: 0, friction, restitution: 0.02 }, scene);
@@ -218,7 +228,26 @@ function makeRoadsideProps(scene) {
     box(scene, "shop-body", [8, 4.2, 6], [0, 2.1, 0], stallMat, g);
     box(scene, "shop-awning", [8.5, 0.42, 2], [0, 3.55, 3.65], awning, g);
     box(scene, "shop-counter", [5.5, 1.0, 0.65], [0, 0.8, 3.1], "#76513b", g);
-    box(scene, "shop-sign", [7.4, 0.85, 0.14], [0, 4.0, 3.08], "#174e42", g);
+    const sign = box(scene, "shop-sign", [7.4, 0.85, 0.14], [0, 4.0, 3.08], "#174e42", g);
+    sign.material = textSignMaterial(scene, label);
+    if (label === "ചായക്കട") {
+      const steel = material(scene, "#aeb6b5", "tea-shop-steel");
+      const kettle = B.MeshBuilder.CreateSphere("tea-kettle", {diameter:.62,segments:10}, scene);
+      kettle.scaling.y=.72;kettle.position.set(-1.2,1.48,3.0);kettle.material=steel;kettle.parent=g;
+      const lid=B.MeshBuilder.CreateCylinder("kettle-lid",{height:.08,diameter:.34,tessellation:10},scene);
+      lid.position.set(-1.2,1.82,3);lid.material=steel;lid.parent=g;
+      box(scene,"tea-stove",[1.05,.42,.72],[-1.2,.95,3.0],"#353a38",g);
+      for(const cupX of [-.15,.35,.85]){
+        const cup=B.MeshBuilder.CreateCylinder("tea-glass",{height:.34,diameter:.2,tessellation:10},scene);
+        cup.position.set(cupX,1.48,3.0);cup.material=material(scene,"#e7e1d3","tea-glass");cup.parent=g;
+      }
+      for(const stoolX of [-3.2,3.2]){
+        const seat=B.MeshBuilder.CreateCylinder("tea-stool-seat",{height:.14,diameter:.72,tessellation:10},scene);
+        seat.position.set(stoolX,.48,5.1);seat.material=material(scene,"#80583a","tea-stool");seat.parent=g;
+        const leg=B.MeshBuilder.CreateCylinder("tea-stool-leg",{height:.48,diameter:.09,tessellation:8},scene);
+        leg.position.set(stoolX,.22,5.1);leg.material=steel;leg.parent=g;
+      }
+    }
     g.position.set(x, 0, z);
     const c = box(scene, "shop-collider", [8.2, 4.3, 6.2], [x, 2.15, z], "#ffffff");
     c.isVisible = false; staticCollider(scene, c);
