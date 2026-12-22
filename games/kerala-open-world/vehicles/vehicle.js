@@ -1,4 +1,4 @@
-import { CONFIG } from "../core/config.js?v=real-bus-auto-glb-20261222";
+import { CONFIG } from "../core/config.js?v=bsk-vehicle-traffic-pass-20261222";
 const B=window.BABYLON;
 export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector3(4,1.25,12)){
  const file=CONFIG.vehicleAssets[kind];if(!file)throw new Error("Unknown vehicle type: "+kind);
@@ -64,7 +64,7 @@ export async function loadVehicle(scene,kind="grandVitara",position=new B.Vector
    const base=node.rotationQuaternion?node.rotationQuaternion.clone():B.Quaternion.FromEulerVector(node.rotation);
    return{node,base,front:/^(?:wheel|wheel\.002)$/i.test(node.name),side:p.x-collider.getAbsolutePosition().x};
   }).filter(Boolean);
-  if(kind==="grandVitara"){
+  if(kind==="grandVitara"||kind==="taxi"){
    // The GLB's nose points to -Z; turn it to face the driving direction (+Z).
    const pivot=new B.TransformNode("vehicle-heading",scene);pivot.parent=collider;pivot.rotation.y=Math.PI;modelRoot.parent=pivot;
    for(const item of wheelData)item.side=-item.side;
