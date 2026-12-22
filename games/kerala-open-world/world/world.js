@@ -523,6 +523,31 @@ async function importPackedNature(scene, quality) {
   console.info("[Kerala Open World] imported nature instances:", placed);
 }
 
+export const TEA_SPOT={x:19,z:-34};
+function solid(scene,name,size,pos,color){const b=box(scene,name,size,pos,color);staticCollider(scene,b);return b;}
+function boardSign(scene,text,width,pos,facePlusZ){
+  const p=B.MeshBuilder.CreatePlane("landmark-sign",{width,height:width/4},scene);
+  p.material=textSignMaterial(scene,text);p.position.set(...pos);p.rotation.y=facePlusZ?Math.PI:0;
+}
+function makeTeaShop(scene){
+  const {x,z}=TEA_SPOT;
+  solid(scene,"tea-back-wall",[7,3.4,.25],[x,1.7,z-3],"#d9c29a");
+  for(const s of [-1,1]) solid(scene,"tea-side-wall",[.25,3.4,6],[x+s*3.4,1.7,z],"#d9c29a");
+  solid(scene,"tea-counter",[3.2,1.1,.7],[x-1.4,.55,z-1.4],"#6b4630");
+  solid(scene,"tea-bench",[2.4,.5,.6],[x+1.8,.25,z+.4],"#7a5236");
+  box(scene,"tea-roof",[7.8,.25,7.2],[x,3.55,z],"#8d4a39");
+  boardSign(scene,"നാടൻ ചായക്കട",5.5,[x,4.3,z+3.55],true);
+}
+function makePoliceStation(scene){
+  const x=-24,z=32;
+  solid(scene,"police-walls",[14,7,10],[x,3.5,z],"#e9dfc4");
+  box(scene,"police-band",[14.1,.7,10.1],[x,3.6,z],"#1f4e8c");
+  box(scene,"police-roof",[15,.4,11],[x,7.2,z],"#9c5846");
+  box(scene,"police-door",[2,2.8,.12],[x,1.4,z-5.07],"#4a3426");
+  for(const fx of [-4.5,4.5]) for(const y of [2,5.3]) box(scene,"police-window",[2,1.3,.12],[x+fx,y,z-5.07],"#315c70");
+  boardSign(scene,"കേരള പോലീസ്",7,[x,5.3,z-5.15],false);
+}
+
 export async function buildWorld(scene, quality = "medium") {
   const ground = B.MeshBuilder.CreateGround("kerala-terrain", {
     width: 740, height: 740, subdivisions: 48, updatable: true
@@ -627,6 +652,8 @@ export async function buildWorld(scene, quality = "medium") {
   // Signalised junctions and a compact petrol station add recognisable street landmarks.
   for(const [x,z] of [[-12,-12],[12,12],[-172,12],[172,-12],[12,172],[-12,-172]]) makeTrafficSignal(scene,x,z);
   makeFuelStation(scene,282,278);
+  makeTeaShop(scene);
+  makePoliceStation(scene);
 
   // Painted parking bays beside the modern market plaza.
   for(let row=0;row<2;row++)for(let col=0;col<7;col++){
