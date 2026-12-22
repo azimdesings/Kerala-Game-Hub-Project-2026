@@ -5,7 +5,7 @@ export function createControls() {
     cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0, carSteer: 0, carSteerTarget: 0, driving: false
   };
   const keyMap = {
-    KeyW: "forward", ArrowUp: "forward", KeyS: "brake", ArrowDown: "brake",
+    KeyW: "forward", ArrowUp: "forward", KeyS: "reverse", ArrowDown: "reverse",
     KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
     ShiftLeft: "run", ShiftRight: "run", Space: "jump"
   };
