@@ -1,4 +1,4 @@
-import { COLORS, CONFIG } from "../core/config.js?v=kozhikode-glb-20261222";
+import { COLORS, CONFIG } from "../core/config.js?v=bsk-vehicle-traffic-pass-20261222";
 
 const B = window.BABYLON;
 const matCache = new Map();
@@ -571,6 +571,39 @@ function makePoliceStation(scene){
   boardSign(scene,"കേരള പോലീസ്",7,[x,5.3,z-5.15],false);
 }
 
+function makeKeralaGroundMaterial(scene, terrainMesh) {
+  const ground = new B.StandardMaterial("kerala-natural-ground", scene);
+  ground.diffuseColor = B.Color3.FromHexString("#718b4e");
+  ground.specularColor = new B.Color3(0.025, 0.03, 0.02);
+  // The city-print terrain is deliberately given a subtle repeating grass texture
+  // instead of one flat green fill. Keep the material fallback if UVs are absent.
+  if (terrainMesh.isVerticesDataPresent(B.VertexBuffer.UVKind)) {
+    const texture = new B.DynamicTexture("kerala-grass-texture", { width: 256, height: 256 }, scene, false);
+    const ctx = texture.getContext();
+    const pixels = ctx.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const i = (y * 256 + x) * 4;
+      const broad = Math.sin(x * 0.045 + Math.sin(y * 0.025) * 2.1) * 5
+        + Math.cos(y * 0.038 + Math.sin(x * 0.019) * 1.7) * 4;
+      const fine = Math.sin(x * 1.73 + y * 2.31) * 3;
+      const shade = broad + fine;
+      pixels.data[i] = 104 + shade;
+      pixels.data[i + 1] = 132 + shade;
+      pixels.data[i + 2] = 73 + shade * 0.65;
+      pixels.data[i + 3] = 255;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    texture.update(false);
+    texture.uScale = 42;
+    texture.vScale = 42;
+    texture.wrapU = B.Texture.WRAP_ADDRESSMODE;
+    texture.wrapV = B.Texture.WRAP_ADDRESSMODE;
+    texture.anisotropicFilteringLevel = 4;
+    ground.diffuseTexture = texture;
+  }
+  return ground;
+}
+
 export async function buildWorld(scene, quality = "medium") {
   // Prefer the supplied real Kozhikode GLB map. It contains separate terrain,
   // building, water, road, rail and vegetation layers; do not stack the old
@@ -617,7 +650,7 @@ export async function buildWorld(scene, quality = "medium") {
     }
     // Replace the model's dark print-surface material with a readable Kerala
     // grass/earth base; roads, buildings and water remain separate GLB layers.
-    terrainMesh.material = material(scene, COLORS.grass, "kozhikode-terrain");
+    terrainMesh.material = makeKeralaGroundMaterial(scene, terrainMesh);
     mapRoot.computeWorldMatrix(true);
     for (const mesh of mapResult.meshes) {
       mesh.isPickable = false;
@@ -655,6 +688,7 @@ export async function buildWorld(scene, quality = "medium") {
       layers: mapResult.meshes.map(mesh => mesh.name),
       terrainVertices: terrainMesh.getTotalVertices?.() || 0,
       scale: [7000, 700, 7000],
+      terrainMaterial: "procedural grass texture",
       environmentDressing: "Kerala houses + quality-scaled tropical foliage"
     });
     return {
