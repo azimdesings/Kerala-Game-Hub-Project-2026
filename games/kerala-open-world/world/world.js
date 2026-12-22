@@ -333,7 +333,7 @@ async function importPackedNature(scene, quality) {
       const count = Math.min(item.points.length, Math.max(1, Math.ceil(maxInstances / placements.length)));
       for (let i = 0; i < count && placed < maxInstances; i++) {
         const [x,z] = item.points[i];
-        const instance = i === 0 ? group : group.clone("nature-" + item.file + "-" + i, null, true);
+        const instance = i === 0 ? group : group.clone("nature-" + item.file + "-" + i, null, false);
         if (!instance) continue;
         instance.position.x = x;
         instance.position.z = z;
