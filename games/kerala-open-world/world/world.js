@@ -581,10 +581,11 @@ export async function buildWorld(scene, quality = "medium") {
     );
     const mapRoot = mapResult.meshes.find(mesh => !mesh.parent) || mapResult.meshes[0];
     if (!mapRoot) throw new Error("Kozhikode GLB has no scene root.");
-    // Source map is a 200 mm print representing about 3 km on the ground.
-    // Convert it to a roughly 700 m playable region while retaining elevation.
-    mapRoot.scaling.set(3500, 2333, 3500);
-    mapRoot.position.y = -11.665;
+    // Expand the source 200 mm city print into a roughly 1.4 km playable region.
+    // Keep the vertical scale modest so roads/buildings stay close to the terrain.
+    mapRoot.scaling.set(7000, 700, 7000);
+    // The terrain layer starts at Y=0. Never bury the whole map below the player.
+    mapRoot.position.y = 0;
     mapRoot.computeWorldMatrix(true);
     for (const mesh of mapResult.meshes) {
       mesh.isPickable = false;
@@ -597,22 +598,17 @@ export async function buildWorld(scene, quality = "medium") {
       terrainMesh, B.PhysicsShapeType.MESH,
       { mass: 0, friction: 1.0, restitution: 0.02 }, scene
     );
-    const buildingsMesh = mapResult.meshes.find(mesh => /^Buildings$/i.test(mesh.name));
-    if (buildingsMesh) {
-      new B.PhysicsAggregate(
-        buildingsMesh, B.PhysicsShapeType.MESH,
-        { mass: 0, friction: 0.9, restitution: 0.02 }, scene
-      );
-    }
+    // Keep the combined city/buildings render-only; one giant overlapping
+    // building collider can trap the player. Terrain remains the walkable collider.
     console.info("[Kerala Open World] Kozhikode GLB map loaded:", {
       layers: mapResult.meshes.map(mesh => mesh.name),
       terrainVertices: terrainMesh.getTotalVertices?.() || 0,
-      scale: [3500, 2333, 3500]
+      scale: [7000, 700, 7000]
     });
     return {
       mapType: "Kozhikode GLB",
-      villageCenter: new B.Vector3(-170, 0, 25),
-      modernCenter: new B.Vector3(175, 0, 25),
+      villageCenter: new B.Vector3(-340, 0, 50),
+      modernCenter: new B.Vector3(350, 0, 50),
       roadRoutes: []
     };
   } catch (mapError) {
