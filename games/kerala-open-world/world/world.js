@@ -174,8 +174,11 @@ function makeBusStop(scene, x, z, label = "ബസ് സ്റ്റോപ്പ
   }
   box(scene, "shelter-roof", [8.2, 0.2, 3.3], [0, 2.85, 0], "#a5aaa5", g);
   box(scene, "bench-seat", [4.4, 0.18, 0.55], [0, 0.75, 0.9], "#80583a", g);
-  box(scene, "route-sign", [2.5, 1.15, 0.12], [4.25, 2.0, 0], "#17624f", g);
+  const routeSign=box(scene, "route-sign", [2.5, 1.15, 0.12], [4.25, 2.0, 0], "#17624f", g);
+  routeSign.material=textSignMaterial(scene,label,"#17624f");
   g.position.set(x, 0, z);
+  const platformCollider=box(scene,"bus-stop-platform-collider",[8,.28,3],[x,.15,z],"#ffffff");
+  platformCollider.isVisible=false;staticCollider(scene,platformCollider);
 }
 
 function makeTrafficSignal(scene,x,z){
@@ -265,6 +268,7 @@ function makeRoadsideProps(scene) {
   for (const [x, z] of [[-238, 8], [-165, -8], [-80, 8], [80, -8], [165, 8], [238, -8]]) {
     const pole = B.MeshBuilder.CreateCylinder("electric-pole", { height: 8, diameter: 0.18, tessellation: 8 }, scene);
     pole.position.set(x, 4, z); pole.material = material(scene, "#5c584b");
+    const poleCollider=box(scene,"electric-pole-collider",[.28,8,.28],[x,4,z],"#ffffff");poleCollider.isVisible=false;staticCollider(scene,poleCollider);
     box(scene, "transformer", [1.2, 0.75, 0.8], [x, 7.3, z], "#686e6a");
   }
 }
