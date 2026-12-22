@@ -42,7 +42,7 @@ function makeTrafficLabel(scene,parent,text,x,y,z){
  tex.hasAlpha=true;const ctx=tex.getContext();ctx.clearRect(0,0,512,128);ctx.fillStyle="#f6eee0";ctx.fillRect(0,0,512,128);
  ctx.fillStyle="#b62828";ctx.font="bold 66px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,256,65);tex.update();
  const mat=new B.StandardMaterial("traffic-label-mat-"+text,scene);mat.diffuseTexture=tex;mat.emissiveColor=new B.Color3(.12,.12,.12);mat.specularColor=B.Color3.Black();
- trafficBox(scene,parent,"traffic-label",[1.75,.42,.035],[x,y,z],mat);
+ const label=trafficBox(scene,parent,"traffic-label",[1.75,.42,.035],[x,y,z],mat);label.rotation.y=x>0?Math.PI/2:-Math.PI/2;
 }
 function createFallbackTrafficVehicle(scene,kind,position){
  const isBus=kind==="ksrtc",isBike=kind==="bike";
