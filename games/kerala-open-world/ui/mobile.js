@@ -5,19 +5,19 @@ export function createControls() {
     cameraX: 0, cameraY: 0, lookActive: false, stickX: 0, stickY: 0, carSteer: 0, carSteerTarget: 0, driving: false
   };
   const keyMap = {
-    w: "forward", ArrowUp: "forward", s: "reverse", ArrowDown: "reverse",
-    a: "left", ArrowLeft: "left", d: "right", ArrowRight: "right",
-    Shift: "run", " ": "jump"
+    KeyW: "forward", ArrowUp: "forward", KeyS: "reverse", ArrowDown: "reverse",
+    KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
+    ShiftLeft: "run", ShiftRight: "run", Space: "jump"
   };
   addEventListener("keydown", e => {
-    const key=e.key.length===1?e.key.toLowerCase():e.key;
+    const key=e.code;
     if(keyMap[key]){
-      if(state.driving || key.startsWith("Arrow") || key===" ") e.preventDefault();
+      if(state.driving || key.startsWith("Arrow") || key==="Space") e.preventDefault();
       state[keyMap[key]]=true;
     }
   });
   addEventListener("keyup", e => {
-    const key=e.key.length===1?e.key.toLowerCase():e.key;if(keyMap[key])state[keyMap[key]]=false;
+    const key=e.code;if(keyMap[key])state[keyMap[key]]=false;
   });
   const clearMotion = () => {
     for (const key of Object.values(keyMap)) state[key] = false;
