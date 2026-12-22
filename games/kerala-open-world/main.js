@@ -1,8 +1,8 @@
-import { CONFIG } from "./core/config.js?v=kozhikode-glb-20261222";
-import { buildWorld, TEA_SPOT } from "./world/world.js?v=bsk-environment-pass-20261222";
+import { CONFIG } from "./core/config.js?v=bsk-vehicle-traffic-pass-20261222";
+import { buildWorld, TEA_SPOT } from "./world/world.js?v=bsk-map-environment-pass-20261222";
 import { createPlayer, updatePlayerAnimation } from "./player/player.js?v=grand-vitara-20261221";
-import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=real-bus-auto-glb-20261222";
-import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=kozhikode-traffic-glb-v2-20261222";
+import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehicle.js?v=bsk-vehicle-traffic-pass-20261222";
+import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=bsk-traffic-density-pass-20261222";
 import { createControls } from "./ui/mobile.js?v=real-bus-auto-glb-20261222";
 const B=window.BABYLON,mobileDevice=matchMedia("(pointer: coarse)").matches,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
 let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality=(matchMedia("(pointer: coarse)").matches?"low":"medium"),lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
@@ -60,7 +60,11 @@ async function startGame(){
   const havok=await window.HavokPhysics();scene=new B.Scene(engine);scene.clearColor=new B.Color4(.48,.72,.86,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=currentQuality==="low"?.00028:.00042;scene.fogColor=new B.Color3(.66,.82,.88);scene.enablePhysics(new B.Vector3(0,-9.81,0),new B.HavokPlugin(true,havok));
   hemiLight=new B.HemisphericLight("sky-light",new B.Vector3(0,1,0),scene);hemiLight.intensity=.85;hemiLight.diffuse=new B.Color3(1,1,1);hemiLight.groundColor=new B.Color3(.48,.43,.34);
   sunLight=new B.DirectionalLight("sun-light",new B.Vector3(-.45,-1,.28),scene);sunLight.position=new B.Vector3(-80,130,-40);sunLight.intensity=1.2;
-  const shadow=new B.ShadowGenerator(currentQuality==="high"?1536:currentQuality==="low"?256:768,sunLight);shadow.usePercentageCloserFiltering=true;shadow.bias=.0004;scene.shadowsEnabled=currentQuality!=="low";
+  const shadow=new B.ShadowGenerator(currentQuality==="high"?1536:currentQuality==="low"?256:768,sunLight);shadow.usePercentageCloserFiltering=true;shadow.bias=.0004;shadow.normalBias=.025;shadow.darkness=.22;scene.shadowsEnabled=currentQuality!=="low";
+  scene.imageProcessingConfiguration.toneMappingEnabled=true;
+  scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+  scene.imageProcessingConfiguration.exposure=1.12;
+  scene.imageProcessingConfiguration.contrast=1.08;
   const worldData=await buildWorld(scene,currentQuality);
   // Select only large environment meshes as shadow casters; keep mobile shadow cost bounded.
   if(currentQuality!=="low"){
