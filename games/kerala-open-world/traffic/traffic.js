@@ -1,4 +1,4 @@
-import { loadVehicle } from "../vehicles/vehicle.js";
+import { loadVehicle } from "../vehicles/vehicle.js?v=kerala-style-20261222";
 const B = window.BABYLON;
 function makeMaterial(scene,name,color){const m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);return m;}
 export function createPedestrians(scene,count=18){
