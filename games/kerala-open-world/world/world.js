@@ -586,10 +586,22 @@ export async function buildWorld(scene, quality = "medium") {
     mapRoot.scaling.set(7000, 700, 7000);
     // The terrain layer starts at Y=0. Never bury the whole map below the player.
     mapRoot.position.y = 0;
+    // Give the imported city layers their own proportions: narrower road
+    // corridors and substantially taller city buildings, without stretching
+    // the terrain or changing the overall playable map footprint.
+    const roadLayer = mapResult.meshes.find(mesh => /^Roads?$/i.test(mesh.name));
+    if (roadLayer) {
+      roadLayer.scaling.x *= 0.72;
+      roadLayer.scaling.z *= 0.72;
+    }
+    const buildingLayer = mapResult.meshes.find(mesh => /^Buildings?$/i.test(mesh.name));
+    if (buildingLayer) buildingLayer.scaling.y *= 2.8;
     mapRoot.computeWorldMatrix(true);
     for (const mesh of mapResult.meshes) {
       mesh.isPickable = false;
-      mesh.receiveShadows = true;
+      // The imported city is already a dense, high-poly model. Avoid an
+      // expensive shadow pass over every map layer to reduce frame stutter.
+      mesh.receiveShadows = false;
       mesh.computeWorldMatrix(true);
     }
     const terrainMesh = mapResult.meshes.find(mesh => /^Terrain$/i.test(mesh.name));
