@@ -5,7 +5,7 @@ import { loadVehicle, driveVehicle, updateVehicleVisual } from "./vehicles/vehic
 import { createPedestrians, updatePedestrians, loadTraffic, updateTraffic } from "./traffic/traffic.js?v=bsk-traffic-density-pass-20261222";
 import { createControls } from "./ui/mobile.js?v=real-bus-auto-glb-20261222";
 const B=window.BABYLON,mobileDevice=matchMedia("(pointer: coarse)").matches,canvas=document.getElementById("renderCanvas"),statusEl=document.getElementById("assetStatus"),loadingEl=document.getElementById("loadingStatus"),menuEl=document.getElementById("mainMenu"),hudEl=document.getElementById("gameHud"),pauseEl=document.getElementById("pauseMenu"),orientationEl=document.getElementById("orientationHint"),speedEl=document.getElementById("speedValue"),districtEl=document.getElementById("districtName"),toastEl=document.getElementById("toast"),dialogueEl=document.getElementById("npcDialogue"),controls=createControls();
-let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality=(matchMedia("(pointer: coarse)").matches?"low":"medium"),lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004;
+let engine,scene,player,car=null,people=[],traffic=[],started=false,paused=true,yaw=0,pitch=.08,currentQuality=(matchMedia("(pointer: coarse)").matches?"low":"medium"),lastToast=0,sunLight=null,hemiLight=null,worldTime=Math.PI/2,cameraSensitivity=.004,rainSystem=null,rainActive=false;
 const cameraTarget=new B.Vector3(0,1.3,0);
 let lookHold=0;
 function teleport(item,pos){item.body.disablePreStep=false;item.mesh.position.copyFrom(pos);item.mesh.computeWorldMatrix(true);item.body.setLinearVelocity(B.Vector3.Zero());item.body.setAngularVelocity(B.Vector3.Zero());scene.onAfterPhysicsObservable.addOnce(()=>{item.body.disablePreStep=true;});}
@@ -44,12 +44,39 @@ function enterExitVehicle(){
  }else toast("Move closer to the Grand Vitara.");
 }
 function talkToNearestPerson(){if(!player||car?.entered)return;if(Math.hypot(player.mesh.position.x-TEA_SPOT.x,player.mesh.position.z-TEA_SPOT.z)<3.5){document.getElementById("npcName").textContent="ചായക്കടക്കാരൻ";document.getElementById("npcLine").textContent="വരൂ, ഇരിക്കൂ! ചൂട് ചായയും പഴംപൊരിയും ഉണ്ട്.";dialogueEl.classList.remove("hidden");setTimeout(()=>dialogueEl.classList.add("hidden"),4200);return;}let nearest=null,dist=5.5;for(const p of people){const d=B.Vector3.Distance(player.mesh.position,p.root.position);if(d<dist){dist=d;nearest=p;}}if(!nearest){toast("Move closer to a pedestrian to talk.");return;}const lines=["നമസ്കാരം! നമ്മുടെ നാട്ടിലേക്ക് സ്വാഗതം!","അടുത്തുള്ള ചായക്കടയിലെ ചായ നല്ലതാണ്!","ഇവിടെ നിന്ന് ടൗൺ ജംഗ്ഷനിലേക്ക് നേരെ പോയാൽ മതി.","ശരി, പിന്നെ കാണാം. യാത്ര സുഖകരമാകട്ടെ!"];document.getElementById("npcName").textContent=nearest.name+" · നാട്ടുകാരൻ / നാട്ടുകാരി";document.getElementById("npcLine").textContent=lines[Math.floor(Math.random()*lines.length)];dialogueEl.classList.remove("hidden");setTimeout(()=>dialogueEl.classList.add("hidden"),4200);}
+function createRainSystem(scene,quality,emitter){
+ const capacity=quality==="low"?360:quality==="high"?1100:700;
+ const texture=new B.DynamicTexture("kerala-rain-streak",{width:16,height:64},scene,false);
+ const ctx=texture.getContext();ctx.clearRect(0,0,16,64);
+ const gradient=ctx.createLinearGradient(8,0,8,64);
+ gradient.addColorStop(0,"rgba(205,225,238,0)");
+ gradient.addColorStop(.35,"rgba(205,225,238,.55)");
+ gradient.addColorStop(1,"rgba(225,239,248,.9)");
+ ctx.fillStyle=gradient;ctx.fillRect(6,0,4,64);texture.hasAlpha=true;texture.update(false);
+ const system=new B.ParticleSystem("kerala-rain",capacity,scene);
+ system.particleTexture=texture;system.emitter=emitter;
+ system.minEmitBox=new B.Vector3(-28,9,-28);system.maxEmitBox=new B.Vector3(28,25,28);
+ system.direction1=new B.Vector3(-1,-1,-.4);system.direction2=new B.Vector3(1,-1,.4);
+ system.minEmitPower=17;system.maxEmitPower=24;system.minLifeTime=.55;system.maxLifeTime=1.05;
+ system.minSize=.045;system.maxSize=.085;system.emitRate=quality==="low"?420:quality==="high"?1300:850;
+ system.gravity=new B.Vector3(0,-3.5,0);system.updateSpeed=.012;
+ system.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;
+ system.start();system.stop();
+ return system;
+}
+function setRain(enabled){
+ rainActive=!!enabled;
+ if(rainSystem){if(rainActive)rainSystem.start();else rainSystem.stop();}
+ const button=document.getElementById("rainButton");
+ if(button){button.textContent=rainActive?"☀️":"🌧";button.setAttribute("aria-label",rainActive?"Turn rain off":"Turn rain on");button.title=rainActive?"Clear weather":"Rain weather";}
+ toast(rainActive?"Rain started":"Rain stopped");
+}
 function updateDayNight(dt){
  worldTime+=dt*.018;const daylight=B.Scalar.Clamp((Math.sin(worldTime)+.25)/1.25,0,1);
  const nightFog=new B.Color3(.045,.09,.12),dayFog=new B.Color3(.66,.82,.88);
  scene.fogColor=B.Color3.Lerp(nightFog,dayFog,daylight);
  scene.clearColor=new B.Color4(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
- sunLight.intensity=.12+1.85*daylight;hemiLight.intensity=.28+.65*daylight;scene.fogDensity=(currentQuality==="low"?.00028:.00042)*(.78+.22*daylight);
+ sunLight.intensity=(.12+1.85*daylight)*(rainActive?.58:1);hemiLight.intensity=(.28+.65*daylight)*(rainActive?.78:1);scene.fogDensity=(currentQuality==="low"?.00028:.00042)*(.78+.22*daylight)*(rainActive?1.65:1);if(rainActive)scene.fogColor=B.Color3.Lerp(scene.fogColor,new B.Color3(.34,.43,.48),.45);
  const sunAngle=worldTime;sunLight.direction=new B.Vector3(-Math.cos(sunAngle),-Math.max(.08,Math.sin(sunAngle)),.22).normalize();
 }
 async function startGame(){
@@ -77,7 +104,7 @@ async function startGame(){
     }
    }
   }
-  player=createPlayer(scene,new B.Vector3(5,0.12,0),CONFIG.player);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);if(currentQuality!=="low"){for(const mesh of player.visual.getChildMeshes(false))shadow.addShadowCaster(mesh,false);for(const person of people)for(const mesh of person.root.getChildMeshes(false))shadow.addShadowCaster(mesh,false);}
+  player=createPlayer(scene,new B.Vector3(5,0.12,0),CONFIG.player);rainSystem=createRainSystem(scene,currentQuality,player.mesh);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);if(currentQuality!=="low"){for(const mesh of player.visual.getChildMeshes(false))shadow.addShadowCaster(mesh,false);for(const person of people)for(const mesh of person.root.getChildMeshes(false))shadow.addShadowCaster(mesh,false);}
   scene.activeCamera=new B.FreeCamera("third-person-camera",new B.Vector3(5,7,-18),scene);scene.activeCamera.fov=1.0;scene.activeCamera.minZ=.1;scene.activeCamera.maxZ=2600;scene.activeCamera.inputs.clear();scene.activeCamera.setTarget(new B.Vector3(5,2.3,0));scene.activeCamera.inertia=0;scene.activeCamera.speed=0;scene.activeCamera.viewport=new B.Viewport(0,0,1,1);engine.resize();
   loadingEl.textContent="Loading supplied Grand Vitara GLB…";
   try{car=await loadVehicle(scene,"grandVitara",new B.Vector3(10,-0.25,0));for(const mesh of [car.visual,...car.visual.getChildMeshes(false)])shadow.addShadowCaster(mesh,true);statusEl.textContent="Grand Vitara GLB loaded";statusEl.className="asset-ok";}
@@ -91,7 +118,7 @@ async function startGame(){
   updateDistrict(player.mesh.position);setTimeout(()=>loadingEl.classList.add("hidden"),900);
  }catch(e){console.error(e);loadingEl.textContent="Could not start: "+(e.message||e);loadingEl.classList.remove("hidden");started=false;menuEl.classList.remove("hidden");hudEl.classList.add("hidden");}
 }
-document.getElementById("playButton").addEventListener("click",startGame);document.getElementById("pauseButton").addEventListener("click",()=>{resetControls();paused=true;pauseEl.classList.remove("hidden");});document.getElementById("fullscreenButton").addEventListener("click",async()=>{try{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape");}catch(e){}}else if(document.exitFullscreen)await document.exitFullscreen();}catch(e){toast("Fullscreen is unavailable in this browser.");}});document.getElementById("resumeButton").addEventListener("click",()=>{resetControls();paused=false;pauseEl.classList.add("hidden");});document.getElementById("exitButton").addEventListener("click",()=>{resetControls();paused=true;pauseEl.classList.add("hidden");hudEl.classList.add("hidden");menuEl.classList.remove("hidden");});
+document.getElementById("playButton").addEventListener("click",startGame);document.getElementById("pauseButton").addEventListener("click",()=>{resetControls();paused=true;pauseEl.classList.remove("hidden");});document.getElementById("fullscreenButton").addEventListener("click",async()=>{try{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape");}catch(e){}}else if(document.exitFullscreen)await document.exitFullscreen();}catch(e){toast("Fullscreen is unavailable in this browser.");}});document.getElementById("rainButton").addEventListener("click",()=>{if(!rainSystem){toast("Weather is still loading.");return;}setRain(!rainActive);});document.getElementById("resumeButton").addEventListener("click",()=>{resetControls();paused=false;pauseEl.classList.add("hidden");});document.getElementById("exitButton").addEventListener("click",()=>{resetControls();paused=true;pauseEl.classList.add("hidden");hudEl.classList.add("hidden");menuEl.classList.remove("hidden");});
 document.getElementById("enterButton").addEventListener("click",enterExitVehicle);document.getElementById("exitDriveButton").addEventListener("click",enterExitVehicle);document.getElementById("jumpButton").addEventListener("click",()=>{controls.jump=true;setTimeout(()=>controls.jump=false,140);});document.getElementById("talkButton").addEventListener("click",talkToNearestPerson);
 document.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="e"&&!e.repeat&&started&&!paused)enterExitVehicle();if(e.key.toLowerCase()==="f"&&!e.repeat&&started&&!paused)talkToNearestPerson();if(e.key==="Escape"&&started&&!paused){paused=true;pauseEl.classList.remove("hidden");}});
 canvas.addEventListener("click",()=>{if(started&&!paused&&innerWidth>760&&canvas.requestPointerLock)canvas.requestPointerLock();});
