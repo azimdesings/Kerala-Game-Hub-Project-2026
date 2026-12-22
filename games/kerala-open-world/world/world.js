@@ -91,6 +91,15 @@ function makeTraditionalHouse(scene, x, z, seed) {
   return g;
 }
 
+const SHOPS=["ചായക്കട","പലചരക്ക് കട","ബേക്കറി","മെഡിക്കൽ സ്റ്റോർ","തുണിക്കട","ഹോട്ടൽ","സഹകരണ ബാങ്ക്","മൊബൈൽ ഷോപ്പ്"];
+const signCache=new Map();
+function addShopSign(scene,parent,seed,width,z){
+  const text=SHOPS[seed%SHOPS.length];
+  if(!signCache.has(text))signCache.set(text,textSignMaterial(scene,text));
+  const sign=B.MeshBuilder.CreatePlane("shop-sign",{width,height:width/4},scene);
+  sign.material=signCache.get(text);sign.parent=parent;sign.rotation.y=Math.PI;sign.position.set(0,4.9,z);
+}
+
 function makeModernBuilding(scene, x, z, seed) {
   const g = new B.TransformNode("modern-commercial-building", scene);
   const w = 17 + (seed % 3) * 2.5, d = 15 + (seed % 2) * 3.5, floors = 5 + seed % 4, floorHeight = 3.6, h = floors * floorHeight;
@@ -106,6 +115,7 @@ function makeModernBuilding(scene, x, z, seed) {
     box(scene, "window-sill", [w * 0.88, 0.16, 0.32], [0, wy - 1.08, d / 2 + 0.16], "#a7b1b0", g);
   }
   box(scene, "shop-awning", [w + 0.7, 0.4, 2.1], [0, 3.7, d / 2 + 1.05], seed % 2 ? "#2f7564" : "#b65e3a", g);
+  addShopSign(scene, g, seed, 9, d / 2 + 0.3);
   box(scene, "shop-front-glass", [w * 0.72, 2.8, 0.14], [0, 1.55, d / 2 + 0.09], "#294e5b", g);
   g.position.set(x, 0, z);
   const collider = box(scene, "commercial-building-collider", [w + 0.3, h + 0.3, d + 0.3], [x, (h + 0.3) / 2, z], "#ffffff");
