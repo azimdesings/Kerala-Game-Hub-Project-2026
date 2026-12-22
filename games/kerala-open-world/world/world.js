@@ -161,7 +161,8 @@ function makeStreetLamp(scene, x, z) {
   lamp.position.set(0.85, 5.8, 0);
   const lm = new B.StandardMaterial("street-lamp-glow", scene);
   lm.diffuseColor = new B.Color3(1, 0.82, 0.51); lm.emissiveColor = new B.Color3(0.75, 0.53, 0.25);
-  lamp.material = lm; lamp.parent = g; g.position.set(x, 0, z);\n  const collider=box(scene,"street-lamp-collider",[.2,6.2,.2],[x,3.1,z],"#ffffff");collider.isVisible=false;staticCollider(scene,collider);
+  lamp.material = lm; lamp.parent = g; g.position.set(x, 0, z);
+  const collider=box(scene,"street-lamp-collider",[.2,6.2,.2],[x,3.1,z],"#ffffff");collider.isVisible=false;staticCollider(scene,collider);
 }
 
 function makeBusStop(scene, x, z, label = "ബസ് സ്റ്റോപ്പ്") {
@@ -622,7 +623,8 @@ export async function buildWorld(scene, quality = "medium") {
   // Landmark gateway and zone identity boards.
   box(scene, "village-gateway-left", [1, 6.5, 1], [-18, 3.25, -22], "#eee2c9");
   box(scene, "village-gateway-right", [1, 6.5, 1], [18, 3.25, -22], "#eee2c9");
-  const gatewaySign=box(scene, "gateway-sign", [38, 1.2, 0.7], [0, 6.2, -22], "#17624f");\n  gatewaySign.material=textSignMaterial(scene,"കേരളത്തിലേക്ക് സ്വാഗതം","#17624f");
+  const gatewaySign=box(scene, "gateway-sign", [38, 1.2, 0.7], [0, 6.2, -22], "#17624f");
+  gatewaySign.material=textSignMaterial(scene,"കേരളത്തിലേക്ക് സ്വാഗതം","#17624f");
   box(scene, "market-square-plaza", [52, 0.2, 36], [188, 0.16, 30], "#aaa99d");
 
   return {
