@@ -4,7 +4,8 @@ export const CONFIG = {
   assetRoot: "./kerala-open-world/assets/",
   vehicleAssets: {
     grandVitara: "vehicles/suzuki_grand_vitara.glb",
-    ksrtc: "vehicles/ksrtc_kerala_bus.glb",
+    ksrtc: "new/indian-state-transport-bus.glb",
+    auto: "new/indian-auto-rickshaw.glb",
     taxi: "vehicles/taxi.glb",
     bike: "vehicles/motorcycle.glb"
   },
