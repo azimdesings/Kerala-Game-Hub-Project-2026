@@ -97,26 +97,21 @@ function addShopSign(scene,parent,seed,width,z){
   const text=SHOPS[seed%SHOPS.length];
   if(!signCache.has(text))signCache.set(text,textSignMaterial(scene,text));
   const sign=B.MeshBuilder.CreatePlane("shop-sign",{width,height:width/4},scene);
-  sign.material=signCache.get(text);sign.parent=parent;sign.rotation.y=Math.PI;sign.position.set(0,4.9,z);
+  sign.material=signCache.get(text);sign.parent=parent;sign.rotation.y=Math.PI;sign.position.set(0,3.55,z);
 }
 
 function makeModernBuilding(scene, x, z, seed) {
-  const g = new B.TransformNode("modern-commercial-building", scene);
-  const w = 17 + (seed % 3) * 2.5, d = 15 + (seed % 2) * 3.5, floors = 5 + seed % 4, floorHeight = 3.6, h = floors * floorHeight;
-  box(scene, "building-core", [w, h, d], [0, h / 2, 0], COLORS.modern[seed % COLORS.modern.length], g);
-  box(scene, "roof-parapet", [w + 0.45, 0.45, d + 0.45], [0, h + 0.18, 0], "#626d70", g);
-  // Repeated windows and projecting shopfronts give buildings depth.
-  for (let floor = 0; floor < floors; floor++) {
-    const wy = 2.0 + floor * floorHeight;
-    box(scene, "blue-glass-window-band", [w * 0.84, 2.0, 0.14], [0, wy, d / 2 + 0.08], "#315c70", g);
-    for (const dividerX of [-w * 0.14, w * 0.14]) {
-      box(scene, "window-mullion", [0.12, 2.0, 0.18], [dividerX, wy, d / 2 + 0.12], "#a7b1b0", g);
-    }
-    box(scene, "window-sill", [w * 0.88, 0.16, 0.32], [0, wy - 1.08, d / 2 + 0.16], "#a7b1b0", g);
-  }
-  box(scene, "shop-awning", [w + 0.7, 0.4, 2.1], [0, 3.7, d / 2 + 1.05], seed % 2 ? "#2f7564" : "#b65e3a", g);
-  addShopSign(scene, g, seed, 9, d / 2 + 0.3);
-  box(scene, "shop-front-glass", [w * 0.72, 2.8, 0.14], [0, 1.55, d / 2 + 0.09], "#294e5b", g);
+  const g = new B.TransformNode("kerala-shop-house", scene);
+  const w = 11 + (seed % 3) * 1.5, d = 9 + (seed % 2), floors = 1 + seed % 2, h = floors * 3.6;
+  box(scene, "house-walls", [w, h, d], [0, h / 2, 0], COLORS.village[seed % COLORS.village.length], g);
+  const roof = material(scene, seed % 2 ? "#87483a" : "#9c5846", "terracotta");
+  for (const s of [-1, 1]) box(scene, "terracotta-roof-slope", [w * 1.18, 0.24, d * 0.64], [0, h + 1.1, s * d * 0.27], roof, g).rotation.x = s * 0.42;
+  box(scene, "roof-ridge-cap", [w * 1.2, 0.26, 0.34], [0, h + 2.45, 0], "#704033", g);
+  box(scene, "terracotta-roof-veranda", [w * 1.1, 0.2, 2.4], [0, 3.05, d / 2 + 1], roof, g).rotation.x = 0.16;
+  for (const px of [-w * 0.46, -w * 0.16, w * 0.16, w * 0.46]) box(scene, "veranda-pillar", [0.2, 2.9, 0.2], [px, 1.45, d / 2 + 1.9], "#5b3a29", g);
+  for (const px of [-w * 0.27, w * 0.27]) box(scene, "shop-door", [2.2, 2.5, 0.14], [px, 1.25, d / 2 + 0.08], "#5b3a29", g);
+  if (floors > 1) for (const px of [-w * 0.3, 0, w * 0.3]) box(scene, "wooden-window", [1.5, 1.4, 0.14], [px, 5.3, d / 2 + 0.08], "#3f5f4a", g);
+  addShopSign(scene, g, seed, 6, d / 2 + 2.3);
   g.position.set(x, 0, z);
   const collider = box(scene, "commercial-building-collider", [w + 0.3, h + 0.3, d + 0.3], [x, (h + 0.3) / 2, z], "#ffffff");
   collider.isVisible = false;
@@ -622,7 +617,7 @@ export async function buildWorld(scene, quality = "medium") {
     console.warn("Packed nature assets skipped; procedural Kerala vegetation remains active.", error);
   }
   try {
-    await importIndianHousePack(scene, quality);
+    // City-style house pack left out: the world uses Kerala-style buildings only.
   } catch (error) {
     console.warn("Indian city house pack skipped; standalone Kerala houses remain active.", error);
   }
