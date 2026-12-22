@@ -61,7 +61,7 @@ async function startGame(){
   hemiLight=new B.HemisphericLight("sky-light",new B.Vector3(0,1,0),scene);hemiLight.intensity=.85;hemiLight.diffuse=new B.Color3(1,1,1);hemiLight.groundColor=new B.Color3(.48,.43,.34);
   sunLight=new B.DirectionalLight("sun-light",new B.Vector3(-.45,-1,.28),scene);sunLight.position=new B.Vector3(-80,130,-40);sunLight.intensity=1.2;
   const shadow=new B.ShadowGenerator(currentQuality==="high"?1536:currentQuality==="low"?256:768,sunLight);shadow.usePercentageCloserFiltering=true;shadow.bias=.0004;scene.shadowsEnabled=currentQuality!=="low";
-  await buildWorld(scene,currentQuality);
+  const worldData=await buildWorld(scene,currentQuality);
   // Select only large environment meshes as shadow casters; keep mobile shadow cost bounded.
   if(currentQuality!=="low"){
    let casterCount=0;
@@ -82,7 +82,7 @@ async function startGame(){
   const worldMeshes=scene.meshes.filter(m=>m.isEnabled()&&m.isVisible);
   const worldStats="Scene check: "+worldMeshes.length+" visible meshes / "+scene.meshes.length+" total · camera "+(scene.activeCamera?"OK":"MISSING");
   console.info("[Kerala Open World]",worldStats,"camera position",scene.activeCamera?.position.asArray(),"player",player.mesh.position.asArray());
-  statusEl.textContent=(car?"Grand Vitara GLB loaded":"Vehicle model unavailable")+" · "+traffic.length+" traffic vehicles · "+worldStats;statusEl.className=car?"asset-ok":"asset-warn";
+  statusEl.textContent=(worldData?.mapType?worldData.mapType+" · ":"")+(car?"Grand Vitara GLB loaded":"Vehicle model unavailable")+" · "+traffic.length+" real GLB traffic vehicles · "+worldStats;statusEl.className=car?"asset-ok":"asset-warn";
   toast("World objects created: "+worldMeshes.length);
   updateDistrict(player.mesh.position);setTimeout(()=>loadingEl.classList.add("hidden"),900);
  }catch(e){console.error(e);loadingEl.textContent="Could not start: "+(e.message||e);loadingEl.classList.remove("hidden");started=false;menuEl.classList.remove("hidden");hudEl.classList.add("hidden");}
