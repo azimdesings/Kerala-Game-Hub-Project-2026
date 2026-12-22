@@ -47,7 +47,7 @@ function updateDayNight(dt){
  const nightFog=new B.Color3(.045,.09,.12),dayFog=new B.Color3(.66,.82,.88);
  scene.fogColor=B.Color3.Lerp(nightFog,dayFog,daylight);
  scene.clearColor=new B.Color4(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
- sunLight.intensity=.12+1.85*daylight;hemiLight.intensity=.28+.65*daylight;
+ sunLight.intensity=.12+1.85*daylight;hemiLight.intensity=.28+.65*daylight;scene.fogDensity=(currentQuality==="low"?.00028:.00042)*(.78+.22*daylight);
  const sunAngle=worldTime;sunLight.direction=new B.Vector3(-Math.cos(sunAngle),-Math.max(.08,Math.sin(sunAngle)),.22).normalize();
 }
 async function startGame(){
@@ -55,11 +55,23 @@ async function startGame(){
  started=true;paused=true;menuEl.classList.add("hidden");hudEl.classList.remove("hidden");loadingEl.textContent="Preparing the Kerala world…";loadingEl.classList.remove("hidden");
  try{
   if(!window.HavokPhysics)throw new Error("Havok physics library did not load. Check your internet connection and reload.");
-  const havok=await window.HavokPhysics();scene=new B.Scene(engine);scene.clearColor=new B.Color4(.48,.72,.86,1);scene.fogMode=B.Scene.FOGMODE_NONE;scene.fogDensity=0;scene.enablePhysics(new B.Vector3(0,-9.81,0),new B.HavokPlugin(true,havok));
+  const havok=await window.HavokPhysics();scene=new B.Scene(engine);scene.clearColor=new B.Color4(.48,.72,.86,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=currentQuality==="low"?.00028:.00042;scene.fogColor=new B.Color3(.66,.82,.88);scene.enablePhysics(new B.Vector3(0,-9.81,0),new B.HavokPlugin(true,havok));
   hemiLight=new B.HemisphericLight("sky-light",new B.Vector3(0,1,0),scene);hemiLight.intensity=.85;hemiLight.diffuse=new B.Color3(1,1,1);hemiLight.groundColor=new B.Color3(.48,.43,.34);
   sunLight=new B.DirectionalLight("sun-light",new B.Vector3(-.45,-1,.28),scene);sunLight.position=new B.Vector3(-80,130,-40);sunLight.intensity=1.2;
   const shadow=new B.ShadowGenerator(currentQuality==="high"?1536:currentQuality==="low"?256:768,sunLight);shadow.usePercentageCloserFiltering=true;shadow.bias=.0004;scene.shadowsEnabled=currentQuality!=="low";
-  await buildWorld(scene,currentQuality);player=createPlayer(scene,new B.Vector3(5,1.02,0),CONFIG.player);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);
+  await buildWorld(scene,currentQuality);
+  // Select only large environment meshes as shadow casters; keep mobile shadow cost bounded.
+  if(currentQuality!=="low"){
+   let casterCount=0;
+   for(const mesh of scene.meshes){
+    if(casterCount>=180)break;
+    if(!mesh.isVisible||mesh.getTotalVertices?.()<20)continue;
+    if(/house-walls|terracotta-roof|building-core|roof-parapet|palm-trunk|palm-frond|imported/i.test(mesh.name)){
+     shadow.addShadowCaster(mesh,false);casterCount++;
+    }
+   }
+  }
+  player=createPlayer(scene,new B.Vector3(5,1.02,0),CONFIG.player);people=createPedestrians(scene,currentQuality==="low"?8:currentQuality==="high"?28:18);
   scene.activeCamera=new B.FreeCamera("third-person-camera",new B.Vector3(5,7,-18),scene);scene.activeCamera.fov=1.0;scene.activeCamera.minZ=.1;scene.activeCamera.maxZ=1200;scene.activeCamera.inputs.clear();scene.activeCamera.setTarget(new B.Vector3(5,2.3,0));scene.activeCamera.inertia=0;scene.activeCamera.speed=0;scene.activeCamera.viewport=new B.Viewport(0,0,1,1);engine.resize();
   loadingEl.textContent="Loading supplied Grand Vitara GLB…";
   try{car=await loadVehicle(scene,"grandVitara",new B.Vector3(10,.75,0));for(const mesh of [car.visual,...car.visual.getChildMeshes(false)])shadow.addShadowCaster(mesh,true);statusEl.textContent="Grand Vitara GLB loaded";statusEl.className="asset-ok";}
