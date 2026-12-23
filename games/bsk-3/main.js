@@ -28,7 +28,56 @@ let camera,cockpit=null;
 function makeCamera(){camera=new FollowCamera("chase-camera",new Vector3(0,5,-12),scene);camera.radius=17;camera.heightOffset=5.2;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=12;camera.lockedTarget=busRoot||ground;scene.activeCamera=camera;camera.attachControl(canvas,true);}
 function makeBusProxy(){const root=new TransformNode("bus-root",scene);root.position.copyFrom(busPosition);const body=MeshBuilder.CreateBox("temporary-bus-collider",{width:2.55,height:2.85,depth:10.8},scene);body.parent=root;body.position.y=1.45;body.isVisible=false;return root;}
 async function loadBus(){const r=await SceneLoader.ImportMeshAsync("",modelRoot+"new/","indian-state-transport-bus.glb",scene);const importedRoot=r.meshes.find(m=>!m.parent)||r.meshes[0];if(!importedRoot||!r.meshes.some(m=>m.getTotalVertices?.()>0))throw new Error("Bus GLB loaded without visible meshes");const root=new TransformNode("KSRTC-bus-root",scene);importedRoot.parent=root;for(const m of r.meshes){m.isPickable=false;m.receiveShadows=true;}root.position.copyFrom(busPosition);root.computeWorldMatrix(true);const bounds=root.getHierarchyBoundingVectors(true),size=bounds.max.subtract(bounds.min);const scale=Math.min(2.65/Math.max(size.x,.01),3.2/Math.max(size.y,.01),11.2/Math.max(size.z,.01));root.scaling.setAll(scale);root.position.y=-bounds.min.y*scale;root.rotation.y=0;root.computeWorldMatrix(true);busMeshes=r.meshes;return root;}
-async function loadEnvironment(){let importedRoot=null;try{const r=await SceneLoader.ImportMeshAsync("",modelRoot+"new/","kozhikode-terraprinter.com.glb",scene);const root=r.meshes.find(m=>!m.parent)||r.meshes[0];if(!root)throw new Error("Kozhikode map has no root mesh");importedRoot=root;root.scaling.set(7000,700,7000);root.position.y=-1;const terrain=r.meshes.find(m=>/^Terrain$/i.test(m.name));const roads=r.meshes.find(m=>/^Roads?$/i.test(m.name));const buildings=r.meshes.find(m=>/^Buildings?$/i.test(m.name));if(!terrain)throw new Error("Kozhikode map is missing its Terrain layer");if(roads){roads.scaling.x*=.72;roads.scaling.z*=.72;roads.scaling.y*=.2;}if(buildings)buildings.scaling.y*=2.8;terrain.material=grass;for(const m of r.meshes){m.isPickable=false;m.receiveShadows=true;}ground.setEnabled(false);root.computeWorldMatrix(true);return true;}catch(e){if(importedRoot&&!importedRoot.isDisposed?.())importedRoot.dispose(false,false);ground.setEnabled(true);console.warn("Kozhikode map asset not loaded; continuing with route environment.",e);return false;}}
+async function loadEnvironment(){
+ let mapRoot=null;
+ try{
+  const r=await SceneLoader.ImportMeshAsync("",modelRoot+"new/","kozhikode-terraprinter.com.glb",scene);
+  const roots=r.meshes.filter(m=>!m.parent);
+  if(!roots.length||!r.meshes.some(m=>m.getTotalVertices?.()>0))throw new Error("Kozhikode map contains no renderable mesh");
+  // Put every imported top-level node under one transform. Scaling only the
+  // first GLB root can leave the remaining map layers at a different height.
+  mapRoot=new TransformNode("kozhikode-map-root",scene);
+  for(const node of roots)node.parent=mapRoot;
+  mapRoot.scaling.set(7000,7000,7000);
+  mapRoot.position.set(0,0,0);
+  const roads=r.meshes.find(m=>/road/i.test(m.name)&&m.getTotalVertices?.()>0);
+  for(const m of r.meshes){m.isPickable=false;m.receiveShadows=true;m.computeWorldMatrix(true);}
+  mapRoot.computeWorldMatrix(true);
+  // Align the actual road surface with the bus's driving plane (Y=0).
+  // This removes the GLB's arbitrary export-origin offset.
+  let roadMinY=Infinity;
+  if(roads){
+   roads.computeWorldMatrix(true);
+   roadMinY=roads.getBoundingInfo().boundingBox.minimumWorld.y;
+  }else{
+   for(const m of r.meshes){
+    if(m.getTotalVertices?.()>0){
+     m.computeWorldMatrix(true);
+     roadMinY=Math.min(roadMinY,m.getBoundingInfo().boundingBox.minimumWorld.y);
+    }
+   }
+  }
+  if(!Number.isFinite(roadMinY))throw new Error("Could not calculate the map's ground height");
+  mapRoot.position.y-=roadMinY;
+  mapRoot.computeWorldMatrix(true);
+  for(const m of r.meshes)m.computeWorldMatrix(true);
+  ground.setEnabled(false);
+  window.__bsk3MapLoaded=true;
+  window.__bsk3MapGroundY=0;
+  console.info("Kozhikode map loaded and road surface aligned to Y=0",{
+   roadLayer:roads?.name||"lowest map mesh",
+   originalRoadMinY:roadMinY,
+   mapBounds:mapRoot.getHierarchyBoundingVectors(true)
+  });
+  return true;
+ }catch(e){
+  if(mapRoot&&!mapRoot.isDisposed?.())mapRoot.dispose(false,false);
+  ground.setEnabled(true);
+  window.__bsk3MapLoaded=false;
+  console.warn("Kozhikode map import/alignment failed; using fallback route.",e);
+  return false;
+ }
+}
 function showToast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove("show"),2300);}
 function setHud(){document.getElementById("speed").textContent=Math.round(Math.abs(speed)*3.6);document.getElementById("gear").textContent=speed<-.15?"R":speed>.15?"D":"N";}
 function updateMission(){const text=document.getElementById("missionText");const title=document.getElementById("missionTitle");if(routeStop===0){title.textContent="SERVICE 01";text.textContent="Drive to the first bus stop";}else if(routeStop===1){title.textContent="PASSENGERS";text.textContent="Passenger pickup complete • Continue route";}else{text.textContent="Route complete • Service earnings ₹850";title.textContent="SERVICE COMPLETE";}}
