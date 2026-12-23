@@ -32,50 +32,46 @@ async function loadEnvironment(){
  let mapRoot=null;
  try{
   const r=await SceneLoader.ImportMeshAsync("",modelRoot+"new/","kozhikode-terraprinter.com.glb",scene);
-  const roots=r.meshes.filter(m=>!m.parent);
-  if(!roots.length||!r.meshes.some(m=>m.getTotalVertices?.()>0))throw new Error("Kozhikode map contains no renderable mesh");
-  // Put every imported top-level node under one transform. Scaling only the
-  // first GLB root can leave the remaining map layers at a different height.
+  const roots=r.meshes.filter(m=>!m.parent),renderable=r.meshes.filter(m=>m.getTotalVertices?.()>0);
+  if(!roots.length||!renderable.length)throw new Error("Kozhikode map contains no renderable mesh");
   mapRoot=new TransformNode("kozhikode-map-root",scene);
   for(const node of roots)node.parent=mapRoot;
-  mapRoot.scaling.set(7000,7000,7000);
-  mapRoot.position.set(0,0,0);
-  const roads=r.meshes.find(m=>/road/i.test(m.name)&&m.getTotalVertices?.()>0);
-  for(const m of r.meshes){m.isPickable=false;m.receiveShadows=true;m.computeWorldMatrix(true);}
   mapRoot.computeWorldMatrix(true);
-  // Align the actual road surface with the bus's driving plane (Y=0).
-  // This removes the GLB's arbitrary export-origin offset.
-  let roadMinY=Infinity;
-  if(roads){
-   roads.computeWorldMatrix(true);
-   roadMinY=roads.getBoundingInfo().boundingBox.minimumWorld.y;
-  }else{
-   for(const m of r.meshes){
-    if(m.getTotalVertices?.()>0){
-     m.computeWorldMatrix(true);
-     roadMinY=Math.min(roadMinY,m.getBoundingInfo().boundingBox.minimumWorld.y);
-    }
-   }
-  }
-  if(!Number.isFinite(roadMinY))throw new Error("Could not calculate the map's ground height");
-  mapRoot.position.y-=roadMinY;
+  // Use one measured, uniform scale. The previous 7000x vertical scale
+  // amplified the GLB export-origin offset and left the road above the bus.
+  let bounds=mapRoot.getHierarchyBoundingVectors(true);
+  const rawSize=bounds.max.subtract(bounds.min),span=Math.max(rawSize.x,rawSize.z);
+  if(!Number.isFinite(span)||span<.001)throw new Error("Map has invalid horizontal dimensions");
+  const uniformScale=760/span;
+  mapRoot.scaling.setAll(uniformScale);mapRoot.computeWorldMatrix(true);
+  for(const m of renderable)m.computeWorldMatrix(true);
+  // Never use the terrain's lowest point as the road height.
+  const candidates=renderable.filter(m=>/(road|street|asphalt|highway|carriage|track)/i.test(m.name||""));
+  if(!candidates.length)throw new Error("No named road surface found in the Kozhikode GLB");
+  const road=candidates.sort((a,b)=>{
+   const aa=a.getBoundingInfo().boundingBox,bb=b.getBoundingInfo().boundingBox;
+   return ((bb.maximumWorld.x-bb.minimumWorld.x)*(bb.maximumWorld.z-bb.minimumWorld.z))-((aa.maximumWorld.x-aa.minimumWorld.x)*(aa.maximumWorld.z-aa.minimumWorld.z));
+  })[0];
+  let rb=road.getBoundingInfo().boundingBox;
+  mapRoot.position.x-=(rb.minimumWorld.x+rb.maximumWorld.x)/2;
+  mapRoot.position.z-=(rb.minimumWorld.z+rb.maximumWorld.z)/2;
+  mapRoot.computeWorldMatrix(true);for(const m of renderable)m.computeWorldMatrix(true);
+  rb=road.getBoundingInfo().boundingBox;
+  const roadY=rb.minimumWorld.y;
+  if(!Number.isFinite(roadY))throw new Error("Road surface height is invalid");
+  mapRoot.position.y-=roadY;
   mapRoot.computeWorldMatrix(true);
-  for(const m of r.meshes)m.computeWorldMatrix(true);
-  ground.setEnabled(false);
-  window.__bsk3MapLoaded=true;
-  window.__bsk3MapGroundY=0;
-  console.info("Kozhikode map loaded and road surface aligned to Y=0",{
-   roadLayer:roads?.name||"lowest map mesh",
-   originalRoadMinY:roadMinY,
-   mapBounds:mapRoot.getHierarchyBoundingVectors(true)
-  });
+  for(const m of renderable){m.isPickable=false;m.receiveShadows=true;m.computeWorldMatrix(true);}
+  rb=road.getBoundingInfo().boundingBox;
+  const roadWidth=rb.maximumWorld.x-rb.minimumWorld.x,roadLength=rb.maximumWorld.z-rb.minimumWorld.z;
+  if(roadWidth<5||roadLength<250)throw new Error("Detected road mesh does not cover the bus route");
+  ground.setEnabled(false);window.__bsk3MapLoaded=true;window.__bsk3MapGroundY=0;
+  console.info("Kozhikode map aligned to bus road plane",{roadMesh:road.name,uniformScale,roadWidth,roadLength,roadY:rb.minimumWorld.y});
   return true;
  }catch(e){
   if(mapRoot&&!mapRoot.isDisposed?.())mapRoot.dispose(false,false);
-  ground.setEnabled(true);
-  window.__bsk3MapLoaded=false;
-  console.warn("Kozhikode map import/alignment failed; using fallback route.",e);
-  return false;
+  ground.setEnabled(true);window.__bsk3MapLoaded=false;
+  console.warn("Kozhikode map rejected; safe fallback road enabled.",e);return false;
  }
 }
 function showToast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove("show"),2300);}
