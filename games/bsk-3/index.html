@@ -34,5 +34,8 @@
  <div id="toast"></div>
 </div>
 <div id="pauseScreen" class="screen hidden"><div class="panel compact"><div class="eyebrow">SERVICE PAUSED</div><h2>Take a break</h2><button id="resume" class="primary">RESUME</button><button id="restart" class="secondary">RESTART SERVICE</button><a href="../../index.html" class="back">← Game Hub</a></div></div>
+<script>
+(()=>{const button=document.getElementById("start"),loading=document.getElementById("loading");let timer;button.addEventListener("click",()=>{loading.classList.remove("hidden");loading.textContent="Starting 3D engine…";clearTimeout(timer);timer=setTimeout(()=>{if(!window.__bsk3StartHandlerRan){loading.textContent="3D engine did not initialise. Check your internet connection, then reload this page.";document.getElementById("menu").classList.remove("hidden");}},12000);});window.addEventListener("error",e=>{if(e.message||e.filename){loading.classList.remove("hidden");loading.textContent="Game script error: "+(e.message||"Unable to load 3D engine");}});window.addEventListener("unhandledrejection",e=>{loading.classList.remove("hidden");loading.textContent="Game startup error: "+(e.reason?.message||String(e.reason));});})();
+</script>
 <script type="module" src="./main.js"></script>
 </body></html>
