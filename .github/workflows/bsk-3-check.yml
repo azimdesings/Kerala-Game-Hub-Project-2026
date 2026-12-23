@@ -1,0 +1,27 @@
+name: BSK 3 checks
+on:
+  push:
+    paths:
+      - "games/bsk-3/**"
+      - "index.html"
+      - ".github/workflows/bsk-3-check.yml"
+  pull_request:
+    paths:
+      - "games/bsk-3/**"
+      - "index.html"
+jobs:
+  syntax-and-entry-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate game module syntax
+        run: node --input-type=module --check < games/bsk-3/main.js
+      - name: Verify simulator and hub links
+        run: |
+          grep -q 'games/bsk-3/index.html' index.html
+          grep -q 'games/kerala-open-world/assets/' games/bsk-3/main.js
+          grep -q 'indian-state-transport-bus.glb' games/bsk-3/main.js
+          grep -q 'kozhikode-terraprinter.com.glb' games/bsk-3/main.js
