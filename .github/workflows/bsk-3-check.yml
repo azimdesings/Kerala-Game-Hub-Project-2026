@@ -25,3 +25,5 @@ jobs:
           grep -q 'games/kerala-open-world/assets/' games/bsk-3/main.js
           grep -q 'indian-state-transport-bus.glb' games/bsk-3/main.js
           grep -q 'kozhikode-terraprinter.com.glb' games/bsk-3/main.js
+          grep -q 'const target=(keys.right?1:0)-(keys.left?1:0);' games/bsk-3/main.js
+          ! grep -q 'positions\[i\]=.0001' games/bsk-3/main.js
