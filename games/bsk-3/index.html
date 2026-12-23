@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071713">
+<title>BSK 3 | Kerala Bus Simulator</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="game" aria-label="BSK 3 three dimensional bus simulator"></canvas>
+<section id="menu" class="screen">
+ <div class="panel">
+  <div class="eyebrow">KERALA GAME HUB • SIMULATOR SERIES</div>
+  <h1>BSK <span>3</span></h1>
+  <p class="subtitle">KERALA BUS SIMULATOR</p>
+  <p class="intro">Take the wheel. Drive through a Kerala-inspired route, stop for passengers and complete your first service.</p>
+  <div class="stats"><div><b>01</b><small>ROUTE</small></div><div><b>3D</b><small>BUS MODEL</small></div><div><b>PC + MOBILE</b><small>CONTROLS</small></div></div>
+  <button id="start" class="primary">START DRIVING ↗</button>
+  <p class="hint">Landscape recommended on phones • Internet required for 3D engine and models</p>
+  <a href="../../index.html" class="back">← Back to Game Hub</a>
+ </div>
+</section>
+<div id="loading" class="loading hidden">Loading bus and Kerala environment…</div>
+<div id="hud" class="hidden">
+ <div class="top"><div class="brand">BSK 3 <span>• KOZHIKODE ROUTE</span></div><div class="top-actions"><button id="camera">CAM</button><button id="pause">Ⅱ</button><button id="full">⛶</button><button id="exit">EXIT</button></div></div>
+ <div class="mission"><b id="missionTitle">SERVICE 01</b><span id="missionText">Drive to the first bus stop</span></div>
+ <div class="speed"><strong id="speed">0</strong><small>KM/H</small><span id="gear">N</span></div>
+ <div class="bottom-left"><div class="route-dot"></div><span id="routeLabel">KOZHIKODE → FEROKE</span></div>
+ <div id="mobile">
+  <div class="steer"><button data-hold="left">◀</button><button data-hold="right">▶</button></div>
+  <div class="pedals"><button data-hold="horn" class="horn">HORN</button><button data-hold="brake" class="brake">BRAKE</button><button data-hold="throttle" class="go">ACCEL</button></div>
+ </div>
+ <div id="toast"></div>
+</div>
+<div id="pauseScreen" class="screen hidden"><div class="panel compact"><div class="eyebrow">SERVICE PAUSED</div><h2>Take a break</h2><button id="resume" class="primary">RESUME</button><button id="restart" class="secondary">RESTART SERVICE</button><a href="../../index.html" class="back">← Game Hub</a></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>
