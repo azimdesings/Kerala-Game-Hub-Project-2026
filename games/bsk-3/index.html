@@ -35,9 +35,31 @@
 </div>
 <div id="pauseScreen" class="screen hidden"><div class="panel compact"><div class="eyebrow">SERVICE PAUSED</div><h2>Take a break</h2><button id="resume" class="primary">RESUME</button><button id="restart" class="secondary">RESTART SERVICE</button><a href="../../index.html" class="back">← Game Hub</a></div></div>
 <script>
-(()=>{const button=document.getElementById("start"),loading=document.getElementById("loading");let timer;button.addEventListener("click",()=>{loading.classList.remove("hidden");loading.textContent="Starting 3D engine…";clearTimeout(timer);timer=setTimeout(()=>{if(!window.__bsk3StartHandlerRan){loading.textContent="3D engine did not initialise. Check your internet connection, then reload this page.";document.getElementById("menu").classList.remove("hidden");}},12000);});window.addEventListener("error",e=>{if(e.message||e.filename){loading.classList.remove("hidden");loading.textContent="Game script error: "+(e.message||"Unable to load 3D engine");}});window.addEventListener("unhandledrejection",e=>{loading.classList.remove("hidden");loading.textContent="Game startup error: "+(e.reason?.message||String(e.reason));});})();
+(()=>{
+ const button=document.getElementById("start"),loading=document.getElementById("loading");
+ let timer;
+ const report=message=>{loading.classList.remove("hidden");loading.textContent=message;};
+ button.addEventListener("click",()=>{
+  report("Checking the 3D engine and loading the bus…");
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+   if(window.__bsk3MainReady)return;
+   if(window.__bsk3BabylonError)report("Babylon engine CDN failed to load. Other websites can work while this specific CDN is unavailable or blocked.");
+   else if(!window.BABYLON)report("Babylon engine script did not load from cdn.babylonjs.com. This is a specific script-host issue, not a general internet check.");
+   else report("BSK 3 main.js did not initialise. Check the game script request or browser console; this is not being labelled as an internet outage.");
+  },10000);
+ });
+ window.addEventListener("error",e=>{
+  if(e.target&&e.target.tagName==="SCRIPT"){
+   const src=e.target.src||"unknown script";
+   if(src.includes("babylon"))window.__bsk3BabylonError=true;
+   report("Could not load game dependency: "+src);
+  }else if(e.message){report("Game script error: "+e.message);}
+ },true);
+ window.addEventListener("unhandledrejection",e=>report("Game startup error: "+(e.reason?.message||String(e.reason))));
+})();
 </script>
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
-<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
-<script defer src="./main.js?v=umd-20261223"></script>
+<script src="https://cdn.babylonjs.com/v7.54.3/babylon.js" onload="window.__bsk3BabylonLoaded=true" onerror="window.__bsk3BabylonError=true"></script>
+<script src="https://cdn.babylonjs.com/v7.54.3/loaders/babylonjs.loaders.min.js" onload="window.__bsk3LoaderLoaded=true" onerror="window.__bsk3LoaderError=true"></script>
+<script defer src="./main.js?v=diagnostic-20261223" onerror="document.getElementById('loading').textContent='BSK 3 main.js could not be downloaded from GitHub Pages.'"></script>
 </body></html>
