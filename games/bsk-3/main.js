@@ -1,5 +1,4 @@
-import { Engine, Scene, Vector3, Color3, Color4, HemisphericLight, DirectionalLight, ArcRotateCamera, FollowCamera, MeshBuilder, StandardMaterial, PBRMaterial, SceneLoader, TransformNode, Quaternion, Scalar, FreeCamera } from "@babylonjs/core";
-import "@babylonjs/loaders/glTF/index.js";
+const { Engine, Scene, Vector3, Color3, Color4, HemisphericLight, DirectionalLight, ArcRotateCamera, FollowCamera, MeshBuilder, StandardMaterial, PBRMaterial, SceneLoader, TransformNode, Quaternion, Scalar, FreeCamera } = window.BABYLON;
 
 const canvas=document.getElementById("game");
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,adaptToDeviceRatio:true});
