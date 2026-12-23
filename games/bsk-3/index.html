@@ -37,7 +37,12 @@
 <script>
 (()=>{const button=document.getElementById("start"),loading=document.getElementById("loading");let timer;button.addEventListener("click",()=>{loading.classList.remove("hidden");loading.textContent="Starting 3D engine…";clearTimeout(timer);timer=setTimeout(()=>{if(!window.__bsk3StartHandlerRan){loading.textContent="3D engine did not initialise. Check your internet connection, then reload this page.";document.getElementById("menu").classList.remove("hidden");}},12000);});window.addEventListener("error",e=>{if(e.message||e.filename){loading.classList.remove("hidden");loading.textContent="Game script error: "+(e.message||"Unable to load 3D engine");}});window.addEventListener("unhandledrejection",e=>{loading.classList.remove("hidden");loading.textContent="Game startup error: "+(e.reason?.message||String(e.reason));});})();
 </script>
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
-<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+<script type="importmap">
+{"imports":{
+  "@babylonjs/core":"https://cdn.jsdelivr.net/npm/@babylonjs/core@7.54.3/index.js",
+  "@babylonjs/core/":"https://cdn.jsdelivr.net/npm/@babylonjs/core@7.54.3/",
+  "@babylonjs/loaders/":"https://cdn.jsdelivr.net/npm/@babylonjs/loaders@7.54.3/"
+}}
+</script>
 <script type="module" src="./main.js"></script>
 </body></html>
