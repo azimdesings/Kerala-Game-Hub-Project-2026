@@ -112,8 +112,12 @@ func _build_environment() -> void:
 		var road := _box(world_root, Vector3(9.5, 0.16, 9.2), Vector3(x, -0.02, z), asphalt, true)
 		road.rotation.y = -cos(float(i) * 0.12) * 0.055
 		_box(world_root, Vector3(0.13, 0.025, 4.2), Vector3(x, 0.075, z), line_mat)
+		_box(world_root, Vector3(0.10, 0.025, 9.0), Vector3(x - 4.35, 0.075, z), line_mat)
+		_box(world_root, Vector3(0.10, 0.025, 9.0), Vector3(x + 4.35, 0.075, z), line_mat)
 		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x - 4.95, 0.02, z), concrete)
 		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x + 4.95, 0.02, z), concrete)
+		if i % 4 == 0:
+			_make_streetlight(Vector3(x + 6.4, 0.0, z), concrete)
 
 	# Side lanes and junction widening.
 	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt, true)
@@ -154,13 +158,25 @@ func _build_environment() -> void:
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
 	_box(world_root, size, pos + Vector3(0, 1.75, 0), wall, true)
-	_box(world_root, Vector3(size.x + 0.9, 0.35, size.z + 0.9), pos + Vector3(0, 3.72, 0), roof)
+	var roof_left := _box(world_root, Vector3(size.x * 0.62, 0.28, size.z + 1.0), pos + Vector3(-size.x * 0.24, 3.95, 0), roof)
+	roof_left.rotation.z = deg_to_rad(-24.0)
+	var roof_right := _box(world_root, Vector3(size.x * 0.62, 0.28, size.z + 1.0), pos + Vector3(size.x * 0.24, 3.95, 0), roof)
+	roof_right.rotation.z = deg_to_rad(24.0)
 	_box(world_root, Vector3(1.5, 1.2, 0.12), pos + Vector3(-1.7, 1.8, -3.06), glass)
 	_box(world_root, Vector3(1.5, 1.2, 0.12), pos + Vector3(1.7, 1.8, -3.06), glass)
 	_box(world_root, Vector3(1.1, 2.1, 0.16), pos + Vector3(0, 1.05, -3.1), _mat(Color(0.25, 0.16, 0.10)))
+	_box(world_root, Vector3(2.8, 0.16, 1.2), pos + Vector3(0, 0.08, -3.55), concrete)
+	_box(world_root, Vector3(0.16, 2.4, 0.16), pos + Vector3(-3.0, 1.2, -3.35), concrete)
+	_box(world_root, Vector3(0.16, 2.4, 0.16), pos + Vector3(3.0, 1.2, -3.35), concrete)
 	if shop:
 		_box(world_root, Vector3(7.4, 0.22, 1.1), pos + Vector3(0, 3.0, -3.65), _mat(Color(0.72, 0.15, 0.10)))
 		_box(world_root, Vector3(0.7, 0.45, 0.08), pos + Vector3(0, 3.28, -3.73), _mat(Color(0.95, 0.86, 0.58)))
+
+func _make_streetlight(pos: Vector3, pole_mat: Material) -> void:
+	_cylinder(world_root, 0.09, 5.8, pos + Vector3(0, 2.9, 0), pole_mat)
+	var arm := _box(world_root, Vector3(1.5, 0.09, 0.09), pos + Vector3(-0.62, 5.65, 0), pole_mat)
+	arm.rotation.z = deg_to_rad(-8.0)
+	_box(world_root, Vector3(0.42, 0.16, 0.34), pos + Vector3(-1.25, 5.52, 0), _mat(Color(0.96, 0.82, 0.52), 0.35))
 
 func _make_palm(pos: Vector3, trunk: Material, leaf: Material, leaf2: Material) -> void:
 	var stem := _cylinder(world_root, 0.22, 7.0, pos + Vector3(0, 3.5, 0), trunk)
