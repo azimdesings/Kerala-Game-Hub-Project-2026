@@ -1,0 +1,208 @@
+extends Node3D
+
+const VehicleScript = preload("res://scripts/vehicle.gd")
+const UiScript = preload("res://scripts/mobile_ui.gd")
+
+var vehicle: CharacterBody3D
+var world_root: Node3D
+
+func _ready() -> void:
+	_build_environment()
+	_build_vehicle()
+	_build_lighting()
+	var ui = CanvasLayer.new()
+	ui.name = "MobileControls"
+	ui.set_script(UiScript)
+	add_child(ui)
+
+func _build_lighting() -> void:
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_energy = 1.15
+	sun.shadow_enabled = true
+	add_child(sun)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_SKY
+	e.sky = Sky.new()
+	e.sky.sky_material = ProceduralSkyMaterial.new()
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.68, 0.76, 0.82)
+	e.ambient_light_energy = 0.65
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment = e
+	add_child(env)
+
+func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	return m
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, collision: bool = false) -> Node3D:
+	var holder: Node3D
+	if collision:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = size
+		shape.shape = box_shape
+		body.add_child(shape)
+		holder = body
+	else:
+		holder = Node3D.new()
+	var mesh := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = size
+	mesh.mesh = box_mesh
+	mesh.material_override = material
+	holder.add_child(mesh)
+	holder.position = pos
+	parent.add_child(holder)
+	return holder
+
+func _cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var shape := CylinderMesh.new()
+	shape.top_radius = radius
+	shape.bottom_radius = radius
+	shape.height = height
+	mesh.mesh = shape
+	mesh.material_override = material
+	mesh.position = pos
+	parent.add_child(mesh)
+	return mesh
+
+func _build_environment() -> void:
+	world_root = Node3D.new()
+	world_root.name = "KeralaWorld"
+	add_child(world_root)
+
+	var grass := _mat(Color(0.22, 0.39, 0.20))
+	var grass_light := _mat(Color(0.31, 0.48, 0.24))
+	var asphalt := _mat(Color(0.105, 0.12, 0.13))
+	var line_mat := _mat(Color(0.92, 0.88, 0.69))
+	var concrete := _mat(Color(0.48, 0.48, 0.43))
+	var wall_a := _mat(Color(0.79, 0.67, 0.48))
+	var wall_b := _mat(Color(0.78, 0.75, 0.62))
+	var roof := _mat(Color(0.34, 0.17, 0.12))
+	var roof_blue := _mat(Color(0.20, 0.27, 0.31))
+	var trunk := _mat(Color(0.34, 0.22, 0.13))
+	var leaf := _mat(Color(0.12, 0.32, 0.14))
+	var leaf2 := _mat(Color(0.20, 0.40, 0.17))
+	var window_mat := _mat(Color(0.12, 0.24, 0.29), 0.35)
+
+	# Broad rolling green land, divided into low-cost terrain tiles.
+	_box(world_root, Vector3(420, 1.0, 420), Vector3(0, -0.65, 0), grass)
+	for i in range(12):
+		var hill := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = randf_range(13.0, 25.0)
+		sphere.height = sphere.radius * 0.55
+		hill.mesh = sphere
+		hill.material_override = grass_light
+		hill.position = Vector3(randf_range(-170, 170), -2.8, randf_range(-180, 180))
+		hill.scale = Vector3(1.8, 0.6, 1.2)
+		world_root.add_child(hill)
+
+	# Main Kerala road with a gentle bend made from connected road sections.
+	for i in range(28):
+		var z := 126.0 - float(i) * 9.0
+		var x := sin(float(i) * 0.12) * 5.5
+		var road := _box(world_root, Vector3(9.5, 0.16, 9.2), Vector3(x, -0.02, z), asphalt)
+		road.rotation.y = -cos(float(i) * 0.12) * 0.055
+		_box(world_root, Vector3(0.13, 0.025, 4.2), Vector3(x, 0.075, z), line_mat)
+		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x - 4.95, 0.02, z), concrete)
+		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x + 4.95, 0.02, z), concrete)
+
+	# Side lanes and junction widening.
+	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt)
+	for z in [-112.0, 70.0]:
+		_box(world_root, Vector3(22, 0.14, 16), Vector3(0, 0.0, z), asphalt)
+
+	# Paddy fields and village plots.
+	for side in [-1, 1]:
+		for i in range(8):
+			var z := -112.0 + float(i) * 31.0
+			var x := float(side) * randf_range(28.0, 75.0)
+			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, -0.18, z), grass_light)
+
+	# Kerala-style houses, shops and a small market cluster.
+	for i in range(18):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := -112.0 + float(i) * 12.8
+		var x := side * randf_range(12.5, 22.0)
+		_make_house(Vector3(x, 0, z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, i % 4 == 0)
+
+	# Coconut palms along the roadside and field edges.
+	for i in range(48):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := randf_range(-145.0, 145.0)
+		var x := side * randf_range(13.0, 95.0)
+		_make_palm(Vector3(x, 0, z), trunk, leaf, leaf2)
+
+	# Banana plant clusters.
+	for i in range(24):
+		var x := randf_range(-95.0, 95.0)
+		var z := randf_range(-145.0, 145.0)
+		_make_banana(Vector3(x, 0, z), trunk, leaf2)
+
+	# Bus stop shelter and market canopy.
+	_make_bus_stop(Vector3(8.0, 0.0, 8.0), concrete, roof_blue)
+	_make_market(Vector3(-15.0, 0.0, -42.0), wall_b, roof)
+
+func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, shop: bool) -> void:
+	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
+	_box(world_root, size, pos + Vector3(0, 1.75, 0), wall, true)
+	_box(world_root, Vector3(size.x + 0.9, 0.35, size.z + 0.9), pos + Vector3(0, 3.72, 0), roof)
+	_box(world_root, Vector3(1.5, 1.2, 0.12), pos + Vector3(-1.7, 1.8, -3.06), glass)
+	_box(world_root, Vector3(1.5, 1.2, 0.12), pos + Vector3(1.7, 1.8, -3.06), glass)
+	_box(world_root, Vector3(1.1, 2.1, 0.16), pos + Vector3(0, 1.05, -3.1), _mat(Color(0.25, 0.16, 0.10)))
+	if shop:
+		_box(world_root, Vector3(7.4, 0.22, 1.1), pos + Vector3(0, 3.0, -3.65), _mat(Color(0.72, 0.15, 0.10)))
+		_box(world_root, Vector3(0.7, 0.45, 0.08), pos + Vector3(0, 3.28, -3.73), _mat(Color(0.95, 0.86, 0.58)))
+
+func _make_palm(pos: Vector3, trunk: Material, leaf: Material, leaf2: Material) -> void:
+	var stem := _cylinder(world_root, 0.22, 7.0, pos + Vector3(0, 3.5, 0), trunk)
+	stem.rotation_degrees.z = randf_range(-7.0, 7.0)
+	for j in range(7):
+		var frond := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.34, 0.12, randf_range(3.8, 5.2))
+		frond.mesh = b
+		frond.material_override = leaf if j % 2 == 0 else leaf2
+		frond.position = pos + Vector3(0, 6.8, 0)
+		frond.rotation_degrees = Vector3(-25.0, float(j) * 51.4, randf_range(-12, 12))
+		world_root.add_child(frond)
+
+func _make_banana(pos: Vector3, trunk: Material, leaf: Material) -> void:
+	_cylinder(world_root, 0.16, 2.5, pos + Vector3(0, 1.25, 0), trunk)
+	for j in range(5):
+		var l := MeshInstance3D.new()
+		var m := BoxMesh.new()
+		m.size = Vector3(0.22, 0.08, 2.8)
+		l.mesh = m
+		l.material_override = leaf
+		l.position = pos + Vector3(0, 2.3, 0)
+		l.rotation_degrees = Vector3(-25, float(j) * 72, randf_range(-18, 18))
+		world_root.add_child(l)
+
+func _make_bus_stop(pos: Vector3, concrete: Material, roof: Material) -> void:
+	_box(world_root, Vector3(5.0, 0.2, 2.5), pos + Vector3(0, 0.1, 0), concrete, true)
+	for x in [-2.0, 2.0]:
+		_box(world_root, Vector3(0.18, 2.5, 0.18), pos + Vector3(x, 1.35, 0), concrete, true)
+	_box(world_root, Vector3(5.5, 0.25, 3.0), pos + Vector3(0, 2.7, 0), roof, true)
+	_box(world_root, Vector3(0.12, 1.1, 0.12), pos + Vector3(0, 1.3, -1.5), concrete)
+
+func _make_market(pos: Vector3, wall: Material, roof: Material) -> void:
+	_box(world_root, Vector3(12, 3.8, 7), pos + Vector3(0, 1.9, 0), wall, true)
+	_box(world_root, Vector3(12.8, 0.35, 7.8), pos + Vector3(0, 3.95, 0), roof)
+	for i in range(3):
+		_box(world_root, Vector3(2.4, 1.3, 0.14), pos + Vector3(-3.5 + float(i) * 3.5, 2.0, -3.58), _mat(Color(0.13, 0.25, 0.28)))
+
+func _build_vehicle() -> void:
+	vehicle = CharacterBody3D.new()
+	vehicle.name = "PlayerVehicle"
+	vehicle.set_script(VehicleScript)
+	vehicle.position = Vector3(0, 1.2, 98)
+	add_child(vehicle)
