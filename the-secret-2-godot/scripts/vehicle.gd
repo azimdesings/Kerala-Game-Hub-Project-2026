@@ -38,6 +38,20 @@ func _build_vehicle_mesh() -> void:
 	_add_box(visual, Vector3(1.82, 0.85, 2.1), Vector3(0, 1.55, 0.25), Color(0.13, 0.36, 0.57))
 	_add_box(visual, Vector3(1.55, 0.55, 0.08), Vector3(0, 1.6, -0.84), Color(0.12, 0.23, 0.28))
 	_add_box(visual, Vector3(1.55, 0.48, 0.08), Vector3(0, 1.6, 1.34), Color(0.12, 0.23, 0.28))
+	# Side glazing, mirrors, bumpers and front/rear lighting.
+	for side in [-1.0, 1.0]:
+		_add_box(visual, Vector3(0.07, 0.52, 1.22), Vector3(side * 0.93, 1.58, 0.20), Color(0.055, 0.13, 0.17))
+		_add_box(visual, Vector3(0.22, 0.16, 0.30), Vector3(side * 1.08, 1.43, -0.78), Color(0.10, 0.13, 0.15))
+		_add_box(visual, Vector3(0.10, 0.12, 3.0), Vector3(side * 0.99, 1.15, 0.0), Color(0.72, 0.76, 0.78))
+	_add_box(visual, Vector3(1.65, 0.20, 0.22), Vector3(0, 0.52, -2.02), Color(0.10, 0.12, 0.13))
+	_add_box(visual, Vector3(1.65, 0.20, 0.22), Vector3(0, 0.52, 2.02), Color(0.10, 0.12, 0.13))
+	for x in [-0.68, 0.68]:
+		_add_box(visual, Vector3(0.42, 0.22, 0.10), Vector3(x, 1.02, -2.03), Color(0.94, 0.91, 0.72))
+		_add_box(visual, Vector3(0.38, 0.20, 0.10), Vector3(x, 1.02, 2.03), Color(0.78, 0.08, 0.055))
+	_add_box(visual, Vector3(0.82, 0.32, 0.10), Vector3(0, 0.88, -2.04), Color(0.08, 0.10, 0.11))
+	# Roof rails give the SUV a more finished silhouette.
+	for x in [-0.72, 0.72]:
+		_add_box(visual, Vector3(0.08, 0.08, 2.55), Vector3(x, 2.02, 0.18), Color(0.20, 0.22, 0.24))
 	for x in [-1.03, 1.03]:
 		for z in [-1.25, 1.25]:
 			var wheel := MeshInstance3D.new()
