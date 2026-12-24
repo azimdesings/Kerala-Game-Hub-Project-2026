@@ -93,7 +93,7 @@ func _build_environment() -> void:
 	var window_mat := _mat(Color(0.12, 0.24, 0.29), 0.35)
 
 	# Broad rolling green land, divided into low-cost terrain tiles.
-	_box(world_root, Vector3(420, 1.0, 420), Vector3(0, -0.65, 0), grass)
+	_box(world_root, Vector3(420, 0.5, 420), Vector3(0, -0.25, 0), grass, true)
 	for i in range(12):
 		var hill := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
