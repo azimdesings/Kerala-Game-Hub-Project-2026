@@ -109,19 +109,22 @@ func _build_environment() -> void:
 		hill.scale = Vector3(1.8, 0.6, 1.2)
 		world_root.add_child(hill)
 
-	# Main Kerala road with a gentle bend made from connected road sections.
+	# Winding Kerala ghat road: connected road pieces follow rolling uphill and downhill grades.
 	for i in range(28):
 		var z := 126.0 - float(i) * 9.0
 		var x := sin(float(i) * 0.12) * 5.5
-		var road := _box(world_root, Vector3(9.5, 0.16, 9.2), Vector3(x, -0.02, z), asphalt, true)
-		road.rotation.y = -cos(float(i) * 0.12) * 0.055
-		_box(world_root, Vector3(0.13, 0.025, 4.2), Vector3(x, 0.075, z), line_mat)
-		_box(world_root, Vector3(0.10, 0.025, 9.0), Vector3(x - 4.35, 0.075, z), line_mat)
-		_box(world_root, Vector3(0.10, 0.025, 9.0), Vector3(x + 4.35, 0.075, z), line_mat)
-		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x - 4.95, 0.02, z), concrete)
-		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x + 4.95, 0.02, z), concrete)
+		var road_group := Node3D.new()
+		road_group.position = Vector3(x, _road_height(z), z)
+		road_group.rotation = Vector3(-atan(_road_grade(z)), -cos(float(i) * 0.12) * 0.055, 0.0)
+		world_root.add_child(road_group)
+		_box(road_group, Vector3(9.5, 0.16, 9.2), Vector3.ZERO, asphalt, true)
+		_box(road_group, Vector3(0.13, 0.025, 4.2), Vector3(0, 0.095, 0), line_mat)
+		_box(road_group, Vector3(0.10, 0.025, 9.0), Vector3(-4.35, 0.095, 0), line_mat)
+		_box(road_group, Vector3(0.10, 0.025, 9.0), Vector3(4.35, 0.095, 0), line_mat)
+		_box(road_group, Vector3(0.22, 0.16, 9.2), Vector3(-4.95, -0.02, 0), concrete)
+		_box(road_group, Vector3(0.22, 0.16, 9.2), Vector3(4.95, -0.02, 0), concrete)
 		if i % 4 == 0:
-			_make_streetlight(Vector3(x + 6.4, 0.0, z), concrete)
+			_make_streetlight(Vector3(x + 6.4, _road_height(z), z), concrete)
 
 	# Side lanes and junction widening.
 	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt, true)
@@ -158,6 +161,14 @@ func _build_environment() -> void:
 	# Bus stop shelter and market canopy.
 	_make_bus_stop(Vector3(8.0, 0.0, 8.0), concrete, roof_blue)
 	_make_market(Vector3(-15.0, 0.0, -42.0), wall_b, roof)
+
+func _road_height(z: float) -> float:
+	var distance := 126.0 - z
+	return 5.0 * sin(distance / 43.0) + 2.0 * sin(distance / 21.0)
+
+func _road_grade(z: float) -> float:
+	var distance := 126.0 - z
+	return -(5.0 / 43.0) * cos(distance / 43.0) - (2.0 / 21.0) * cos(distance / 21.0)
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
@@ -224,5 +235,5 @@ func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.set_script(VehicleScript)
-	vehicle.position = Vector3(0, 0.12, 98)
+	vehicle.position = Vector3(0, _road_height(98.0) + 0.25, 98)
 	add_child(vehicle)
