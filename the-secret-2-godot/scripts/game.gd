@@ -109,16 +109,16 @@ func _build_environment() -> void:
 	for i in range(28):
 		var z := 126.0 - float(i) * 9.0
 		var x := sin(float(i) * 0.12) * 5.5
-		var road := _box(world_root, Vector3(9.5, 0.16, 9.2), Vector3(x, -0.02, z), asphalt)
+		var road := _box(world_root, Vector3(9.5, 0.16, 9.2), Vector3(x, -0.02, z), asphalt, true)
 		road.rotation.y = -cos(float(i) * 0.12) * 0.055
 		_box(world_root, Vector3(0.13, 0.025, 4.2), Vector3(x, 0.075, z), line_mat)
 		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x - 4.95, 0.02, z), concrete)
 		_box(world_root, Vector3(0.22, 0.16, 9.2), Vector3(x + 4.95, 0.02, z), concrete)
 
 	# Side lanes and junction widening.
-	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt)
+	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt, true)
 	for z in [-112.0, 70.0]:
-		_box(world_root, Vector3(22, 0.14, 16), Vector3(0, 0.0, z), asphalt)
+		_box(world_root, Vector3(22, 0.14, 16), Vector3(0, 0.0, z), asphalt, true)
 
 	# Paddy fields and village plots.
 	for side in [-1, 1]:
@@ -204,5 +204,5 @@ func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.set_script(VehicleScript)
-	vehicle.position = Vector3(0, 1.2, 98)
+	vehicle.position = Vector3(0, 0.12, 98)
 	add_child(vehicle)
