@@ -28,7 +28,11 @@ func _build_lighting() -> void:
 	e.sky.sky_material = ProceduralSkyMaterial.new()
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.68, 0.76, 0.82)
-	e.ambient_light_energy = 0.65
+	e.ambient_light_energy = 0.8
+	e.tonemap_exposure = 1.08
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.66, 0.77, 0.78)
+	e.fog_density = 0.0012
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	add_child(env)
