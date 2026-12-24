@@ -1,0 +1,40 @@
+{
+  "status": "blocked_missing_project_and_runtime_access",
+  "summary": "Cannot inspect the existing project, verify GLB/GLTF asset paths, or test Babylon.js gameplay and console output because no workspace files, 3D assets, or browser/execution tools are available in this environment.",
+  "identified_gaps": [
+    {
+      "gap": "No access to existing project files",
+      "impact": "Cannot inspect your current folder structure, Babylon.js setup, or existing modules before making changes, which prevents guaranteeing compatibility with working features."
+    },
+    {
+      "gap": "No access to GLB/GLTF models and texture assets",
+      "impact": "Cannot verify asset paths, inspect mesh node names (such as wheel pivots, steering wheel, doors, brake/indicator light meshes), or replace placeholder geometry with real 3D models."
+    },
+    {
+      "gap": "No WebGL/browser or terminal execution environment",
+      "impact": "Cannot run the app, check for console errors, or test steering, acceleration, braking, suspension grounding, traffic AI, and collision detection."
+    }
+  ],
+  "required_from_user": [
+    "Paste your existing project file tree and relevant source files (HTML, JavaScript/TypeScript modules, package.json, or build configuration).",
+    "Provide the exact asset paths and internal node/material names for your GLB/GLTF models (KSRTC and private buses, cars, autos, bikes, pedestrians, Kerala buildings, trees, and road/signage assets).",
+    "Confirm the Babylon.js version and physics plugin you want to use (for example, Havok Physics or Ammo.js) along with your target mobile/PC performance constraints.",
+    "Run any generated code updates locally in your browser/dev server and share any console errors or physics tuning feedback so they can be verified and fixed iteratively."
+  ],
+  "proposed_module_architecture": {
+    "core": [
+      "EngineSetup: Babylon.js Engine/Scene initialization, dynamic hardware scaling for Android and PC, landscape orientation and fullscreen handling",
+      "AssetManifestAndLoader: Centralized path validation and async GLB/GLTF loading with explicit error handling",
+      "KeralaEnvironment: Road network graph, terrain, vegetation instancing (coconut, rubber, paddy), Kerala buildings, Malayalam signboards, streetlights, and day/night lighting cycle"
+    ],
+    "vehicles_and_physics": [
+      "BusPhysicsController: Raycast or physics-joint vehicle suspension, realistic bus dimensions and turning radius, forward/reverse gears, handbrake, and road-grounding tuning",
+      "BusInteractiveSystems: Door animations, working headlights, brake lights, reverse lights, turn indicators, mirrors, and interior/exterior camera switching",
+      "TrafficAndPedestrians: Road-lane spline/waypoint following, obstacle-detection braking, road-constrained spawning, and sidewalk pedestrian movement"
+    ],
+    "ui_and_controls": [
+      "InputController: Unified keyboard and landscape mobile touch controls (steering wheel or tilt/buttons, accelerator, brake, reverse, gear selector)",
+      "ResponsiveHUD: Speed, gear, indicator states, camera toggle, fullscreen button, and pause menu"
+    ]
+  }
+}
