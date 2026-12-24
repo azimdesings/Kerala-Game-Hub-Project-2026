@@ -22,7 +22,7 @@ function field(x,z,w,d,color){const f=MeshBuilder.CreateGround("paddy-field",{wi
 for(let z=-280;z<300;z+=95){field(-105,z,110,72,"#719b54");field(115,z+35,120,82,"#6b9650");}
 const assetRoot="../../kerala-open-world/assets/";
 const modelRoot="https://raw.githubusercontent.com/azimdesings/Kerala-Game-Hub-Project-2026/main/games/kerala-open-world/assets/";
-let busRoot=null,busMeshes=[],buildingBounds=[],drivableRoadLength=760,busPosition=new Vector3(0,0,-205),heading=0,speed=0,steer=0,paused=false,started=false,cameraMode=0,routeStop=0,serviceTime=0;
+let busRoot=null,busMeshes=[],buildingBounds=[],drivableRoadLength=760,busPosition=new Vector3(0,0,0),busSpawnPosition=new Vector3(0,0,0),roadAxis="z",roadHeading=0,heading=0,speed=0,steer=0,paused=false,started=false,cameraMode=0,routeStop=0,serviceTime=0;
 const keys={forward:false,reverse:false,left:false,right:false,brake:false,horn:false};
 let camera,cockpit=null;
 function makeCamera(){camera=new FollowCamera("chase-camera",new Vector3(0,5,-12),scene);camera.radius=17;camera.heightOffset=5.2;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=12;camera.lockedTarget=busRoot||ground;scene.activeCamera=camera;camera.attachControl(canvas,true);}
@@ -63,12 +63,17 @@ async function loadEnvironment(){
   mapRoot.computeWorldMatrix(true);
   for(const m of renderable){m.isPickable=false;m.receiveShadows=true;m.computeWorldMatrix(true);}
   rb=road.getBoundingInfo().boundingBox;
-  const roadWidth=rb.maximumWorld.x-rb.minimumWorld.x,roadLength=rb.maximumWorld.z-rb.minimumWorld.z;
-  if(roadWidth<5||roadLength<250)throw new Error("Detected road mesh does not cover the bus route");
-  // Keep the driving lane comfortably wide for the bus and place the spawn
-  // point on the centreline, within the measured road length.
+  const roadSpanX=rb.maximumWorld.x-rb.minimumWorld.x,roadSpanZ=rb.maximumWorld.z-rb.minimumWorld.z;
+  const roadWidth=Math.min(roadSpanX,roadSpanZ),roadLength=Math.max(roadSpanX,roadSpanZ);
+  if(roadWidth<5||roadLength<25)throw new Error("Detected road mesh has invalid dimensions");
+  // Spawn at the measured road mesh centre, never at a guessed offset.
+  // Follow the road's dominant horizontal axis for initial travel direction.
+  roadAxis=roadSpanX>roadSpanZ?"x":"z";
+  roadHeading=roadAxis==="x"?Math.PI/2:0;
   drivableRoadLength=roadLength;
-  busPosition.set(0,0,-Math.min(205,Math.max(90,roadLength*.32)));
+  busSpawnPosition.set((rb.minimumWorld.x+rb.maximumWorld.x)/2,0,(rb.minimumWorld.z+rb.maximumWorld.z)/2);
+  busPosition.copyFrom(busSpawnPosition);
+  heading=roadHeading;
   // Cache solid building footprints for deterministic vehicle collision.
   const namedBuildings=renderable.filter(m=>/(building|house|home|shop|mall|office|hotel|school|hospital|station|temple|mosque|church|garage|warehouse)/i.test(m.name||""));
   const fallbackBuildings=namedBuildings.length?namedBuildings:renderable.filter(m=>{
@@ -90,7 +95,7 @@ async function loadEnvironment(){
 function showToast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove("show"),2300);}
 function setHud(){document.getElementById("speed").textContent=Math.round(Math.abs(speed)*3.6);document.getElementById("gear").textContent=speed<-.15?"R":speed>.15?"D":"N";}
 function updateMission(){const text=document.getElementById("missionText");const title=document.getElementById("missionTitle");if(routeStop===0){title.textContent="SERVICE 01";text.textContent="Drive to the first bus stop";}else if(routeStop===1){title.textContent="PASSENGERS";text.textContent="Passenger pickup complete • Continue route";}else{text.textContent="Route complete • Service earnings ₹850";title.textContent="SERVICE COMPLETE";}}
-function resetBus(){busPosition.set(0,0,-Math.min(205,Math.max(90,drivableRoadLength*.32)));heading=0;speed=0;steer=0;if(busRoot){busRoot.position.copyFrom(busPosition);busRoot.rotation.y=0;}routeStop=0;updateMission();showToast("Service restarted");}
+function resetBus(){busPosition.copyFrom(busSpawnPosition);heading=roadHeading;speed=0;steer=0;if(busRoot){busRoot.position.copyFrom(busPosition);busRoot.rotation.y=0;}routeStop=0;updateMission();showToast("Service restarted");}
 function hitsBuilding(pos){
  const halfW=2.05,halfL=5.8;
  for(const b of buildingBounds){
@@ -98,7 +103,7 @@ function hitsBuilding(pos){
  }
  return null;
 }
-function drive(dt){const accel=keys.forward?5.6:0;const braking=keys.brake?11:0;if(accel)speed+=accel*dt;if(keys.reverse)speed-=4.2*dt;if(braking)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-braking*dt);if(!keys.forward&&!keys.reverse&&!keys.brake)speed*=Math.exp(-.19*dt);speed=Scalar.Clamp(speed,-4.5,22);const target=(keys.right?1:0)-(keys.left?1:0);steer+=(target-steer)*Math.min(1,dt*4.5);const yawRate=(speed/5.8)*Math.tan(steer*.32);const nextHeading=heading+yawRate*dt;const next=new Vector3(busPosition.x+Math.sin(nextHeading)*speed*dt,0,busPosition.z+Math.cos(nextHeading)*speed*dt);const roadHalfWidth=10.0;const roadLimit=Math.max(roadHalfWidth-2.2,2);const insideRoad=Math.abs(next.x)<=roadLimit&&Math.abs(next.z)<=Math.min(370,drivableRoadLength*.49);const obstacle=hitsBuilding(next);if(insideRoad&&!obstacle){heading=nextHeading;busPosition=next;}else{speed=0;if(obstacle){showToast("Building collision • Road blocked");}else{showToast("Stay on the road");}}if(busRoot){busRoot.position.x=busPosition.x;busRoot.position.z=busPosition.z;busRoot.rotation.y=heading;}if(routeStop===0&&busPosition.z>-32){routeStop=1;updateMission();showToast("Bus stop reached • Passengers boarded");}if(routeStop===1&&busPosition.z>175){routeStop=2;updateMission();showToast("Route completed • ₹850 earned");}setHud();}
+function drive(dt){const accel=keys.forward?5.6:0;const braking=keys.brake?11:0;if(accel)speed+=accel*dt;if(keys.reverse)speed-=4.2*dt;if(braking)speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-braking*dt);if(!keys.forward&&!keys.reverse&&!keys.brake)speed*=Math.exp(-.19*dt);speed=Scalar.Clamp(speed,-4.5,22);const target=(keys.right?1:0)-(keys.left?1:0);steer+=(target-steer)*Math.min(1,dt*4.5);const yawRate=(speed/5.8)*Math.tan(steer*.32);const nextHeading=heading+yawRate*dt;const next=new Vector3(busPosition.x+Math.sin(nextHeading)*speed*dt,0,busPosition.z+Math.cos(nextHeading)*speed*dt);const roadHalfWidth=Math.max(roadWidthForDrive(),10);const roadLimit=Math.max(roadHalfWidth/2-2.2,2);const crossAxis=roadAxis==="x"?next.z-busSpawnPosition.z:next.x-busSpawnPosition.x;const alongAxis=roadAxis==="x"?next.x-busSpawnPosition.x:next.z-busSpawnPosition.z;const insideRoad=Math.abs(crossAxis)<=roadLimit&&Math.abs(alongAxis)<=Math.min(drivableRoadLength*.49,370);const obstacle=hitsBuilding(next);if(insideRoad&&!obstacle){heading=nextHeading;busPosition=next;}else{speed=0;if(obstacle){showToast("Building collision • Road blocked");}else{showToast("Stay on the road");}}if(busRoot){busRoot.position.x=busPosition.x;busRoot.position.z=busPosition.z;busRoot.rotation.y=heading;}const routeProgress=roadAxis==="x"?busPosition.x-busSpawnPosition.x:busPosition.z-busSpawnPosition.z;if(routeStop===0&&routeProgress>Math.min(170,drivableRoadLength*.22)){routeStop=1;updateMission();showToast("Bus stop reached • Passengers boarded");}if(routeStop===1&&routeProgress>Math.min(330,drivableRoadLength*.43)){routeStop=2;updateMission();showToast("Route completed • ₹850 earned");}setHud();}
 function animate(){engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);if(started&&!paused)drive(dt);scene.render();});}
 function bindHold(){document.querySelectorAll("[data-hold]").forEach(b=>{const k=b.dataset.hold==="throttle"?"forward":b.dataset.hold;const on=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);keys[k]=true;};const off=e=>{e.preventDefault();keys[k]=false;};b.addEventListener("pointerdown",on);["pointerup","pointercancel"].forEach(ev=>b.addEventListener(ev,off));});}
 function bindInput(){window.addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();if(e.key==="w"||e.key==="ArrowUp")keys.forward=true;if(e.key==="s"||e.key==="ArrowDown")keys.reverse=true;if(e.key==="a"||e.key==="ArrowLeft")keys.left=true;if(e.key==="d"||e.key==="ArrowRight")keys.right=true;if(e.key===" "||e.key==="b")keys.brake=true;if(e.key.toLowerCase()==="h")keys.horn=true;if(e.key==="Escape")togglePause();});window.addEventListener("keyup",e=>{if(e.key==="w"||e.key==="ArrowUp")keys.forward=false;if(e.key==="s"||e.key==="ArrowDown")keys.reverse=false;if(e.key==="a"||e.key==="ArrowLeft")keys.left=false;if(e.key==="d"||e.key==="ArrowRight")keys.right=false;if(e.key===" "||e.key==="b")keys.brake=false;if(e.key.toLowerCase()==="h")keys.horn=false;});}
