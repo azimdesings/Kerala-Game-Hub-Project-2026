@@ -12,7 +12,7 @@ var camera: Camera3D
 var visual: Node3D
 
 func _ready() -> void:
-	floor_snap_length = 0.5
+	floor_snap_length = 1.2
 	_build_vehicle_mesh()
 	_build_camera()
 
@@ -34,41 +34,40 @@ func _add_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void
 func _build_vehicle_mesh() -> void:
 	visual = Node3D.new()
 	add_child(visual)
-	_add_box(visual, Vector3(2.0, 0.72, 4.0), Vector3(0, 0.85, 0), Color(0.12, 0.32, 0.55))
-	_add_box(visual, Vector3(1.82, 0.85, 2.1), Vector3(0, 1.55, 0.25), Color(0.13, 0.36, 0.57))
-	_add_box(visual, Vector3(1.55, 0.55, 0.08), Vector3(0, 1.6, -0.84), Color(0.12, 0.23, 0.28))
-	_add_box(visual, Vector3(1.55, 0.48, 0.08), Vector3(0, 1.6, 1.34), Color(0.12, 0.23, 0.28))
-	# Side glazing, mirrors, bumpers and front/rear lighting.
+
+	# Temporary prototype: one solid rectangular body and four chunky wheels.
+	_add_box(visual, Vector3(1.9, 0.8, 3.5), Vector3(0, 0.88, 0), Color(0.16, 0.36, 0.62))
+	_add_box(visual, Vector3(1.72, 0.10, 3.25), Vector3(0, 1.33, 0), Color(0.20, 0.42, 0.68))
+
 	for side in [-1.0, 1.0]:
-		_add_box(visual, Vector3(0.07, 0.52, 1.22), Vector3(side * 0.93, 1.58, 0.20), Color(0.055, 0.13, 0.17))
-		_add_box(visual, Vector3(0.22, 0.16, 0.30), Vector3(side * 1.08, 1.43, -0.78), Color(0.10, 0.13, 0.15))
-		_add_box(visual, Vector3(0.10, 0.12, 3.0), Vector3(side * 0.99, 1.15, 0.0), Color(0.72, 0.76, 0.78))
-	_add_box(visual, Vector3(1.65, 0.20, 0.22), Vector3(0, 0.52, -2.02), Color(0.10, 0.12, 0.13))
-	_add_box(visual, Vector3(1.65, 0.20, 0.22), Vector3(0, 0.52, 2.02), Color(0.10, 0.12, 0.13))
-	for x in [-0.68, 0.68]:
-		_add_box(visual, Vector3(0.42, 0.22, 0.10), Vector3(x, 1.02, -2.03), Color(0.94, 0.91, 0.72))
-		_add_box(visual, Vector3(0.38, 0.20, 0.10), Vector3(x, 1.02, 2.03), Color(0.78, 0.08, 0.055))
-	_add_box(visual, Vector3(0.82, 0.32, 0.10), Vector3(0, 0.88, -2.04), Color(0.08, 0.10, 0.11))
-	# Roof rails give the SUV a more finished silhouette.
-	for x in [-0.72, 0.72]:
-		_add_box(visual, Vector3(0.08, 0.08, 2.55), Vector3(x, 2.02, 0.18), Color(0.20, 0.22, 0.24))
-	for x in [-1.03, 1.03]:
-		for z in [-1.25, 1.25]:
+		for z in [-1.18, 1.18]:
 			var wheel := MeshInstance3D.new()
 			var wm := CylinderMesh.new()
-			wm.top_radius = 0.42
-			wm.bottom_radius = 0.42
-			wm.height = 0.25
+			wm.top_radius = 0.43
+			wm.bottom_radius = 0.43
+			wm.height = 0.32
 			wheel.mesh = wm
-			wheel.material_override = _mat(Color(0.045, 0.045, 0.05))
-			wheel.position = Vector3(x, 0.43, z)
+			wheel.material_override = _mat(Color(0.035, 0.035, 0.04))
+			wheel.position = Vector3(side * 1.0, 0.48, z)
 			wheel.rotation_degrees.z = 90
 			visual.add_child(wheel)
+
+			var hub := MeshInstance3D.new()
+			var hm := CylinderMesh.new()
+			hm.top_radius = 0.19
+			hm.bottom_radius = 0.19
+			hm.height = 0.34
+			hub.mesh = hm
+			hub.material_override = _mat(Color(0.58, 0.60, 0.63), 0.35)
+			hub.position = wheel.position
+			hub.rotation_degrees.z = 90
+			visual.add_child(hub)
+
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.0, 1.8, 4.0)
+	shape.size = Vector3(1.9, 0.9, 3.5)
 	collision.shape = shape
-	collision.position = Vector3(0, 0.9, 0)
+	collision.position = Vector3(0, 0.88, 0)
 	add_child(collision)
 
 func _build_camera() -> void:
@@ -99,7 +98,9 @@ func _physics_process(delta: float) -> void:
 	velocity.z = -cos(rotation.y) * speed
 	velocity.y -= 22.0 * delta
 	move_and_slide()
-	global_position.y = max(global_position.y, 0.06)
+
+	# Do not clamp the vehicle to y=0: the ghat road has sections below sea-level origin.
+	# Gravity and floor collision keep it on the sloped road while descending.
 
 	if camera:
 		var target := global_position + global_transform.basis * Vector3(0, 4.0, 8.2)
