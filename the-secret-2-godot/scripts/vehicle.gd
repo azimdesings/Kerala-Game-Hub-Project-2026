@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = -cos(rotation.y) * speed
 	velocity.y -= 22.0 * delta
 	move_and_slide()
-	global_position.y = max(global_position.y, 0.65)
+	global_position.y = max(global_position.y, 0.06)
 
 	if camera:
 		var target := global_position + global_transform.basis * Vector3(0, 4.0, 8.2)
