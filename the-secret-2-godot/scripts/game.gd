@@ -125,9 +125,9 @@ func _build_environment() -> void:
 		_box(road_group, Vector3(10.5, 0.16, 20.2), Vector3.ZERO, asphalt, true)
 		_box(road_group, Vector3(0.13, 0.025, 9.0), Vector3(0, 0.095, 0), line_mat)
 		_box(road_group, Vector3(0.10, 0.025, 19.5), Vector3(-4.35, 0.095, 0), line_mat)
-		_box(road_group, Vector3(0.10, 0.025, 9.0), Vector3(4.35, 0.095, 0), line_mat)
+		_box(road_group, Vector3(0.10, 0.025, 19.5), Vector3(4.35, 0.095, 0), line_mat)
 		_box(road_group, Vector3(0.22, 0.16, 20.2), Vector3(-4.95, -0.02, 0), concrete)
-		_box(road_group, Vector3(0.22, 0.16, 9.2), Vector3(4.95, -0.02, 0), concrete)
+		_box(road_group, Vector3(0.22, 0.16, 20.2), Vector3(4.95, -0.02, 0), concrete)
 		if i % 3 == 0:
 			_make_road_reflector(road_group, Vector3(-5.35, 0.58, 0), reflector_white, reflector_red)
 			_make_road_reflector(road_group, Vector3(5.35, 0.58, 0), reflector_white, reflector_red)
