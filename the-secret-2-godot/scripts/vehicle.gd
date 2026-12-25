@@ -84,13 +84,17 @@ func _build_vehicle_mesh() -> void:
 	add_child(collision)
 
 func _build_camera() -> void:
+	# Keep the gameplay camera on the scene root, not under the physics body.
+	# This avoids inheriting vehicle transforms during Android startup.
 	camera = Camera3D.new()
-	camera.current = true
+	camera.name = "GameplayCamera"
 	camera.fov = 72
-	camera.position = Vector3(0, 4.4, 8.5)
-	add_child(camera)
+	camera.near = 0.05
+	camera.far = 6000.0
+	get_tree().current_scene.add_child(camera)
+	camera.global_position = global_position + Vector3(0, 5.0, 11.0)
+	camera.look_at(global_position + Vector3(0, 1.0, -6.0), Vector3.UP)
 	camera.make_current()
-	camera.look_at(global_position + Vector3(0, 1.2, -5.0), Vector3.UP)
 
 func _physics_process(delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
@@ -121,9 +125,9 @@ func _physics_process(delta: float) -> void:
 		wheel_meshes[i].rotation.x -= speed * delta / WHEEL_RADIUS
 
 	# Do not clamp vehicle height: gravity and floor collision follow the ghat road.
-	if camera:
-		var target := global_position + global_transform.basis * Vector3(0, 4.0, 8.2)
-		camera.global_position = camera.global_position.lerp(target, 4.0 * delta)
+	if camera and is_instance_valid(camera):
+		var target := global_position + global_transform.basis * Vector3(0, 5.0, 11.0)
+		camera.global_position = camera.global_position.lerp(target, 5.0 * delta)
 		camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
 
 func get_speed_kmh() -> int:
