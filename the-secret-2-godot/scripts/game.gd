@@ -5,15 +5,61 @@ const UiScript = preload("res://scripts/mobile_ui.gd")
 
 var vehicle: CharacterBody3D
 var world_root: Node3D
+var loading_label: Label
+var loading_screen: CanvasLayer
 
 func _ready() -> void:
-	_build_environment()
+	_show_loading_screen()
+	await get_tree().process_frame
+	_set_loading_status("PREPARING KERALA WORLD...")
+	await _build_environment()
+	_set_loading_status("STARTING BUS...")
+	await get_tree().process_frame
 	_build_vehicle()
+	_set_loading_status("SETTING UP LIGHTING...")
+	await get_tree().process_frame
 	_build_lighting()
 	var ui = CanvasLayer.new()
 	ui.name = "MobileControls"
 	ui.set_script(UiScript)
 	add_child(ui)
+	_set_loading_status("READY")
+	await get_tree().create_timer(0.35).timeout
+	loading_screen.queue_free()
+
+func _show_loading_screen() -> void:
+	loading_screen = CanvasLayer.new()
+	loading_screen.name = "StartupLoadingScreen"
+	loading_screen.layer = 100
+	add_child(loading_screen)
+	var background := ColorRect.new()
+	background.color = Color.BLACK
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_screen.add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_screen.add_child(center)
+	var panel := VBoxContainer.new()
+	panel.custom_minimum_size = Vector2(300, 110)
+	panel.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_theme_constant_override("separation", 18)
+	center.add_child(panel)
+	var title := Label.new()
+	title.text = "THE SECRET 2"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",  30)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	panel.add_child(title)
+	loading_label = Label.new()
+	loading_label.text = "INITIALIZING..."
+	loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_label.add_theme_font_size_override("font_size", 16)
+	loading_label.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72))
+	panel.add_child(loading_label)
+
+func _set_loading_status(message: String) -> void:
+	if is_instance_valid(loading_label):
+		loading_label.text = message
 
 func _build_lighting() -> void:
 	var sun := DirectionalLight3D.new()
@@ -113,6 +159,8 @@ func _build_environment() -> void:
 
 	# Long Kerala-style ghat climb: 250 connected 20 m segments = 5 km.
 	for i in range(250):
+		if i % 8 == 0:
+			_set_loading_status("BUILDING ROAD... %d / 250" % (i + 1))
 		var z := 260.0 - float(i) * 20.0
 		var next_z := z - 20.0
 		var x := _road_center_x(z)
@@ -149,6 +197,7 @@ func _build_environment() -> void:
 			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _road_height(z) - 0.18, z), grass_light)
 
 	# Kerala-style houses, shops and a small market cluster.
+	_set_loading_status("ADDING KERALA VILLAGE...")
 	for i in range(24):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := 225.0 - float(i) * 76.0
@@ -158,6 +207,7 @@ func _build_environment() -> void:
 			await get_tree().process_frame
 
 	# Coconut palms along the roadside and field edges.
+	_set_loading_status("SPAWNING COCONUT TREES...")
 	for i in range(64):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := randf_range(-4750.0, 250.0)
@@ -167,6 +217,7 @@ func _build_environment() -> void:
 			await get_tree().process_frame
 
 	# Banana plant clusters.
+	_set_loading_status("ADDING GREENERY...")
 	for i in range(24):
 		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
