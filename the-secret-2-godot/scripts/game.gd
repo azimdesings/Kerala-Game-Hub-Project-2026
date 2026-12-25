@@ -133,6 +133,8 @@ func _build_environment() -> void:
 			_make_road_reflector(road_group, Vector3(5.35, 0.58, 0), reflector_white, reflector_red)
 		if i % 30 == 0:
 			_make_streetlight(Vector3(x + 6.4, _road_height(z), z), concrete)
+		if i % 8 == 7:
+			await get_tree().process_frame
 
 	# Side lanes and junction widening.
 	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt, true)
@@ -152,6 +154,8 @@ func _build_environment() -> void:
 		var z := 225.0 - float(i) * 76.0
 		var x := _road_center_x(z) + side * randf_range(17.0, 25.0)
 		_make_house(Vector3(x, _road_height(z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, i % 4 == 0)
+		if i % 4 == 3:
+			await get_tree().process_frame
 
 	# Coconut palms along the roadside and field edges.
 	for i in range(64):
@@ -159,12 +163,16 @@ func _build_environment() -> void:
 		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + side * randf_range(14.0, 105.0)
 		_make_palm(Vector3(x, _road_height(z), z), trunk, leaf, leaf2)
+		if i % 4 == 3:
+			await get_tree().process_frame
 
 	# Banana plant clusters.
 	for i in range(24):
 		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
 		_make_banana(Vector3(x, 0, z), trunk, leaf2)
+		if i % 4 == 3:
+			await get_tree().process_frame
 
 	# Kerala hill-country backdrop, roadside rocks and dense low greenery.
 	_make_ghat_backdrop(grass, grass_light, concrete, trunk, leaf, leaf2)
