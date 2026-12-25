@@ -168,7 +168,7 @@ func _build_environment() -> void:
 	_set_loading_status("ADDING KERALA VILLAGE...")
 	for i in range(24):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := 225.0 - float(i) * 76.0
+		var z := 2350.0 - float(i) * 195.0
 		var x := _road_center_x(z) + side * randf_range(17.0, 25.0)
 		_make_house(Vector3(x, _terrain_height(x, z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, concrete, i % 4 == 0)
 		if i % 4 == 3:
@@ -195,14 +195,14 @@ func _build_environment() -> void:
 
 	# Kerala hill-country backdrop, roadside rocks and dense low greenery.
 	_make_ghat_backdrop(grass, grass_light, concrete, trunk, leaf, leaf2)
-	_make_village_sign(Vector3(_road_center_x(230.0) + 11.0, _road_height(230.0), 230.0), concrete, roof_blue)
+	_make_village_sign(Vector3(_road_center_x(2300.0) + 11.0, _road_height(2300.0), 2300.0), concrete, roof_blue)
 
 	# Bus stand parking yard, shelter and muddy access lane.
 	_build_bus_stand(concrete, roof_blue)
 
 	# Bus stop shelter and market canopy.
-	_make_bus_stop(Vector3(_road_center_x(215.0) + 11.0, _road_height(215.0), 215.0), concrete, roof_blue)
-	_make_market(Vector3(_road_center_x(170.0) - 12.0, _road_height(170.0), 170.0), wall_b, roof)
+	_make_bus_stop(Vector3(_road_center_x(2150.0) + 11.0, _road_height(2150.0), 2150.0), concrete, roof_blue)
+	_make_market(Vector3(_road_center_x(1700.0) - 12.0, _road_height(1700.0), 1700.0), wall_b, roof)
 
 
 
@@ -222,7 +222,7 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 	var shoulders := SurfaceTool.new()
 	shoulders.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(250):
-		var z0 := 260.0 - float(i) * 20.0
+		var z0 := 2500.0 - float(i) * 20.0
 		var z1 := z0 - 20.0
 		var p0 := Vector3(_road_center_x(z0), _road_height(z0) + 0.08, z0)
 		var p1 := Vector3(_road_center_x(z1), _road_height(z1) + 0.08, z1)
@@ -279,6 +279,8 @@ func _terrain_height(x: float, z: float) -> float:
 	var distance: float = absf(x - center)
 	var blend: float = smoothstep(10.0, 190.0, distance)
 	var base := _road_height(z) - 0.08
+	if absf(z) < 42.0 and x >= -50.0 and x <= 85.0:
+		return -0.08
 	# Keep the bus terminal and its yard seated on the same continuous terrain.
 	if z >= 275.0 and z <= 330.0 and x >= -50.0 and x <= 85.0:
 		return -0.08
@@ -290,11 +292,11 @@ func _build_terrain() -> void:
 	var terrain_surface := SurfaceTool.new()
 	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nx := 49
-	var nz := 258
+	var nz := 281
 	var x_min := -520.0
 	var x_step := 1040.0 / float(nx - 1)
 	for iz in range(nz):
-		var z := 360.0 - float(iz) * 20.0
+		var z := 2800.0 - float(iz) * 20.0
 		for ix in range(nx):
 			var x := x_min + float(ix) * x_step + _road_center_x(z)
 			terrain_surface.set_uv(Vector2(float(ix) * 0.45, float(iz) * 0.45))
@@ -311,7 +313,7 @@ func _build_terrain() -> void:
 	var terrain_mesh := terrain_surface.commit()
 	var terrain_mat := ShaderMaterial.new()
 	var grass_shader := Shader.new()
-	grass_shader.code = "shader_type spatial;\nrender_mode cull_back;\nvoid fragment(){ vec2 p=UV*3.0; float n=sin(p.x*17.0+sin(p.y*11.0))*cos(p.y*13.0); float fleck=fract(sin(dot(floor(UV*95.0),vec2(12.9898,78.233)))*43758.5453); vec3 a=vec3(0.075,0.20,0.065); vec3 b=vec3(0.20,0.36,0.105); vec3 c=vec3(0.27,0.40,0.14); ALBEDO=mix(a,b,clamp(0.48+n*0.16+fleck*0.12,0.0,1.0)); ALBEDO=mix(ALBEDO,c,step(0.91,fleck)*0.35); ROUGHNESS=1.0; }"
+	grass_shader.code = "shader_type spatial;\nrender_mode cull_back;\nvoid fragment(){ vec2 p=UV*3.0; float n=sin(p.x*17.0+sin(p.y*11.0))*cos(p.y*13.0); float fleck=fract(sin(dot(floor(UV*95.0),vec2(12.9898,78.233)))*43758.5453); vec3 a=vec3(0.055,0.16,0.045); vec3 b=vec3(0.13,0.29,0.075); vec3 c=vec3(0.27,0.39,0.12); vec3 soil=vec3(0.20,0.16,0.09); float patch=sin(UV.x*2.1+sin(UV.y*1.7))*cos(UV.y*2.4); float variation=clamp(0.48+n*0.13+fleck*0.12+patch*0.12,0.0,1.0); ALBEDO=mix(a,b,variation); ALBEDO=mix(ALBEDO,c,step(0.92,fleck)*0.30); ALBEDO=mix(ALBEDO,soil,step(0.985,fleck)*0.24); ROUGHNESS=1.0; }"
 	terrain_mat.shader = grass_shader
 	var terrain_visual := MeshInstance3D.new()
 	terrain_visual.name = "SculptedKeralaTerrain"
@@ -338,7 +340,7 @@ func _build_grass_multimesh(grass_material: Material) -> void:
 	var attempts := 0
 	while placed < mm.instance_count and attempts < 5000:
 		attempts += 1
-		var z := rng.randf_range(-4740.0, 250.0)
+		var z := rng.randf_range(-2700.0, 2700.0)
 		var x := _road_center_x(z) + rng.randf_range(-500.0, 500.0)
 		if abs(x - _road_center_x(z)) < 10.0:
 			continue
@@ -460,32 +462,28 @@ func _build_bus_stand(concrete: Material, roof_mat: Material) -> void:
 	var stand := Node3D.new()
 	stand.name = "KeralaBusStand"
 	world_root.add_child(stand)
-	# Multi-storey terminal wings frame the parking yard like the reference bus stand.
-	_make_terminal_block(Vector3(-15.0, -0.08, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
-	_make_terminal_block(Vector3(50.0, -0.08, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
-	# Bus parking yard is beside the paved road start.
-	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, -0.08, 302.0), mud, true)
-	# Wide diagonal muddy access lane: starts at the parking bay and physically joins the road.
-	# Twelve overlapping collision slabs avoid gaps on the slope/curve.
-	var lane_start := Vector3(17.0, 0.01, 302.0)
-	var lane_end := Vector3(_road_center_x(260.0), _road_height(260.0) + 0.09, 260.0)
+	_make_terminal_block(Vector3(-15.0, -0.08, 0.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
+	_make_terminal_block(Vector3(50.0, -0.08, 0.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
+	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, -0.08, 0.0), mud, true)
+	var lane_start := Vector3(17.0, 0.01, -12.0)
+	var lane_end := Vector3(_road_center_x(-42.0), _road_height(-42.0) + 0.09, -42.0)
 	var lane_delta := lane_end - lane_start
 	var lane_yaw := atan2(lane_delta.x, lane_delta.z)
 	for lane_i in range(12):
 		var t := (float(lane_i) + 0.5) / 12.0
 		var lane_pos := lane_start.lerp(lane_end, t)
-		var slab := _box(stand, Vector3(12.0, 0.20, 4.6), lane_pos, mud, true)
+		var slab := _box(stand, Vector3(12.0, 0.20, 3.0), lane_pos, mud, true)
 		slab.rotation.y = lane_yaw
-	_box(stand, Vector3(12.0, 0.35, 7.0), Vector3(18.0, 3.7, 309.0), roof_mat)
+	_box(stand, Vector3(12.0, 0.35, 7.0), Vector3(18.0, 3.7, 7.0), roof_mat)
 	for x in [13.0, 23.0]:
-		for z in [306.0, 312.0]:
+		for z in [4.0, 10.0]:
 			_box(stand, Vector3(0.32, 3.5, 0.32), Vector3(x, 1.75, z), concrete)
-	_box(stand, Vector3(5.0, 0.55, 0.8), Vector3(18.0, 0.9, 307.0), concrete)
-	_box(stand, Vector3(8.0, 1.2, 0.22), Vector3(18.0, 5.0, 305.2), _mat(Color(0.08, 0.30, 0.19)))
-	_box(stand, Vector3(7.0, 0.07, 0.06), Vector3(18.0, 5.0, 305.05), _mat(Color(0.95, 0.88, 0.65)))
+	_box(stand, Vector3(5.0, 0.55, 0.8), Vector3(18.0, 0.9, 5.0), concrete)
+	_box(stand, Vector3(8.0, 1.2, 0.22), Vector3(18.0, 5.0, 3.2), _mat(Color(0.08, 0.30, 0.19)))
+	_box(stand, Vector3(7.0, 0.07, 0.06), Vector3(18.0, 5.0, 3.05), _mat(Color(0.95, 0.88, 0.65)))
 	var bay_line := _mat(Color(0.82, 0.78, 0.62))
-	_box(stand, Vector3(0.16, 0.03, 25.0), Vector3(4.0, 0.11, 302.0), bay_line)
-	_box(stand, Vector3(0.16, 0.03, 25.0), Vector3(30.0, 0.11, 302.0), bay_line)
+	_box(stand, Vector3(0.16, 0.03, 25.0), Vector3(4.0, 0.11, 0.0), bay_line)
+	_box(stand, Vector3(0.16, 0.03, 25.0), Vector3(30.0, 0.11, 0.0), bay_line)
 
 func _make_village_sign(pos: Vector3, pole_mat: Material, board_mat: Material) -> void:
 	_cylinder(world_root, 0.10, 3.4, pos + Vector3(-1.6, 1.7, 0), pole_mat)
@@ -496,16 +494,17 @@ func _make_village_sign(pos: Vector3, pole_mat: Material, board_mat: Material) -
 
 
 func _road_center_x(z: float) -> float:
-	var segment := clampf((260.0 - z) / 20.0, 0.0, 250.0)
+	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
 	return sin(segment * 0.105) * 48.0
 
 func _road_height(z: float) -> float:
 	var segment := clampf((260.0 - z) / 20.0, 0.0, 250.0)
-	return segment * 0.20 + sin(segment * 0.12) * 1.5
+	var distance := absf(z)
+	return distance * 0.012 + sin(distance * 0.0048) * 1.5
 
 func _road_grade(z: float) -> float:
 	var segment := clampf((260.0 - z) / 20.0, 0.0, 250.0)
-	return -(0.20 + 0.05 * cos(segment * 0.12)) / 20.0
+	return 0.012 * signf(z) + 0.007 * cos(absf(z) * 0.0048) * signf(z)
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, concrete: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
@@ -576,7 +575,7 @@ func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.set_script(VehicleScript)
-	vehicle.position = Vector3(17.0, -0.06, 302.0)
+	vehicle.position = Vector3(17.0, -0.06, 0.0)
 	# Start pointed along the diagonal exit lane toward the paved road.
-	vehicle.rotation.y = atan2(17.0, 42.0)
+	vehicle.rotation.y = atan2(_road_center_x(-42.0) - 17.0, -42.0 - (-12.0))
 	add_child(vehicle)
