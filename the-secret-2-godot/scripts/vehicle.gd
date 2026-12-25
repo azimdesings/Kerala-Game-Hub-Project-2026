@@ -51,7 +51,7 @@ func _build_vehicle_mesh() -> void:
 			pivot.position = Vector3(side * 1.0, 0.48, z)
 			visual.add_child(pivot)
 			wheel_pivots.append(pivot)
-			if z > 0.0:
+			if z < 0.0:
 				front_wheels.append(pivot)
 
 			var wheel := MeshInstance3D.new()
