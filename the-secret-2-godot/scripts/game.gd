@@ -160,7 +160,7 @@ func _build_environment() -> void:
 	# Paddy fields and village plots.
 	for side in [-1, 1]:
 		for i in range(14):
-			var z := 2350.0 - float(i) * 175.0
+			var z := 2300.0 - float(i) * 350.0
 			var x := _road_center_x(z) + float(side) * randf_range(38.0, 88.0)
 			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _terrain_height(x, z) - 0.18, z), grass_light)
 
@@ -280,9 +280,6 @@ func _terrain_height(x: float, z: float) -> float:
 	var blend: float = smoothstep(10.0, 190.0, distance)
 	var base := _road_height(z) - 0.08
 	if absf(z) < 42.0 and x >= -50.0 and x <= 85.0:
-		return -0.08
-	# Keep the bus terminal and its yard seated on the same continuous terrain.
-	if z >= 275.0 and z <= 330.0 and x >= -50.0 and x <= 85.0:
 		return -0.08
 	var rolling := sin(x * 0.010 + z * 0.0021) * 8.0 + cos(z * 0.006 + x * 0.003) * 5.0
 	var ridge := pow(abs(sin(x * 0.004 + z * 0.0012)), 2.0) * 24.0
@@ -500,11 +497,11 @@ func _road_center_x(z: float) -> float:
 func _road_height(z: float) -> float:
 	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
 	var distance := absf(z)
-	return distance * 0.012 + sin(distance * 0.0048) * 1.5
+	return distance * 0.010 + sin(distance * 0.0048) * 2.0 + sin(distance * 0.0022) * 5.0
 
 func _road_grade(z: float) -> float:
 	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
-	return 0.012 * signf(z) + 0.007 * cos(absf(z) * 0.0048) * signf(z)
+	return (0.010 + 0.0096 * cos(absf(z) * 0.0048) + 0.011 * cos(absf(z) * 0.0022)) * signf(z)
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, concrete: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
