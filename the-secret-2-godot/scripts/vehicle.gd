@@ -36,7 +36,9 @@ func rotate_camera_drag(delta_pixels: Vector2) -> void:
 	camera_pitch = clampf(camera_pitch + delta_pixels.y * 0.004, -0.20, 0.92)
 
 func _ready() -> void:
-	floor_snap_length = 1.2
+	floor_snap_length = 1.5
+	floor_max_angle = deg_to_rad(50.0)
+	safe_margin = 0.02
 	_build_vehicle_mesh()
 	_build_camera()
 
@@ -98,7 +100,7 @@ func _build_vehicle_mesh() -> void:
 	shape.size = Vector3(1.9, 0.9, 3.5)
 	collision.shape = shape
 	# Keep the collision floor close to the wheel contact level so the car settles correctly.
-	collision.position = Vector3(0, 0.43, 0)
+	collision.position = Vector3(0, 0.58, 0)
 	add_child(collision)
 
 func _build_camera() -> void:
