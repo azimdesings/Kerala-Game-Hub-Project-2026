@@ -99,7 +99,7 @@ func _build_environment() -> void:
 	var reflector_red := _mat(Color(0.72, 0.12, 0.08), 0.55)
 
 	# Broad rolling green land, divided into low-cost terrain tiles.
-	_box(world_root, Vector3(420, 0.5, 420), Vector3(0, -0.25, 0), grass, true)
+	_box(world_root, Vector3(700, 0.5, 1050), Vector3(0, -0.25, -190), grass, true)
 	for i in range(12):
 		var hill := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
@@ -111,13 +111,16 @@ func _build_environment() -> void:
 		hill.scale = Vector3(1.8, 0.6, 1.2)
 		world_root.add_child(hill)
 
-	# Winding Kerala ghat road: connected road pieces follow rolling uphill and downhill grades.
-	for i in range(28):
-		var z := 126.0 - float(i) * 9.0
-		var x := sin(float(i) * 0.12) * 5.5
+	# Long Kerala-style ghat climb: 100 connected segments with repeated switchback bends.
+	for i in range(100):
+		var z := 260.0 - float(i) * 9.0
+		var next_z := z - 9.0
+		var x := _road_center_x(z)
+		var next_x := _road_center_x(next_z)
+		var yaw := atan2(-(next_x - x), -(next_z - z))
 		var road_group := Node3D.new()
 		road_group.position = Vector3(x, _road_height(z), z)
-		road_group.rotation = Vector3(-atan(_road_grade(z)), -cos(float(i) * 0.12) * 0.055, 0.0)
+		road_group.rotation = Vector3(atan2(_road_height(next_z) - _road_height(z), 9.0), yaw, 0.0)
 		world_root.add_child(road_group)
 		_box(road_group, Vector3(9.5, 0.16, 9.2), Vector3.ZERO, asphalt, true)
 		_box(road_group, Vector3(0.13, 0.025, 4.2), Vector3(0, 0.095, 0), line_mat)
@@ -128,7 +131,7 @@ func _build_environment() -> void:
 		if i % 2 == 0:
 			_make_road_reflector(road_group, Vector3(-5.35, 0.58, 0), reflector_white, reflector_red)
 			_make_road_reflector(road_group, Vector3(5.35, 0.58, 0), reflector_white, reflector_red)
-		if i % 4 == 0:
+		if i % 5 == 0:
 			_make_streetlight(Vector3(x + 6.4, _road_height(z), z), concrete)
 
 	# Side lanes and junction widening.
@@ -139,28 +142,28 @@ func _build_environment() -> void:
 	# Paddy fields and village plots.
 	for side in [-1, 1]:
 		for i in range(8):
-			var z := -112.0 + float(i) * 31.0
-			var x := float(side) * randf_range(28.0, 75.0)
-			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, -0.18, z), grass_light)
+			var z := 220.0 - float(i) * 105.0
+			var x := _road_center_x(z) + float(side) * randf_range(38.0, 88.0)
+			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _road_height(z) - 0.18, z), grass_light)
 
 	# Kerala-style houses, shops and a small market cluster.
-	for i in range(18):
+	for i in range(22):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := -112.0 + float(i) * 12.8
-		var x := side * randf_range(12.5, 22.0)
-		_make_house(Vector3(x, 0, z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, i % 4 == 0)
+		var z := 225.0 - float(i) * 38.0
+		var x := _road_center_x(z) + side * randf_range(17.0, 25.0)
+		_make_house(Vector3(x, _road_height(z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, i % 4 == 0)
 
 	# Coconut palms along the roadside and field edges.
-	for i in range(48):
+	for i in range(105):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := randf_range(-145.0, 145.0)
-		var x := side * randf_range(13.0, 95.0)
-		_make_palm(Vector3(x, 0, z), trunk, leaf, leaf2)
+		var z := randf_range(-625.0, 250.0)
+		var x := _road_center_x(z) + side * randf_range(14.0, 105.0)
+		_make_palm(Vector3(x, _road_height(z), z), trunk, leaf, leaf2)
 
 	# Banana plant clusters.
 	for i in range(24):
-		var x := randf_range(-95.0, 95.0)
-		var z := randf_range(-145.0, 145.0)
+		var z := randf_range(-625.0, 250.0)
+		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
 		_make_banana(Vector3(x, 0, z), trunk, leaf2)
 
 	# Kerala hill-country backdrop, roadside rocks and dense low greenery.
@@ -208,7 +211,7 @@ func _make_ghat_backdrop(grass: Material, grass_light: Material, stone: Material
 		bush.height = bush.radius * 1.3
 		shrub.mesh = bush
 		shrub.material_override = leaf if i % 2 == 0 else leaf2
-		shrub.position = Vector3(x, 0.35, z)
+		shrub.position = Vector3(x, _road_height(z) + 0.35, z)
 		shrub.scale = Vector3(1.5, 0.8, 1.2)
 		world_root.add_child(shrub)
 
@@ -220,13 +223,17 @@ func _make_village_sign(pos: Vector3, pole_mat: Material, board_mat: Material) -
 	# Simple sign lettering is represented by raised contrasting bars for now.
 
 
+func _road_center_x(z: float) -> float:
+	var segment := clampf((260.0 - z) / 9.0, 0.0, 100.0)
+	return sin(segment * 0.105) * 48.0
+
 func _road_height(z: float) -> float:
-	var distance := 126.0 - z
-	return 5.0 * sin(distance / 43.0) + 2.0 * sin(distance / 21.0)
+	var segment := clampf((260.0 - z) / 9.0, 0.0, 100.0)
+	return segment * 0.52 + sin(segment * 0.12) * 1.5
 
 func _road_grade(z: float) -> float:
-	var distance := 126.0 - z
-	return -(5.0 / 43.0) * cos(distance / 43.0) - (2.0 / 21.0) * cos(distance / 21.0)
+	var segment := clampf((260.0 - z) / 9.0, 0.0, 100.0)
+	return -(0.52 + 0.18 * cos(segment * 0.12)) / 9.0
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
@@ -297,5 +304,5 @@ func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.set_script(VehicleScript)
-	vehicle.position = Vector3(0, _road_height(98.0) + 0.25, 98)
+	vehicle.position = Vector3(_road_center_x(242.0), _road_height(242.0) + 0.25, 242.0)
 	add_child(vehicle)
