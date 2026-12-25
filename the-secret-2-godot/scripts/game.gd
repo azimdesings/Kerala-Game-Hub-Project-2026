@@ -160,7 +160,7 @@ func _build_environment() -> void:
 	# Paddy fields and village plots.
 	for side in [-1, 1]:
 		for i in range(14):
-			var z := 220.0 - float(i) * 105.0
+			var z := 2350.0 - float(i) * 175.0
 			var x := _road_center_x(z) + float(side) * randf_range(38.0, 88.0)
 			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _terrain_height(x, z) - 0.18, z), grass_light)
 
@@ -178,7 +178,7 @@ func _build_environment() -> void:
 	_set_loading_status("SPAWNING COCONUT TREES...")
 	for i in range(64):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := randf_range(-4750.0, 250.0)
+		var z := randf_range(-2700.0, 2700.0)
 		var x := _road_center_x(z) + side * randf_range(14.0, 105.0)
 		_make_palm(Vector3(x, _terrain_height(x, z), z), trunk, leaf, leaf2)
 		if i % 4 == 3:
@@ -187,7 +187,7 @@ func _build_environment() -> void:
 	# Banana plant clusters.
 	_set_loading_status("ADDING GREENERY...")
 	for i in range(24):
-		var z := randf_range(-4750.0, 250.0)
+		var z := randf_range(-2700.0, 2700.0)
 		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
 		_make_banana(Vector3(x, _terrain_height(x, z), z), trunk, leaf2)
 		if i % 4 == 3:
@@ -417,7 +417,7 @@ func _build_forest_multimesh(trunk_mat: Material, leaf_mat: Material, leaf2_mat:
 	var attempts := 0
 	while placed < 520 and attempts < 9000:
 		attempts += 1
-		var z := rng.randf_range(-4740.0, 245.0)
+		var z := rng.randf_range(-2700.0, 2700.0)
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var x := _road_center_x(z) + side * rng.randf_range(24.0, 470.0)
 		var p := Vector3(x, _terrain_height(x, z), z)
@@ -498,12 +498,12 @@ func _road_center_x(z: float) -> float:
 	return sin(segment * 0.105) * 48.0
 
 func _road_height(z: float) -> float:
-	var segment := clampf((260.0 - z) / 20.0, 0.0, 250.0)
+	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
 	var distance := absf(z)
 	return distance * 0.012 + sin(distance * 0.0048) * 1.5
 
 func _road_grade(z: float) -> float:
-	var segment := clampf((260.0 - z) / 20.0, 0.0, 250.0)
+	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
 	return 0.012 * signf(z) + 0.007 * cos(absf(z) * 0.0048) * signf(z)
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, concrete: Material, shop: bool) -> void:
