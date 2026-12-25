@@ -62,8 +62,8 @@ func _ready() -> void:
 	wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(wheel)
 
-	_make_pedal_visual(root, "ACCELERATOR", Vector2(_screen_size().x - 178.0, _screen_size().y - 160.0), Vector2(142, 142), Color(0.08, 0.34, 0.18, 0.94))
-	_make_pedal_visual(root, "BRAKE", Vector2(_screen_size().x - 94.0, _screen_size().y - 160.0), Vector2(82, 142), Color(0.42, 0.10, 0.08, 0.94))
+	_make_pedal_visual(root, "ACCELERATOR", Vector2(_screen_size().x - 260.0, _screen_size().y - 160.0), Vector2(82, 142), Color(0.08, 0.34, 0.18, 0.94))
+	_make_pedal_visual(root, "BRAKE", Vector2(_screen_size().x - 178.0, _screen_size().y - 160.0), Vector2(82, 142), Color(0.42, 0.10, 0.08, 0.94))
 	_make_gear_visual(root, "D", Vector2(_screen_size().x - 178.0, _screen_size().y - 224.0))
 	_make_gear_visual(root, "R", Vector2(_screen_size().x - 96.0, _screen_size().y - 224.0))
 
