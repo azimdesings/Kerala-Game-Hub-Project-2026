@@ -158,9 +158,62 @@ func _build_environment() -> void:
 		var z := randf_range(-145.0, 145.0)
 		_make_banana(Vector3(x, 0, z), trunk, leaf2)
 
+	# Kerala hill-country backdrop, roadside rocks and dense low greenery.
+	_make_ghat_backdrop(grass, grass_light, concrete, trunk, leaf, leaf2)
+	_make_village_sign(Vector3(10.5, 0.0, 62.0), concrete, roof_blue)
+
 	# Bus stop shelter and market canopy.
 	_make_bus_stop(Vector3(8.0, 0.0, 8.0), concrete, roof_blue)
 	_make_market(Vector3(-15.0, 0.0, -42.0), wall_b, roof)
+
+
+func _make_ghat_backdrop(grass: Material, grass_light: Material, stone: Material, trunk: Material, leaf: Material, leaf2: Material) -> void:
+	# Layered distant hills make the road feel enclosed by Kerala's green high ranges.
+	for i in range(9):
+		var ridge := MeshInstance3D.new()
+		var mound := SphereMesh.new()
+		mound.radius = randf_range(22.0, 34.0)
+		mound.height = randf_range(24.0, 38.0)
+		ridge.mesh = mound
+		ridge.material_override = grass if i % 2 == 0 else grass_light
+		ridge.position = Vector3(-190.0 + float(i) * 47.0, 5.0, -205.0 - randf_range(0.0, 35.0))
+		ridge.scale = Vector3(1.8, 1.0, 0.75)
+		world_root.add_child(ridge)
+
+	for i in range(34):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := randf_range(-135.0, 135.0)
+		var x := side * randf_range(10.5, 17.0)
+		var rock := MeshInstance3D.new()
+		var rock_mesh := SphereMesh.new()
+		rock_mesh.radius = randf_range(0.7, 1.8)
+		rock_mesh.height = rock_mesh.radius * 1.15
+		rock.mesh = rock_mesh
+		rock.material_override = stone
+		rock.position = Vector3(x, 0.15, z)
+		rock.scale = Vector3(1.5, 0.8, 1.1)
+		world_root.add_child(rock)
+
+	for i in range(52):
+		var x := randf_range(-105.0, 105.0)
+		var z := randf_range(-150.0, 150.0)
+		var shrub := MeshInstance3D.new()
+		var bush := SphereMesh.new()
+		bush.radius = randf_range(0.45, 1.0)
+		bush.height = bush.radius * 1.3
+		shrub.mesh = bush
+		shrub.material_override = leaf if i % 2 == 0 else leaf2
+		shrub.position = Vector3(x, 0.35, z)
+		shrub.scale = Vector3(1.5, 0.8, 1.2)
+		world_root.add_child(shrub)
+
+func _make_village_sign(pos: Vector3, pole_mat: Material, board_mat: Material) -> void:
+	_cylinder(world_root, 0.10, 3.4, pos + Vector3(-1.6, 1.7, 0), pole_mat)
+	_cylinder(world_root, 0.10, 3.4, pos + Vector3(1.6, 1.7, 0), pole_mat)
+	_box(world_root, Vector3(4.2, 1.1, 0.18), pos + Vector3(0, 3.25, 0), board_mat)
+	_box(world_root, Vector3(3.7, 0.06, 0.04), pos + Vector3(0, 3.25, -0.12), _mat(Color(0.92, 0.84, 0.60)))
+	# Simple sign lettering is represented by raised contrasting bars for now.
+
 
 func _road_height(z: float) -> float:
 	var distance := 126.0 - z
