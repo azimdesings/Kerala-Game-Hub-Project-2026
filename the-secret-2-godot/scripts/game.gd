@@ -100,7 +100,7 @@ func _build_environment() -> void:
 
 	# Broad rolling green land, divided into low-cost terrain tiles.
 	_box(world_root, Vector3(1500, 0.5, 5500), Vector3(0, -0.25, -2240), grass, true)
-	for i in range(34):
+	for i in range(16):
 		var hill := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
 		sphere.radius = randf_range(13.0, 25.0)
@@ -128,10 +128,10 @@ func _build_environment() -> void:
 		_box(road_group, Vector3(0.10, 0.025, 19.5), Vector3(4.35, 0.095, 0), line_mat)
 		_box(road_group, Vector3(0.22, 0.16, 20.2), Vector3(-4.95, -0.02, 0), concrete)
 		_box(road_group, Vector3(0.22, 0.16, 20.2), Vector3(4.95, -0.02, 0), concrete)
-		if i % 3 == 0:
+		if i % 10 == 0:
 			_make_road_reflector(road_group, Vector3(-5.35, 0.58, 0), reflector_white, reflector_red)
 			_make_road_reflector(road_group, Vector3(5.35, 0.58, 0), reflector_white, reflector_red)
-		if i % 12 == 0:
+		if i % 30 == 0:
 			_make_streetlight(Vector3(x + 6.4, _road_height(z), z), concrete)
 
 	# Side lanes and junction widening.
@@ -141,27 +141,27 @@ func _build_environment() -> void:
 
 	# Paddy fields and village plots.
 	for side in [-1, 1]:
-		for i in range(26):
+		for i in range(14):
 			var z := 220.0 - float(i) * 105.0
 			var x := _road_center_x(z) + float(side) * randf_range(38.0, 88.0)
 			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _road_height(z) - 0.18, z), grass_light)
 
 	# Kerala-style houses, shops and a small market cluster.
-	for i in range(65):
+	for i in range(24):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := 225.0 - float(i) * 76.0
 		var x := _road_center_x(z) + side * randf_range(17.0, 25.0)
 		_make_house(Vector3(x, _road_height(z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, i % 4 == 0)
 
 	# Coconut palms along the roadside and field edges.
-	for i in range(280):
+	for i in range(64):
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + side * randf_range(14.0, 105.0)
 		_make_palm(Vector3(x, _road_height(z), z), trunk, leaf, leaf2)
 
 	# Banana plant clusters.
-	for i in range(100):
+	for i in range(24):
 		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
 		_make_banana(Vector3(x, 0, z), trunk, leaf2)
