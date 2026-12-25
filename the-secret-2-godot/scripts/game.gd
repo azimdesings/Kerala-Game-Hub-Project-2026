@@ -187,7 +187,7 @@ func _build_environment() -> void:
 	# Banana plant clusters.
 	_set_loading_status("ADDING GREENERY...")
 	for i in range(24):
-		var z := randf_range(-2700.0, 2700.0)
+		var z := randf_range(-3900.0, 3900.0)
 		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
 		_make_banana(Vector3(x, _terrain_height(x, z), z), trunk, leaf2)
 		if i % 4 == 3:
@@ -338,7 +338,7 @@ func _build_grass_multimesh(grass_material: Material) -> void:
 	var attempts := 0
 	while placed < mm.instance_count and attempts < 5000:
 		attempts += 1
-		var z := rng.randf_range(-2700.0, 2700.0)
+		var z := rng.randf_range(-3900.0, 3900.0)
 		var x := rng.randf_range(-1950.0, 1950.0)
 		if abs(x - _road_center_x(z)) < 10.0:
 			continue
@@ -415,7 +415,7 @@ func _build_forest_multimesh(trunk_mat: Material, leaf_mat: Material, leaf2_mat:
 	var attempts := 0
 	while placed < 520 and attempts < 9000:
 		attempts += 1
-		var z := rng.randf_range(-2700.0, 2700.0)
+		var z := rng.randf_range(-3900.0, 3900.0)
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var x := rng.randf_range(-1900.0, 1900.0)
 		var p := Vector3(x, _terrain_height(x, z), z)
