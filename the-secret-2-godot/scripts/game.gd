@@ -120,7 +120,7 @@ func _build_environment() -> void:
 		var yaw := atan2(-(next_x - x), -(next_z - z))
 		var road_group := Node3D.new()
 		road_group.position = Vector3(x, _road_height(z), z)
-		road_group.rotation = Vector3(atan2(_road_height(next_z) - _road_height(z), 9.0), yaw, 0.0)
+		road_group.rotation = Vector3(atan2(_road_height(next_z) - _road_height(z), 20.0), yaw, 0.0)
 		world_root.add_child(road_group)
 		_box(road_group, Vector3(10.5, 0.16, 20.2), Vector3.ZERO, asphalt, true)
 		_box(road_group, Vector3(0.13, 0.025, 9.0), Vector3(0, 0.095, 0), line_mat)
@@ -162,7 +162,7 @@ func _build_environment() -> void:
 
 	# Banana plant clusters.
 	for i in range(100):
-		var z := randf_range(-625.0, 250.0)
+		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
 		_make_banana(Vector3(x, 0, z), trunk, leaf2)
 
