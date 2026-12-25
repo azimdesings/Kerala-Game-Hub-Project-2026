@@ -88,6 +88,7 @@ func _build_camera() -> void:
 	camera.fov = 72
 	camera.position = Vector3(0, 4.4, 8.5)
 	add_child(camera)
+	camera.make_current()
 	camera.look_at(global_position + Vector3(0, 1.2, -5.0), Vector3.UP)
 
 func _physics_process(delta: float) -> void:
