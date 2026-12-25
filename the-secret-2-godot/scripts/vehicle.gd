@@ -17,12 +17,23 @@ var wheel_meshes: Array[MeshInstance3D] = []
 var front_wheels: Array[Node3D] = []
 var steer_input := 0.0
 var gear := "D"
+var camera_orbit_enabled := false
+var camera_yaw := 0.0
+var camera_pitch := 0.24
+var camera_distance := 11.0
 
 func set_steering_input(value: float) -> void:
 	steer_input = clampf(value, -1.0, 1.0)
 
 func set_gear(value: String) -> void:
 	gear = "R" if value == "R" else "D"
+
+func set_camera_orbit_enabled(enabled: bool) -> void:
+	camera_orbit_enabled = enabled
+
+func rotate_camera_drag(delta_pixels: Vector2) -> void:
+	camera_yaw -= delta_pixels.x * 0.008
+	camera_pitch = clampf(camera_pitch + delta_pixels.y * 0.004, -0.20, 0.92)
 
 func _ready() -> void:
 	floor_snap_length = 1.2
@@ -129,10 +140,17 @@ func _physics_process(delta: float) -> void:
 
 	# Do not clamp vehicle height: gravity and floor collision follow the ghat road.
 	if camera and is_instance_valid(camera):
-		var target := global_position + global_transform.basis * Vector3(0, 5.0, 11.0)
+		var target: Vector3
+		var look_target := global_position + Vector3(0, 1.15, 0)
+		if camera_orbit_enabled:
+			var horizontal := cos(camera_pitch) * camera_distance
+			var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance + 1.8, cos(camera_yaw) * horizontal)
+			target = global_position + offset
+		else:
+			target = global_position + global_transform.basis * Vector3(0, 5.0, 11.0)
+			look_target = global_position + global_transform.basis * Vector3(0, 1.0, -8.0)
 		camera.global_position = camera.global_position.lerp(target, 5.0 * delta)
-		var look_ahead := global_position + global_transform.basis * Vector3(0, 1.0, -8.0)
-		camera.look_at(look_ahead, Vector3.UP)
+		camera.look_at(look_target, Vector3.UP)
 
 func get_speed_kmh() -> int:
 	return int(abs(speed) * 3.6)
