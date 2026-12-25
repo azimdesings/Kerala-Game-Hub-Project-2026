@@ -79,7 +79,8 @@ func _build_vehicle_mesh() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.9, 0.9, 3.5)
 	collision.shape = shape
-	collision.position = Vector3(0, 0.88, 0)
+	# Keep the collision floor close to the wheel contact level so the car settles correctly.
+	collision.position = Vector3(0, 0.43, 0)
 	add_child(collision)
 
 func _build_camera() -> void:
