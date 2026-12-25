@@ -395,9 +395,17 @@ func _build_bus_stand(concrete: Material, roof_mat: Material) -> void:
 	world_root.add_child(stand)
 	# Bus parking yard is beside the paved road start.
 	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, 0.0, 302.0), mud, true)
-	# Muddy access lane leads from the stand to the main road.
-	_box(stand, Vector3(8.0, 0.16, 34.0), Vector3(7.0, -0.01, 278.0), mud, true)
-	_box(stand, Vector3(8.0, 0.16, 18.0), Vector3(3.0, -0.01, 260.0), mud, true)
+	# Wide diagonal muddy access lane: starts at the parking bay and physically joins the road.
+	# Twelve overlapping collision slabs avoid gaps on the slope/curve.
+	var lane_start := Vector3(17.0, 0.04, 302.0)
+	var lane_end := Vector3(_road_center_x(260.0), 0.04, 260.0)
+	var lane_delta := lane_end - lane_start
+	var lane_yaw := atan2(lane_delta.x, lane_delta.z)
+	for lane_i in range(12):
+		var t := (float(lane_i) + 0.5) / 12.0
+		var lane_pos := lane_start.lerp(lane_end, t)
+		var slab := _box(stand, Vector3(12.0, 0.20, 4.6), lane_pos, mud, true)
+		slab.rotation.y = lane_yaw
 	_box(stand, Vector3(12.0, 0.35, 7.0), Vector3(18.0, 3.7, 309.0), roof_mat)
 	for x in [13.0, 23.0]:
 		for z in [306.0, 312.0]:
@@ -498,5 +506,5 @@ func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.set_script(VehicleScript)
-	vehicle.position = Vector3(14.0, 0.65, 302.0)
+	vehicle.position = Vector3(17.0, 0.72, 302.0)
 	add_child(vehicle)
