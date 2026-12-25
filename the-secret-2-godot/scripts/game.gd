@@ -221,9 +221,9 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 	markings.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var shoulders := SurfaceTool.new()
 	shoulders.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(250):
-		var z0 := 2500.0 - float(i) * 20.0
-		var z1 := z0 - 20.0
+	for i in range(2500):
+		var z0 := 2500.0 - float(i) * 2.0
+		var z1 := z0 - 2.0
 		var p0 := Vector3(_road_center_x(z0), _road_height(z0) + 0.08, z0)
 		var p1 := Vector3(_road_center_x(z1), _road_height(z1) + 0.08, z1)
 		var forward := (p1 - p0).normalized()
@@ -492,17 +492,18 @@ func _make_village_sign(pos: Vector3, pole_mat: Material, board_mat: Material) -
 
 
 func _road_center_x(z: float) -> float:
-	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
-	return sin(segment * 0.105) * 48.0 + 58.0 * exp(-pow(z / 110.0, 2.0))
+	# Continuous, broad-radius bends; no 20 m stepped curve samples.
+	var distance := 2500.0 - z
+	return sin(distance * 0.00085) * 48.0 + sin(distance * 0.00031) * 16.0 + 58.0 * exp(-pow(z / 110.0, 2.0))
 
 func _road_height(z: float) -> float:
-	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
+	# A continuous ghat climb with gentle long undulations, never stair-step ramps.
 	var distance := absf(z)
-	return distance * 0.024 + sin(distance * 0.0032) * 2.4 + sin(distance * 0.00135) * 4.0
+	return distance * 0.045 + sin(distance * 0.0018) * 2.6 + sin(distance * 0.00072) * 4.0
 
 func _road_grade(z: float) -> float:
-	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
-	return (0.024 + 0.00768 * cos(absf(z) * 0.0032) + 0.0054 * cos(absf(z) * 0.00135)) * signf(z)
+	var distance := absf(z)
+	return (0.045 + 0.00468 * cos(distance * 0.0018) + 0.00288 * cos(distance * 0.00072)) * signf(z)
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, concrete: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
