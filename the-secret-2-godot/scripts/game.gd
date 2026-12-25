@@ -95,6 +95,8 @@ func _build_environment() -> void:
 	var leaf := _mat(Color(0.12, 0.32, 0.14))
 	var leaf2 := _mat(Color(0.20, 0.40, 0.17))
 	var window_mat := _mat(Color(0.12, 0.24, 0.29), 0.35)
+	var reflector_white := _mat(Color(0.88, 0.88, 0.78), 0.55)
+	var reflector_red := _mat(Color(0.72, 0.12, 0.08), 0.55)
 
 	# Broad rolling green land, divided into low-cost terrain tiles.
 	_box(world_root, Vector3(420, 0.5, 420), Vector3(0, -0.25, 0), grass, true)
@@ -123,6 +125,9 @@ func _build_environment() -> void:
 		_box(road_group, Vector3(0.10, 0.025, 9.0), Vector3(4.35, 0.095, 0), line_mat)
 		_box(road_group, Vector3(0.22, 0.16, 9.2), Vector3(-4.95, -0.02, 0), concrete)
 		_box(road_group, Vector3(0.22, 0.16, 9.2), Vector3(4.95, -0.02, 0), concrete)
+		if i % 2 == 0:
+			_make_road_reflector(road_group, Vector3(-5.35, 0.58, 0), reflector_white, reflector_red)
+			_make_road_reflector(road_group, Vector3(5.35, 0.58, 0), reflector_white, reflector_red)
 		if i % 4 == 0:
 			_make_streetlight(Vector3(x + 6.4, _road_height(z), z), concrete)
 
@@ -239,6 +244,10 @@ func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, 
 	if shop:
 		_box(world_root, Vector3(7.4, 0.22, 1.1), pos + Vector3(0, 3.0, -3.65), _mat(Color(0.72, 0.15, 0.10)))
 		_box(world_root, Vector3(0.7, 0.45, 0.08), pos + Vector3(0, 3.28, -3.73), _mat(Color(0.95, 0.86, 0.58)))
+
+func _make_road_reflector(parent: Node3D, pos: Vector3, white_mat: Material, red_mat: Material) -> void:
+	_box(parent, Vector3(0.16, 1.1, 0.16), pos, white_mat)
+	_box(parent, Vector3(0.18, 0.28, 0.18), pos + Vector3(0, 0.35, 0), red_mat)
 
 func _make_streetlight(pos: Vector3, pole_mat: Material) -> void:
 	_cylinder(world_root, 0.09, 5.8, pos + Vector3(0, 2.9, 0), pole_mat)
