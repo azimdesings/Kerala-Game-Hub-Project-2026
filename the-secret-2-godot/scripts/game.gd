@@ -168,11 +168,11 @@ func _build_environment() -> void:
 
 	# Kerala hill-country backdrop, roadside rocks and dense low greenery.
 	_make_ghat_backdrop(grass, grass_light, concrete, trunk, leaf, leaf2)
-	_make_village_sign(Vector3(10.5, 0.0, 62.0), concrete, roof_blue)
+	_make_village_sign(Vector3(_road_center_x(230.0) + 11.0, _road_height(230.0), 230.0), concrete, roof_blue)
 
 	# Bus stop shelter and market canopy.
-	_make_bus_stop(Vector3(8.0, 0.0, 8.0), concrete, roof_blue)
-	_make_market(Vector3(-15.0, 0.0, -42.0), wall_b, roof)
+	_make_bus_stop(Vector3(_road_center_x(215.0) + 11.0, _road_height(215.0), 215.0), concrete, roof_blue)
+	_make_market(Vector3(_road_center_x(170.0) - 12.0, _road_height(170.0), 170.0), wall_b, roof)
 
 
 func _make_ghat_backdrop(grass: Material, grass_light: Material, stone: Material, trunk: Material, leaf: Material, leaf2: Material) -> void:
