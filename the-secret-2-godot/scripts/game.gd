@@ -160,7 +160,7 @@ func _build_environment() -> void:
 	# Paddy fields and village plots.
 	for side in [-1, 1]:
 		for i in range(14):
-			var z := 2300.0 - float(i) * 350.0
+			var z := 3500.0 - float(i) * 500.0
 			var x := _road_center_x(z) + float(side) * randf_range(38.0, 88.0)
 			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _terrain_height(x, z) - 0.18, z), grass_light)
 
@@ -168,7 +168,7 @@ func _build_environment() -> void:
 	_set_loading_status("ADDING KERALA VILLAGE...")
 	for i in range(24):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := 2350.0 - float(i) * 195.0
+		var z := 3600.0 - float(i) * 300.0
 		var x := _road_center_x(z) + side * randf_range(17.0, 25.0)
 		_make_house(Vector3(x, _terrain_height(x, z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, concrete, i % 4 == 0)
 		if i % 4 == 3:
@@ -178,7 +178,7 @@ func _build_environment() -> void:
 	_set_loading_status("SPAWNING COCONUT TREES...")
 	for i in range(64):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := randf_range(-2700.0, 2700.0)
+		var z := randf_range(-3900.0, 3900.0)
 		var x := _road_center_x(z) + side * randf_range(14.0, 105.0)
 		_make_palm(Vector3(x, _terrain_height(x, z), z), trunk, leaf, leaf2)
 		if i % 4 == 3:
@@ -281,19 +281,20 @@ func _terrain_height(x: float, z: float) -> float:
 	var base := _road_height(z) - 0.08
 	if absf(z) < 42.0 and x >= -50.0 and x <= 85.0:
 		return -0.08
-	var rolling := sin(x * 0.010 + z * 0.0021) * 8.0 + cos(z * 0.006 + x * 0.003) * 5.0
-	var ridge := pow(abs(sin(x * 0.004 + z * 0.0012)), 2.0) * 24.0
-	return base + (rolling + ridge) * blend
+	var rolling := sin(x * 0.0032 + z * 0.0014) * 24.0 + cos(z * 0.0025 - x * 0.0018) * 17.0
+	var ridge := pow(abs(sin(x * 0.0019 + z * 0.0011)), 2.0) * 52.0
+	var valley := sin((x + z * 0.22) * 0.006) * 7.0
+	return base + (rolling + ridge + valley) * blend
 
 func _build_terrain() -> void:
 	var terrain_surface := SurfaceTool.new()
 	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := 49
-	var nz := 281
-	var x_min := -520.0
-	var x_step := 1040.0 / float(nx - 1)
+	var nx := 161
+	var nz := 401
+	var x_min := -2100.0
+	var x_step := 4200.0 / float(nx - 1)
 	for iz in range(nz):
-		var z := 2800.0 - float(iz) * 20.0
+		var z := 4000.0 - float(iz) * 20.0
 		for ix in range(nx):
 			var x := x_min + float(ix) * x_step
 			terrain_surface.set_uv(Vector2(float(ix) * 0.45, float(iz) * 0.45))
@@ -338,7 +339,7 @@ func _build_grass_multimesh(grass_material: Material) -> void:
 	while placed < mm.instance_count and attempts < 5000:
 		attempts += 1
 		var z := rng.randf_range(-2700.0, 2700.0)
-		var x := _road_center_x(z) + rng.randf_range(-500.0, 500.0)
+		var x := rng.randf_range(-1950.0, 1950.0)
 		if abs(x - _road_center_x(z)) < 10.0:
 			continue
 		var p := Vector3(x, _terrain_height(x, z) + 0.22, z)
@@ -416,7 +417,7 @@ func _build_forest_multimesh(trunk_mat: Material, leaf_mat: Material, leaf2_mat:
 		attempts += 1
 		var z := rng.randf_range(-2700.0, 2700.0)
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		var x := _road_center_x(z) + side * rng.randf_range(24.0, 470.0)
+		var x := rng.randf_range(-1900.0, 1900.0)
 		var p := Vector3(x, _terrain_height(x, z), z)
 		var h := rng.randf_range(0.72, 1.5)
 		var rot := rng.randf_range(0.0, TAU)
@@ -497,11 +498,11 @@ func _road_center_x(z: float) -> float:
 func _road_height(z: float) -> float:
 	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
 	var distance := absf(z)
-	return distance * 0.010 + sin(distance * 0.0048) * 2.0 + sin(distance * 0.0022) * 5.0
+	return distance * 0.024 + sin(distance * 0.0032) * 2.4 + sin(distance * 0.00135) * 4.0
 
 func _road_grade(z: float) -> float:
 	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
-	return (0.010 + 0.0096 * cos(absf(z) * 0.0048) + 0.011 * cos(absf(z) * 0.0022)) * signf(z)
+	return (0.024 + 0.00768 * cos(absf(z) * 0.0032) + 0.0054 * cos(absf(z) * 0.00135)) * signf(z)
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, concrete: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
@@ -574,5 +575,5 @@ func _build_vehicle() -> void:
 	vehicle.set_script(VehicleScript)
 	vehicle.position = Vector3(17.0, -0.06, 0.0)
 	# Start pointed along the diagonal exit lane toward the paved road.
-	vehicle.rotation.y = atan2(_road_center_x(-42.0) - 17.0, -42.0 - (-12.0))
+	vehicle.rotation.y = atan2(_road_center_x(-110.0) - 17.0, -110.0 - (-12.0))
 	add_child(vehicle)
