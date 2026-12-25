@@ -278,7 +278,10 @@ func _terrain_height(x: float, z: float) -> float:
 	var center := _road_center_x(z)
 	var distance: float = absf(x - center)
 	var blend: float = smoothstep(10.0, 190.0, distance)
-	var base := _road_height(z) - 0.65
+	var base := _road_height(z) - 0.08
+	# Keep the bus terminal and its yard seated on the same continuous terrain.
+	if z >= 275.0 and z <= 330.0 and x >= -50.0 and x <= 85.0:
+		return -0.08
 	var rolling := sin(x * 0.010 + z * 0.0021) * 8.0 + cos(z * 0.006 + x * 0.003) * 5.0
 	var ridge := pow(abs(sin(x * 0.004 + z * 0.0012)), 2.0) * 24.0
 	return base + (rolling + ridge) * blend
@@ -287,11 +290,11 @@ func _build_terrain() -> void:
 	var terrain_surface := SurfaceTool.new()
 	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nx := 49
-	var nz := 251
+	var nz := 258
 	var x_min := -520.0
 	var x_step := 1040.0 / float(nx - 1)
 	for iz in range(nz):
-		var z := 300.0 - float(iz) * 20.0
+		var z := 360.0 - float(iz) * 20.0
 		for ix in range(nx):
 			var x := x_min + float(ix) * x_step + _road_center_x(z)
 			terrain_surface.set_uv(Vector2(float(ix) * 0.45, float(iz) * 0.45))
@@ -458,14 +461,14 @@ func _build_bus_stand(concrete: Material, roof_mat: Material) -> void:
 	stand.name = "KeralaBusStand"
 	world_root.add_child(stand)
 	# Multi-storey terminal wings frame the parking yard like the reference bus stand.
-	_make_terminal_block(Vector3(-15.0, 0.0, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
-	_make_terminal_block(Vector3(50.0, 0.0, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
+	_make_terminal_block(Vector3(-15.0, -0.08, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
+	_make_terminal_block(Vector3(50.0, -0.08, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
 	# Bus parking yard is beside the paved road start.
-	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, 0.0, 302.0), mud, true)
+	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, -0.08, 302.0), mud, true)
 	# Wide diagonal muddy access lane: starts at the parking bay and physically joins the road.
 	# Twelve overlapping collision slabs avoid gaps on the slope/curve.
-	var lane_start := Vector3(17.0, 0.04, 302.0)
-	var lane_end := Vector3(_road_center_x(260.0), 0.04, 260.0)
+	var lane_start := Vector3(17.0, 0.01, 302.0)
+	var lane_end := Vector3(_road_center_x(260.0), _road_height(260.0) + 0.09, 260.0)
 	var lane_delta := lane_end - lane_start
 	var lane_yaw := atan2(lane_delta.x, lane_delta.z)
 	for lane_i in range(12):
@@ -573,7 +576,7 @@ func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.set_script(VehicleScript)
-	vehicle.position = Vector3(17.0, 0.72, 302.0)
+	vehicle.position = Vector3(17.0, -0.06, 302.0)
 	# Start pointed along the diagonal exit lane toward the paved road.
 	vehicle.rotation.y = atan2(17.0, 42.0)
 	add_child(vehicle)
