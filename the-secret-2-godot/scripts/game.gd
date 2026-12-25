@@ -507,4 +507,6 @@ func _build_vehicle() -> void:
 	vehicle.name = "PlayerVehicle"
 	vehicle.set_script(VehicleScript)
 	vehicle.position = Vector3(17.0, 0.72, 302.0)
+	# Start pointed along the diagonal exit lane toward the paved road.
+	vehicle.rotation.y = atan2(17.0, 42.0)
 	add_child(vehicle)
