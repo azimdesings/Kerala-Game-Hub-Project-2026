@@ -161,7 +161,7 @@ func _build_environment() -> void:
 		for i in range(14):
 			var z := 220.0 - float(i) * 105.0
 			var x := _road_center_x(z) + float(side) * randf_range(38.0, 88.0)
-			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _road_height(z) - 0.18, z), grass_light)
+			_box(world_root, Vector3(randf_range(12, 22), 0.12, randf_range(18, 28)), Vector3(x, _terrain_height(x, z) - 0.18, z), grass_light)
 
 	# Kerala-style houses, shops and a small market cluster.
 	_set_loading_status("ADDING KERALA VILLAGE...")
@@ -169,7 +169,7 @@ func _build_environment() -> void:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := 225.0 - float(i) * 76.0
 		var x := _road_center_x(z) + side * randf_range(17.0, 25.0)
-		_make_house(Vector3(x, _road_height(z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, concrete, i % 4 == 0)
+		_make_house(Vector3(x, _terrain_height(x, z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, concrete, i % 4 == 0)
 		if i % 4 == 3:
 			await get_tree().process_frame
 
@@ -179,7 +179,7 @@ func _build_environment() -> void:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + side * randf_range(14.0, 105.0)
-		_make_palm(Vector3(x, _road_height(z), z), trunk, leaf, leaf2)
+		_make_palm(Vector3(x, _terrain_height(x, z), z), trunk, leaf, leaf2)
 		if i % 4 == 3:
 			await get_tree().process_frame
 
@@ -188,7 +188,7 @@ func _build_environment() -> void:
 	for i in range(24):
 		var z := randf_range(-4750.0, 250.0)
 		var x := _road_center_x(z) + randf_range(-115.0, 115.0)
-		_make_banana(Vector3(x, 0, z), trunk, leaf2)
+		_make_banana(Vector3(x, _terrain_height(x, z), z), trunk, leaf2)
 		if i % 4 == 3:
 			await get_tree().process_frame
 
@@ -250,6 +250,9 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 			_make_road_reflector(marker, Vector3(5.35, 0.50, 0), reflector_white, reflector_red)
 		if i % 30 == 0:
 			_make_streetlight(Vector3(p0.x + 6.4, p0.y - 0.08, p0.z), concrete)
+	road_surface.generate_normals()
+	markings.generate_normals()
+	shoulders.generate_normals()
 	var road_mesh := road_surface.commit()
 	var road_body := StaticBody3D.new()
 	road_body.name = "CombinedRoadCollision"
@@ -298,8 +301,8 @@ func _build_terrain() -> void:
 			var b := a + 1
 			var c := a + nx + 1
 			var d := a + nx
-			terrain_surface.add_index(a); terrain_surface.add_index(d); terrain_surface.add_index(c)
-			terrain_surface.add_index(a); terrain_surface.add_index(c); terrain_surface.add_index(b)
+			terrain_surface.add_index(a); terrain_surface.add_index(b); terrain_surface.add_index(c)
+			terrain_surface.add_index(a); terrain_surface.add_index(c); terrain_surface.add_index(d)
 	terrain_surface.generate_normals()
 	var terrain_mesh := terrain_surface.commit()
 	var terrain_mat := ShaderMaterial.new()
