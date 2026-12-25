@@ -277,8 +277,8 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 func _terrain_height(x: float, z: float) -> float:
 	var center := _road_center_x(z)
 	var distance: float = absf(x - center)
-	var blend: float = smoothstep(10.0, 190.0, distance)
-	var base := _road_height(z) - 0.08
+	var blend: float = smoothstep(7.5, 260.0, distance)
+	var base := _road_height(z) - 0.02
 	if absf(z) < 42.0 and x >= -50.0 and x <= 85.0:
 		return -0.08
 	var rolling := sin(x * 0.0032 + z * 0.0014) * 24.0 + cos(z * 0.0025 - x * 0.0018) * 17.0
@@ -289,12 +289,12 @@ func _terrain_height(x: float, z: float) -> float:
 func _build_terrain() -> void:
 	var terrain_surface := SurfaceTool.new()
 	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := 321
-	var nz := 401
-	var x_min := -3200.0
-	var x_step := 6400.0 / float(nx - 1)
+	var nx := 601
+	var nz := 501
+	var x_min := -6000.0
+	var x_step := 12000.0 / float(nx - 1)
 	for iz in range(nz):
-		var z := 4000.0 - float(iz) * 20.0
+		var z := 5000.0 - float(iz) * 20.0
 		for ix in range(nx):
 			var x := x_min + float(ix) * x_step
 			terrain_surface.set_uv(Vector2(float(ix) * 0.45, float(iz) * 0.45))
@@ -463,15 +463,39 @@ func _build_bus_stand(concrete: Material, roof_mat: Material) -> void:
 	_make_terminal_block(Vector3(-15.0, -0.08, 0.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
 	_make_terminal_block(Vector3(50.0, -0.08, 0.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
 	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, -0.08, 0.0), mud, true)
-	var lane_start := Vector3(17.0, 0.01, -12.0)
-	var lane_end := Vector3(_road_center_x(-110.0), _road_height(-110.0) + 0.09, -110.0)
-	var lane_delta := lane_end - lane_start
-	var lane_yaw := atan2(lane_delta.x, lane_delta.z)
-	for lane_i in range(12):
-		var t := (float(lane_i) + 0.5) / 12.0
-		var lane_pos := lane_start.lerp(lane_end, t)
-		var slab := _box(stand, Vector3(12.0, 0.20, 9.0), lane_pos, mud, true)
-		slab.rotation.y = lane_yaw
+	# One continuous curved mud access ramp. No separate slabs or stepped collision edges.
+	var lane_surface := SurfaceTool.new()
+	lane_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lane_segments := 96
+	for lane_i in range(lane_segments):
+		var t0 := float(lane_i) / float(lane_segments)
+		var t1 := float(lane_i + 1) / float(lane_segments)
+		var s0 := t0 * t0 * (3.0 - 2.0 * t0)
+		var s1 := t1 * t1 * (3.0 - 2.0 * t1)
+		var z0 := lerpf(-12.0, -110.0, t0)
+		var z1 := lerpf(-12.0, -110.0, t1)
+		var x0 := lerpf(17.0, _road_center_x(-110.0), s0) + sin(t0 * PI) * 2.2
+		var x1 := lerpf(17.0, _road_center_x(-110.0), s1) + sin(t1 * PI) * 2.2
+		var y0 := lerpf(0.01, _road_height(-110.0) + 0.09, s0)
+		var y1 := lerpf(0.01, _road_height(-110.0) + 0.09, s1)
+		var left0 := Vector3(x0 - 6.0, y0, z0)
+		var right0 := Vector3(x0 + 6.0, y0, z0)
+		var left1 := Vector3(x1 - 6.0, y1, z1)
+		var right1 := Vector3(x1 + 6.0, y1, z1)
+		_add_surface_quad(lane_surface, left0, right0, right1, left1, 1.0)
+	lane_surface.generate_normals()
+	var lane_mesh := lane_surface.commit()
+	var lane_visual := MeshInstance3D.new()
+	lane_visual.name = "ContinuousCurvedMudAccessRoad"
+	lane_visual.mesh = lane_mesh
+	lane_visual.material_override = mud
+	stand.add_child(lane_visual)
+	var lane_body := StaticBody3D.new()
+	lane_body.name = "ContinuousMudRampCollision"
+	var lane_collision := CollisionShape3D.new()
+	lane_collision.shape = lane_mesh.create_trimesh_shape()
+	lane_body.add_child(lane_collision)
+	stand.add_child(lane_body)
 	_box(stand, Vector3(12.0, 0.35, 7.0), Vector3(18.0, 3.7, 7.0), roof_mat)
 	for x in [13.0, 23.0]:
 		for z in [4.0, 10.0]:
