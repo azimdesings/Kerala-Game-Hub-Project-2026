@@ -236,11 +236,11 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 		var c1 := p1 + Vector3.UP * 0.025
 		_add_surface_quad(markings, c0 - right * 0.065, c0 + right * 0.065, c1 + right * 0.065, c1 - right * 0.065, 1.0)
 		for side in [-1.0, 1.0]:
-			var e0 := p0 + right * side * 4.35 + Vector3.UP * 0.025
-			var e1 := p1 + right * side * 4.35 + Vector3.UP * 0.025
+			var e0: Vector3 = p0 + right * side * 4.35 + Vector3.UP * 0.025
+			var e1: Vector3 = p1 + right * side * 4.35 + Vector3.UP * 0.025
 			_add_surface_quad(markings, e0 - right * 0.05, e0 + right * 0.05, e1 + right * 0.05, e1 - right * 0.05, 1.0)
-			var s0 := p0 + right * side * 5.0 - Vector3.UP * 0.02
-			var s1 := p1 + right * side * 5.0 - Vector3.UP * 0.02
+			var s0: Vector3 = p0 + right * side * 5.0 - Vector3.UP * 0.02
+			var s1: Vector3 = p1 + right * side * 5.0 - Vector3.UP * 0.02
 			_add_surface_quad(shoulders, s0 - right * 0.12, s0 + right * 0.12, s1 + right * 0.12, s1 - right * 0.12, 1.0)
 		if i % 10 == 0:
 			var marker := Node3D.new()
@@ -276,7 +276,7 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 func _terrain_height(x: float, z: float) -> float:
 	var center := _road_center_x(z)
 	var distance := abs(x - center)
-	var blend := smoothstep(10.0, 190.0, distance)
+	var blend: float = smoothstep(10.0, 190.0, distance)
 	var base := _road_height(z) - 0.65
 	var rolling := sin(x * 0.010 + z * 0.0021) * 8.0 + cos(z * 0.006 + x * 0.003) * 5.0
 	var ridge := pow(abs(sin(x * 0.004 + z * 0.0012)), 2.0) * 24.0
