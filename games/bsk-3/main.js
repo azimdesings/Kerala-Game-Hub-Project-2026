@@ -109,13 +109,13 @@ function buildBusStand(){
  const axisStart=roadStartAlong,spawnAlong=axisStart-44;
  if(roadAxis==="z")busSpawnPosition.set(roadCenterPosition.x,0,spawnAlong);
  else busSpawnPosition.set(spawnAlong,0,roadCenterPosition.z);
- const lane=MeshBuilder.CreateGround("muddy-bus-stand-access-track",{width:10,height:32},scene);
+ const lane=MeshBuilder.CreateGround("muddy-bus-stand-access-track",{width:10,height:48},scene);
  lane.material=soil;lane.position.set(busSpawnPosition.x,0.025,busSpawnPosition.z+(roadAxis==="z"?22:0));
  if(roadAxis==="x"){lane.rotation.y=Math.PI/2;lane.position.set(busSpawnPosition.x+22,0.025,busSpawnPosition.z);}
  const bay=MeshBuilder.CreateGround("bus-stand-parking-bay",{width:28,height:32},scene);
- bay.material=soil;bay.position.set(busSpawnPosition.x,0.04,busSpawnPosition.z);
+ bay.material=soil;bay.position.set(busSpawnPosition.x,0.04,busSpawnPosition.z);if(roadAxis==="x")bay.rotation.y=Math.PI/2;
  const roofMat=mat("bus-stand-roof","#315b50"),postMat=mat("bus-stand-concrete","#b9b3a0"),signMat=mat("bus-stand-sign","#176b4b");
- const shelter=new TransformNode("Kerala-bus-stand-shelter",scene);
+ const shelter=new TransformNode("Kerala-bus-stand-shelter",scene);if(roadAxis==="x")shelter.rotation.y=Math.PI/2;
  const sideOffset=roadAxis==="z"?-10:10;
  if(roadAxis==="z")shelter.position.set(busSpawnPosition.x+sideOffset,0,busSpawnPosition.z);
  else shelter.position.set(busSpawnPosition.x,0,busSpawnPosition.z+sideOffset);
