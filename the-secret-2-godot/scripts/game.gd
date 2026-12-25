@@ -147,6 +147,7 @@ func _build_environment() -> void:
 	# Continuous 5 km sculpted terrain with procedural grass and instanced vegetation.
 	_build_terrain()
 	_build_grass_multimesh(grass_light)
+	_build_forest_multimesh(trunk, leaf, leaf2)
 
 	# One combined road mesh + one collision shape instead of thousands of tiny physics objects.
 	_build_road_mesh(asphalt, line_mat, concrete, reflector_white, reflector_red)
@@ -327,7 +328,7 @@ func _build_grass_multimesh(grass_material: Material) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = blade
-	mm.instance_count = 900
+	mm.instance_count = 9000
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var placed := 0
@@ -388,11 +389,77 @@ func _make_ghat_backdrop(grass: Material, grass_light: Material, stone: Material
 		shrub.scale = Vector3(1.5, 0.8, 1.2)
 		world_root.add_child(shrub)
 
+func _build_forest_multimesh(trunk_mat: Material, leaf_mat: Material, leaf2_mat: Material) -> void:
+	# MultiMesh forest clusters: dense distant Kerala greenery without thousands of scene nodes.
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.24
+	trunk_mesh.height = 4.8
+	var canopy_mesh := SphereMesh.new()
+	canopy_mesh.radius = 1.75
+	canopy_mesh.height = 3.8
+	var trunks := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = trunk_mesh
+	trunks.instance_count = 520
+	var canopies := MultiMesh.new()
+	canopies.transform_format = MultiMesh.TRANSFORM_3D
+	canopies.mesh = canopy_mesh
+	canopies.instance_count = 520
+	var placed := 0
+	var attempts := 0
+	while placed < 520 and attempts < 9000:
+		attempts += 1
+		var z := rng.randf_range(-4740.0, 245.0)
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var x := _road_center_x(z) + side * rng.randf_range(24.0, 470.0)
+		var p := Vector3(x, _terrain_height(x, z), z)
+		var h := rng.randf_range(0.72, 1.5)
+		var rot := rng.randf_range(0.0, TAU)
+		var basis := Basis().rotated(Vector3.UP, rot).scaled(Vector3(h, h, h))
+		trunks.set_instance_transform(placed, Transform3D(basis, p + Vector3(0, 2.4 * h, 0)))
+		canopies.set_instance_transform(placed, Transform3D(basis, p + Vector3(0, 5.0 * h, 0)))
+		placed += 1
+	var trunk_instance := MultiMeshInstance3D.new()
+	trunk_instance.name = "InstancedForestTrunks"
+	trunk_instance.multimesh = trunks
+	trunk_instance.material_override = trunk_mat
+	world_root.add_child(trunk_instance)
+	var canopy_instance := MultiMeshInstance3D.new()
+	canopy_instance.name = "InstancedForestCanopies"
+	canopy_instance.multimesh = canopies
+	canopy_instance.material_override = leaf_mat
+	world_root.add_child(canopy_instance)
+
+func _make_terminal_block(center: Vector3, wall: Material, roof: Material, glass: Material) -> void:
+	# Three-storey bus terminal wings with repeated windows and open passenger balconies.
+	var width := 34.0
+	var depth := 17.0
+	_box(world_root, Vector3(width, 0.5, depth), center + Vector3(0, 0.25, 0), wall, true)
+	for floor_i in range(3):
+		var y := 2.0 + float(floor_i) * 3.4
+		_box(world_root, Vector3(width, 0.22, depth + 0.5), center + Vector3(0, y + 1.55, 0), roof)
+		for bay in range(7):
+			var x := -14.0 + float(bay) * 4.65
+			_box(world_root, Vector3(2.65, 1.55, 0.12), center + Vector3(x, y, -depth * 0.5 - 0.08), glass)
+			_box(world_root, Vector3(2.9, 0.16, 0.34), center + Vector3(x, y - 0.9, -depth * 0.5 - 0.18), roof)
+		_box(world_root, Vector3(width + 1.0, 0.28, depth + 1.0), center + Vector3(0, 11.0, 0), roof)
+	# Ground-floor ticket and shop frontage.
+	for bay in range(5):
+		var x := -13.0 + float(bay) * 6.5
+		_box(world_root, Vector3(3.6, 2.0, 0.14), center + Vector3(x, 1.4, -depth * 0.5 - 0.1), glass)
+	_box(world_root, Vector3(12.0, 0.7, 0.28), center + Vector3(0, 4.1, -depth * 0.5 - 0.25), _mat(Color(0.10, 0.27, 0.20)))
+
 func _build_bus_stand(concrete: Material, roof_mat: Material) -> void:
 	var mud := _mat(Color(0.28, 0.20, 0.12))
 	var stand := Node3D.new()
 	stand.name = "KeralaBusStand"
 	world_root.add_child(stand)
+	# Multi-storey terminal wings frame the parking yard like the reference bus stand.
+	_make_terminal_block(Vector3(-15.0, 0.0, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
+	_make_terminal_block(Vector3(50.0, 0.0, 302.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
 	# Bus parking yard is beside the paved road start.
 	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, 0.0, 302.0), mud, true)
 	# Wide diagonal muddy access lane: starts at the parking bay and physically joins the road.
