@@ -131,7 +131,8 @@ func _physics_process(delta: float) -> void:
 	if camera and is_instance_valid(camera):
 		var target := global_position + global_transform.basis * Vector3(0, 5.0, 11.0)
 		camera.global_position = camera.global_position.lerp(target, 5.0 * delta)
-		camera.look_at(global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		var look_ahead := global_position + global_transform.basis * Vector3(0, 1.0, -8.0)
+		camera.look_at(look_ahead, Vector3.UP)
 
 func get_speed_kmh() -> int:
 	return int(abs(speed) * 3.6)
