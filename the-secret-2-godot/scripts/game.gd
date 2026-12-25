@@ -202,7 +202,7 @@ func _build_environment() -> void:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := 225.0 - float(i) * 76.0
 		var x := _road_center_x(z) + side * randf_range(17.0, 25.0)
-		_make_house(Vector3(x, _road_height(z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, i % 4 == 0)
+		_make_house(Vector3(x, _road_height(z), z), wall_a if i % 2 == 0 else wall_b, roof if i % 3 else roof_blue, window_mat, concrete, i % 4 == 0)
 		if i % 4 == 3:
 			await get_tree().process_frame
 
@@ -318,7 +318,7 @@ func _road_grade(z: float) -> float:
 	var segment := clampf((260.0 - z) / 20.0, 0.0, 250.0)
 	return -(0.20 + 0.05 * cos(segment * 0.12)) / 20.0
 
-func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, shop: bool) -> void:
+func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, concrete: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
 	_box(world_root, size, pos + Vector3(0, 1.75, 0), wall, true)
 	var roof_left := _box(world_root, Vector3(size.x * 0.62, 0.28, size.z + 1.0), pos + Vector3(-size.x * 0.24, 3.95, 0), roof)
