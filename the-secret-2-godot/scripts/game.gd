@@ -289,10 +289,10 @@ func _terrain_height(x: float, z: float) -> float:
 func _build_terrain() -> void:
 	var terrain_surface := SurfaceTool.new()
 	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := 161
+	var nx := 321
 	var nz := 401
-	var x_min := -2100.0
-	var x_step := 4200.0 / float(nx - 1)
+	var x_min := -3200.0
+	var x_step := 6400.0 / float(nx - 1)
 	for iz in range(nz):
 		var z := 4000.0 - float(iz) * 20.0
 		for ix in range(nx):
@@ -494,16 +494,17 @@ func _make_village_sign(pos: Vector3, pole_mat: Material, board_mat: Material) -
 func _road_center_x(z: float) -> float:
 	# Continuous, broad-radius bends; no 20 m stepped curve samples.
 	var distance := 2500.0 - z
-	return sin(distance * 0.00085) * 48.0 + sin(distance * 0.00031) * 16.0 + 58.0 * exp(-pow(z / 110.0, 2.0))
+	return sin(distance * 0.00055) * 28.0 + sin(distance * 0.00022) * 10.0
 
 func _road_height(z: float) -> float:
 	# A continuous ghat climb with gentle long undulations, never stair-step ramps.
-	var distance := absf(z)
-	return distance * 0.045 + sin(distance * 0.0018) * 2.6 + sin(distance * 0.00072) * 4.0
+	var distance := sqrt(z * z + 25.0) - 5.0
+	return distance * 0.032 + sin(distance * 0.0012) * 1.2 + sin(distance * 0.00045) * 2.0
 
 func _road_grade(z: float) -> float:
-	var distance := absf(z)
-	return (0.045 + 0.00468 * cos(distance * 0.0018) + 0.00288 * cos(distance * 0.00072)) * signf(z)
+	var distance := sqrt(z * z + 25.0) - 5.0
+	var direction := z / sqrt(z * z + 25.0)
+	return (0.032 + 0.00144 * cos(distance * 0.0012) + 0.0009 * cos(distance * 0.00045)) * direction
 
 func _make_house(pos: Vector3, wall: Material, roof: Material, glass: Material, concrete: Material, shop: bool) -> void:
 	var size := Vector3(7.0, 3.5, 6.0) if not shop else Vector3(8.0, 4.0, 6.0)
