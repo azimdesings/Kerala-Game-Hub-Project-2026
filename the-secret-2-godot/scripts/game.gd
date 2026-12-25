@@ -65,7 +65,7 @@ func _build_lighting() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
 	sun.light_energy = 1.15
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -144,45 +144,12 @@ func _build_environment() -> void:
 	var reflector_white := _mat(Color(0.88, 0.88, 0.78), 0.55)
 	var reflector_red := _mat(Color(0.72, 0.12, 0.08), 0.55)
 
-	# Broad rolling green land, divided into low-cost terrain tiles.
-	_box(world_root, Vector3(1500, 0.5, 5500), Vector3(0, -0.25, -2240), grass, true)
-	for i in range(16):
-		var hill := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = randf_range(13.0, 25.0)
-		sphere.height = sphere.radius * 0.55
-		hill.mesh = sphere
-		hill.material_override = grass_light
-		hill.position = Vector3(randf_range(-600, 600), -2.8, randf_range(-2600, 260))
-		hill.scale = Vector3(1.8, 0.6, 1.2)
-		world_root.add_child(hill)
+	# Continuous 5 km sculpted terrain with procedural grass and instanced vegetation.
+	_build_terrain()
+	_build_grass_multimesh(grass_light)
 
-	# Long Kerala-style ghat climb: 250 connected 20 m segments = 5 km.
-	for i in range(250):
-		if i % 8 == 0:
-			_set_loading_status("BUILDING ROAD... %d / 250" % (i + 1))
-		var z := 260.0 - float(i) * 20.0
-		var next_z := z - 20.0
-		var x := _road_center_x(z)
-		var next_x := _road_center_x(next_z)
-		var yaw := atan2(-(next_x - x), -(next_z - z))
-		var road_group := Node3D.new()
-		road_group.position = Vector3(x, _road_height(z), z)
-		road_group.rotation = Vector3(atan2(_road_height(next_z) - _road_height(z), 20.0), yaw, 0.0)
-		world_root.add_child(road_group)
-		_box(road_group, Vector3(10.5, 0.16, 20.2), Vector3.ZERO, asphalt, true)
-		_box(road_group, Vector3(0.13, 0.025, 9.0), Vector3(0, 0.095, 0), line_mat)
-		_box(road_group, Vector3(0.10, 0.025, 19.5), Vector3(-4.35, 0.095, 0), line_mat)
-		_box(road_group, Vector3(0.10, 0.025, 19.5), Vector3(4.35, 0.095, 0), line_mat)
-		_box(road_group, Vector3(0.22, 0.16, 20.2), Vector3(-4.95, -0.02, 0), concrete)
-		_box(road_group, Vector3(0.22, 0.16, 20.2), Vector3(4.95, -0.02, 0), concrete)
-		if i % 10 == 0:
-			_make_road_reflector(road_group, Vector3(-5.35, 0.58, 0), reflector_white, reflector_red)
-			_make_road_reflector(road_group, Vector3(5.35, 0.58, 0), reflector_white, reflector_red)
-		if i % 30 == 0:
-			_make_streetlight(Vector3(x + 6.4, _road_height(z), z), concrete)
-		if i % 8 == 7:
-			await get_tree().process_frame
+	# One combined road mesh + one collision shape instead of thousands of tiny physics objects.
+	_build_road_mesh(asphalt, line_mat, concrete, reflector_white, reflector_red)
 
 	# Side lanes and junction widening.
 	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt, true)
@@ -236,6 +203,147 @@ func _build_environment() -> void:
 	_make_bus_stop(Vector3(_road_center_x(215.0) + 11.0, _road_height(215.0), 215.0), concrete, roof_blue)
 	_make_market(Vector3(_road_center_x(170.0) - 12.0, _road_height(170.0), 170.0), wall_b, roof)
 
+
+
+func _add_surface_quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_scale: float = 1.0) -> void:
+	surface.set_uv(Vector2(0, 0)); surface.add_vertex(a)
+	surface.set_uv(Vector2(uv_scale, 0)); surface.add_vertex(b)
+	surface.set_uv(Vector2(uv_scale, uv_scale)); surface.add_vertex(c)
+	surface.set_uv(Vector2(0, 0)); surface.add_vertex(a)
+	surface.set_uv(Vector2(uv_scale, uv_scale)); surface.add_vertex(c)
+	surface.set_uv(Vector2(0, uv_scale)); surface.add_vertex(d)
+
+func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material, reflector_white: Material, reflector_red: Material) -> void:
+	var road_surface := SurfaceTool.new()
+	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var markings := SurfaceTool.new()
+	markings.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shoulders := SurfaceTool.new()
+	shoulders.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(250):
+		var z0 := 260.0 - float(i) * 20.0
+		var z1 := z0 - 20.0
+		var p0 := Vector3(_road_center_x(z0), _road_height(z0) + 0.08, z0)
+		var p1 := Vector3(_road_center_x(z1), _road_height(z1) + 0.08, z1)
+		var forward := (p1 - p0).normalized()
+		var right := forward.cross(Vector3.UP).normalized()
+		var l0 := p0 - right * 5.25
+		var r0 := p0 + right * 5.25
+		var l1 := p1 - right * 5.25
+		var r1 := p1 + right * 5.25
+		_add_surface_quad(road_surface, l0, r0, r1, l1, 1.0)
+		var c0 := p0 + Vector3.UP * 0.025
+		var c1 := p1 + Vector3.UP * 0.025
+		_add_surface_quad(markings, c0 - right * 0.065, c0 + right * 0.065, c1 + right * 0.065, c1 - right * 0.065, 1.0)
+		for side in [-1.0, 1.0]:
+			var e0 := p0 + right * side * 4.35 + Vector3.UP * 0.025
+			var e1 := p1 + right * side * 4.35 + Vector3.UP * 0.025
+			_add_surface_quad(markings, e0 - right * 0.05, e0 + right * 0.05, e1 + right * 0.05, e1 - right * 0.05, 1.0)
+			var s0 := p0 + right * side * 5.0 - Vector3.UP * 0.02
+			var s1 := p1 + right * side * 5.0 - Vector3.UP * 0.02
+			_add_surface_quad(shoulders, s0 - right * 0.12, s0 + right * 0.12, s1 + right * 0.12, s1 - right * 0.12, 1.0)
+		if i % 10 == 0:
+			var marker := Node3D.new()
+			marker.position = p0
+			world_root.add_child(marker)
+			_make_road_reflector(marker, Vector3(-5.35, 0.50, 0), reflector_white, reflector_red)
+			_make_road_reflector(marker, Vector3(5.35, 0.50, 0), reflector_white, reflector_red)
+		if i % 30 == 0:
+			_make_streetlight(Vector3(p0.x + 6.4, p0.y - 0.08, p0.z), concrete)
+	var road_mesh := road_surface.commit()
+	var road_body := StaticBody3D.new()
+	road_body.name = "CombinedRoadCollision"
+	var road_shape := CollisionShape3D.new()
+	road_shape.shape = road_mesh.create_trimesh_shape()
+	road_body.add_child(road_shape)
+	world_root.add_child(road_body)
+	var road_visual := MeshInstance3D.new()
+	road_visual.mesh = road_mesh
+	road_visual.material_override = asphalt
+	world_root.add_child(road_visual)
+	var marking_visual := MeshInstance3D.new()
+	marking_visual.mesh = markings.commit()
+	marking_visual.material_override = line_mat
+	world_root.add_child(marking_visual)
+	var shoulder_visual := MeshInstance3D.new()
+	shoulder_visual.mesh = shoulders.commit()
+	shoulder_visual.material_override = concrete
+	world_root.add_child(shoulder_visual)
+
+func _terrain_height(x: float, z: float) -> float:
+	var center := _road_center_x(z)
+	var distance := abs(x - center)
+	var blend := smoothstep(10.0, 190.0, distance)
+	var base := _road_height(z) - 0.65
+	var rolling := sin(x * 0.010 + z * 0.0021) * 8.0 + cos(z * 0.006 + x * 0.003) * 5.0
+	var ridge := pow(abs(sin(x * 0.004 + z * 0.0012)), 2.0) * 24.0
+	return base + (rolling + ridge) * blend
+
+func _build_terrain() -> void:
+	var terrain_surface := SurfaceTool.new()
+	terrain_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 49
+	var nz := 251
+	var x_min := -520.0
+	var x_step := 1040.0 / float(nx - 1)
+	for iz in range(nz):
+		var z := 300.0 - float(iz) * 20.0
+		for ix in range(nx):
+			var x := x_min + float(ix) * x_step + _road_center_x(z)
+			terrain_surface.set_uv(Vector2(float(ix) * 0.45, float(iz) * 0.45))
+			terrain_surface.add_vertex(Vector3(x, _terrain_height(x, z), z))
+	for iz in range(nz - 1):
+		for ix in range(nx - 1):
+			var a := iz * nx + ix
+			var b := a + 1
+			var c := a + nx + 1
+			var d := a + nx
+			terrain_surface.add_index(a); terrain_surface.add_index(d); terrain_surface.add_index(c)
+			terrain_surface.add_index(a); terrain_surface.add_index(c); terrain_surface.add_index(b)
+	terrain_surface.generate_normals()
+	var terrain_mesh := terrain_surface.commit()
+	var terrain_mat := ShaderMaterial.new()
+	var grass_shader := Shader.new()
+	grass_shader.code = "shader_type spatial;\nrender_mode cull_back;\nvoid fragment(){ vec2 p=UV*3.0; float n=sin(p.x*17.0+sin(p.y*11.0))*cos(p.y*13.0); float fleck=fract(sin(dot(floor(UV*95.0),vec2(12.9898,78.233)))*43758.5453); vec3 a=vec3(0.075,0.20,0.065); vec3 b=vec3(0.20,0.36,0.105); vec3 c=vec3(0.27,0.40,0.14); ALBEDO=mix(a,b,clamp(0.48+n*0.16+fleck*0.12,0.0,1.0)); ALBEDO=mix(ALBEDO,c,step(0.91,fleck)*0.35); ROUGHNESS=1.0; }"
+	terrain_mat.shader = grass_shader
+	var terrain_visual := MeshInstance3D.new()
+	terrain_visual.name = "SculptedKeralaTerrain"
+	terrain_visual.mesh = terrain_mesh
+	terrain_visual.material_override = terrain_mat
+	world_root.add_child(terrain_visual)
+	var terrain_body := StaticBody3D.new()
+	terrain_body.name = "TerrainCollision"
+	var terrain_collision := CollisionShape3D.new()
+	terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+	terrain_body.add_child(terrain_collision)
+	world_root.add_child(terrain_body)
+
+func _build_grass_multimesh(grass_material: Material) -> void:
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.07, 0.48, 0.07)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = blade
+	mm.instance_count = 900
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var placed := 0
+	var attempts := 0
+	while placed < mm.instance_count and attempts < 5000:
+		attempts += 1
+		var z := rng.randf_range(-4740.0, 250.0)
+		var x := _road_center_x(z) + rng.randf_range(-500.0, 500.0)
+		if abs(x - _road_center_x(z)) < 10.0:
+			continue
+		var p := Vector3(x, _terrain_height(x, z) + 0.22, z)
+		var basis := Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.7, 1.4), 1.0))
+		mm.set_instance_transform(placed, Transform3D(basis, p))
+		placed += 1
+	var grass_instances := MultiMeshInstance3D.new()
+	grass_instances.name = "InstancedGrass"
+	grass_instances.multimesh = mm
+	grass_instances.material_override = grass_material
+	world_root.add_child(grass_instances)
 
 func _make_ghat_backdrop(grass: Material, grass_light: Material, stone: Material, trunk: Material, leaf: Material, leaf2: Material) -> void:
 	# Layered distant hills make the road feel enclosed by Kerala's green high ranges.
