@@ -275,7 +275,7 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 
 func _terrain_height(x: float, z: float) -> float:
 	var center := _road_center_x(z)
-	var distance := abs(x - center)
+	var distance: float = absf(x - center)
 	var blend: float = smoothstep(10.0, 190.0, distance)
 	var base := _road_height(z) - 0.65
 	var rolling := sin(x * 0.010 + z * 0.0021) * 8.0 + cos(z * 0.006 + x * 0.003) * 5.0
