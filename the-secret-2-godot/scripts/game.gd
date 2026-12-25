@@ -295,7 +295,7 @@ func _build_terrain() -> void:
 	for iz in range(nz):
 		var z := 2800.0 - float(iz) * 20.0
 		for ix in range(nx):
-			var x := x_min + float(ix) * x_step + _road_center_x(z)
+			var x := x_min + float(ix) * x_step
 			terrain_surface.set_uv(Vector2(float(ix) * 0.45, float(iz) * 0.45))
 			terrain_surface.add_vertex(Vector3(x, _terrain_height(x, z), z))
 	for iz in range(nz - 1):
@@ -463,13 +463,13 @@ func _build_bus_stand(concrete: Material, roof_mat: Material) -> void:
 	_make_terminal_block(Vector3(50.0, -0.08, 0.0), concrete, roof_mat, _mat(Color(0.10, 0.20, 0.25), 0.28))
 	_box(stand, Vector3(30.0, 0.18, 34.0), Vector3(17.0, -0.08, 0.0), mud, true)
 	var lane_start := Vector3(17.0, 0.01, -12.0)
-	var lane_end := Vector3(_road_center_x(-42.0), _road_height(-42.0) + 0.09, -42.0)
+	var lane_end := Vector3(_road_center_x(-110.0), _road_height(-110.0) + 0.09, -110.0)
 	var lane_delta := lane_end - lane_start
 	var lane_yaw := atan2(lane_delta.x, lane_delta.z)
 	for lane_i in range(12):
 		var t := (float(lane_i) + 0.5) / 12.0
 		var lane_pos := lane_start.lerp(lane_end, t)
-		var slab := _box(stand, Vector3(12.0, 0.20, 3.0), lane_pos, mud, true)
+		var slab := _box(stand, Vector3(12.0, 0.20, 9.0), lane_pos, mud, true)
 		slab.rotation.y = lane_yaw
 	_box(stand, Vector3(12.0, 0.35, 7.0), Vector3(18.0, 3.7, 7.0), roof_mat)
 	for x in [13.0, 23.0]:
@@ -492,7 +492,7 @@ func _make_village_sign(pos: Vector3, pole_mat: Material, board_mat: Material) -
 
 func _road_center_x(z: float) -> float:
 	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
-	return sin(segment * 0.105) * 48.0
+	return sin(segment * 0.105) * 48.0 + 58.0 * exp(-pow(z / 110.0, 2.0))
 
 func _road_height(z: float) -> float:
 	var segment := clampf((2500.0 - z) / 20.0, 0.0, 250.0)
