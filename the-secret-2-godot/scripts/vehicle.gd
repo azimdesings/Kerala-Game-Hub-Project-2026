@@ -16,6 +16,13 @@ var wheel_pivots: Array[Node3D] = []
 var wheel_meshes: Array[MeshInstance3D] = []
 var front_wheels: Array[Node3D] = []
 var steer_input := 0.0
+var gear := "D"
+
+func set_steering_input(value: float) -> void:
+	steer_input = clampf(value, -1.0, 1.0)
+
+func set_gear(value: String) -> void:
+	gear = "R" if value == "R" else "D"
 
 func _ready() -> void:
 	floor_snap_length = 1.2
@@ -99,15 +106,11 @@ func _build_camera() -> void:
 func _physics_process(delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
 	var brake := Input.get_action_strength("brake")
-	steer_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
-
 	if throttle > 0.0:
-		speed = move_toward(speed, MAX_SPEED, ACCELERATION * throttle * delta)
+		var target_speed := MAX_SPEED if gear == "D" else -REVERSE_SPEED
+		speed = move_toward(speed, target_speed, ACCELERATION * throttle * delta)
 	elif brake > 0.0:
-		if speed > 0.5:
-			speed = move_toward(speed, 0.0, BRAKING * brake * delta)
-		else:
-			speed = move_toward(speed, -REVERSE_SPEED, ACCELERATION * brake * delta)
+		speed = move_toward(speed, 0.0, BRAKING * brake * delta)
 	else:
 		speed = move_toward(speed, 0.0, DRAG * delta)
 
