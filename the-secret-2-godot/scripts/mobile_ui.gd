@@ -19,7 +19,7 @@ class SteeringWheel extends Control:
 		draw_arc(c, r * 0.27, 0.0, TAU, 48, Color(0.50, 0.55, 0.58), 2.0, true)
 		draw_string(ThemeDB.fallback_font, c + Vector2(-18, r + 30), "STEER", HORIZONTAL_ALIGNMENT_CENTER, -1, 13, Color.WHITE)
 
-	func set_rotation_degrees(value: float) -> void:
+	func set_wheel_angle_degrees(value: float) -> void:
 		wheel_degrees = clampf(value, -540.0, 540.0)
 		queue_redraw()
 
@@ -140,7 +140,7 @@ func _apply_wheel_delta(delta_angle: float) -> void:
 	var delta_degrees := rad_to_deg(wrapf(delta_angle, -PI, PI))
 	wheel_degrees = clampf(wheel_degrees + delta_degrees, -MAX_WHEEL_DEGREES, MAX_WHEEL_DEGREES)
 	if is_instance_valid(wheel):
-		wheel.set_rotation_degrees(wheel_degrees)
+		wheel.set_wheel_angle_degrees(wheel_degrees)
 	if is_instance_valid(vehicle_ref):
 		vehicle_ref.set_steering_input(wheel_degrees / MAX_WHEEL_DEGREES)
 
@@ -207,7 +207,7 @@ func _process(delta: float) -> void:
 	if not wheel_in_use and absf(wheel_degrees) > 0.1:
 		wheel_degrees = move_toward(wheel_degrees, 0.0, AUTO_CENTER_RATE * delta)
 		if is_instance_valid(wheel):
-			wheel.set_rotation_degrees(wheel_degrees)
+			wheel.set_wheel_angle_degrees(wheel_degrees)
 		if is_instance_valid(vehicle_ref):
 			vehicle_ref.set_steering_input(wheel_degrees / MAX_WHEEL_DEGREES)
 	if is_instance_valid(vehicle_ref):
