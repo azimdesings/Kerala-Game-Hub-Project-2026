@@ -151,6 +151,7 @@ func _build_environment() -> void:
 
 	# One combined road mesh + one collision shape instead of thousands of tiny physics objects.
 	_build_road_mesh(asphalt, line_mat, concrete, reflector_white, reflector_red)
+	_build_connected_village_roads(asphalt, concrete)
 
 	# Side lanes and junction widening.
 	_box(world_root, Vector3(28, 0.15, 18), Vector3(1, 0.0, -42), asphalt, true)
@@ -273,6 +274,61 @@ func _build_road_mesh(asphalt: Material, line_mat: Material, concrete: Material,
 	shoulder_visual.mesh = shoulders.commit()
 	shoulder_visual.material_override = concrete
 	world_root.add_child(shoulder_visual)
+
+func _build_connected_village_roads(asphalt: Material, shoulder_mat: Material) -> void:
+	# Each branch starts on the main ghat road, so every side destination remains
+	# connected back to the central bus stand through the main road and access ramp.
+	var routes := [
+		[ -420.0, -1.0, 145.0, -520.0 ],
+		[ -820.0, 1.0, 155.0, -900.0 ],
+		[ -1280.0, -1.0, 165.0, -1380.0 ],
+		[ -1740.0, 1.0, 150.0, -1835.0 ],
+		[ 380.0, 1.0, 150.0, 470.0 ],
+		[ 850.0, -1.0, 160.0, 940.0 ],
+		[ 1320.0, 1.0, 155.0, 1415.0 ],
+		[ 1780.0, -1.0, 165.0, 1875.0 ]
+	]
+	for route in routes:
+		var start_z: float = route[0]
+		var side: float = route[1]
+		var reach: float = route[2]
+		var end_z: float = route[3]
+		var p0 := Vector3(_road_center_x(start_z), _road_height(start_z) + 0.12, start_z)
+		var p3 := Vector3(_road_center_x(end_z) + side * reach, _terrain_height(_road_center_x(end_z) + side * reach, end_z) + 0.16, end_z)
+		var p1 := p0 + Vector3(side * reach * 0.28, 0.0, (end_z - start_z) * 0.18)
+		var p2 := p3 - Vector3(side * reach * 0.30, 0.0, (end_z - start_z) * 0.18)
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var segments := 72
+		for i in range(segments):
+			var t0 := float(i) / float(segments)
+			var t1 := float(i + 1) / float(segments)
+			var q0 := _cubic_bezier(p0, p1, p2, p3, t0)
+			var q1 := _cubic_bezier(p0, p1, p2, p3, t1)
+			var forward := (q1 - q0).normalized()
+			var right := forward.cross(Vector3.UP).normalized()
+			var a := q0 - right * 4.0
+			var b := q0 + right * 4.0
+			var c := q1 + right * 4.0
+			var d := q1 - right * 4.0
+			_add_surface_quad(surface, a, b, c, d, 1.0)
+		surface.generate_normals()
+		var road_mesh := surface.commit()
+		var road_visual := MeshInstance3D.new()
+		road_visual.name = "ConnectedVillageBranchRoad"
+		road_visual.mesh = road_mesh
+		road_visual.material_override = asphalt
+		world_root.add_child(road_visual)
+		var road_body := StaticBody3D.new()
+		road_body.name = "VillageBranchRoadCollision"
+		var road_collision := CollisionShape3D.new()
+		road_collision.shape = road_mesh.create_trimesh_shape()
+		road_body.add_child(road_collision)
+		world_root.add_child(road_body)
+
+func _cubic_bezier(a: Vector3, b: Vector3, c: Vector3, d: Vector3, t: float) -> Vector3:
+	var u := 1.0 - t
+	return a * (u * u * u) + b * (3.0 * u * u * t) + c * (3.0 * u * t * t) + d * (t * t * t)
 
 func _terrain_height(x: float, z: float) -> float:
 	var center := _road_center_x(z)
