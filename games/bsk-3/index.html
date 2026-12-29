@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0b2e23">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Drive realistic Kerala private and KSRTC buses across NH-66 Wayanad Ghat and Kozhikode City. Features dynamic monsoon rain, air horns, cockpit view, passenger stops, and offline PWA/APK support.">
+  <title>BSK 3 — Kerala Bus Simulator | Kerala Game Hub</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="BSK 3 Kerala Bus Simulator 3D viewport"></canvas>
+
+  <!-- Live 3D Showcase Title Overlay -->
+  <section id="titleOverlay">
+    <div class="title-top">
+      <div class="brand-mark">
+        <div class="brand-badge">BSK3</div>
+        <div class="brand-text">
+          <strong>BSK 3</strong>
+          <span>Kerala Bus Simulator</span>
+        </div>
+      </div>
+      <div class="title-links">
+        <button id="openControlsBtn" class="btn-ghost">Controls</button>
+        <a href="../../index.html" class="btn-ghost">Hub ↗</a>
+      </div>
+    </div>
+
+    <div class="title-body">
+      <h1>RULE THE<br><em>NH-66</em> GHATS.</h1>
+      <p class="title-sub">Drive authentic Kerala private tourist coaches &amp; KSRTC Fast Passenger buses from Kozhikode Stand to Kalpetta Depot through monsoon rain, Chaya Kadas, coconut palms &amp; Wayanad bends.</p>
+
+      <div class="selector-group">
+        <div class="selector-label">Garage — Select Bus</div>
+        <div class="pill-row" id="liveryPills">
+          <button class="pill active" data-livery="malabar">Malabar Express</button>
+          <button class="pill" data-livery="ksrtc">KSRTC Fast</button>
+          <button class="pill" data-livery="sahyadri">Sahyadri ZedOne</button>
+          <button class="pill" data-livery="glb_state">Aanavandi GLB</button>
+        </div>
+      </div>
+
+      <div class="selector-group">
+        <div class="selector-label">Route Map</div>
+        <div class="pill-row" id="routePills">
+          <button class="pill emerald active" data-route="highway">NH-66 Wayanad Ghat</button>
+          <button class="pill emerald" data-route="kozhikode">Kozhikode 3D City</button>
+        </div>
+      </div>
+
+      <div class="selector-group">
+        <div class="selector-label">Time &amp; Monsoon</div>
+        <div class="pill-row" id="timePills">
+          <button class="pill active" data-time="morning">Morning Mist</button>
+          <button class="pill" data-time="noon">Noon</button>
+          <button class="pill" data-time="sunset">Sunset</button>
+          <button class="pill" data-time="night">Night</button>
+          <button class="pill emerald" id="titleRainBtn">Monsoon: Off</button>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="startBtn" class="btn-primary">START SERVICE ↗</button>
+        <button id="toggleTouchBtn" class="btn-ghost">Touch Controls: Auto</button>
+      </div>
+    </div>
+
+    <div class="title-footer">
+      <div class="stat-chip" id="bestEarningsChip">Best Trip: ₹0 • Stops: 6</div>
+      <div class="stat-chip">Offline PWA • Install on Android</div>
+      <div class="stat-chip">Reference: @bskgamebypaakanstudio</div>
+    </div>
+  </section>
+
+  <!-- Active Driving HUD -->
+  <section id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="gps-card">
+        <div class="gps-kicker">
+          <span id="stopProgress">STOP 1 / 6</span>
+          <span id="stopMal">കോഴിക്കോട്</span>
+        </div>
+        <div class="gps-stop" id="nextStopName">Kozhikode Stand</div>
+        <div class="gps-meta">
+          <span>Fare ₹<b id="nextStopFare">20</b></span>
+          <span class="gps-dist" id="nextStopDist">-- m</span>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-pill">₹ <span class="gold" id="fareVal">0</span></div>
+        <div class="metric-pill">👥 <span class="em" id="paxVal">0</span></div>
+        <div class="metric-pill">★ <span class="gold" id="ratingVal">5.0</span></div>
+        <div class="metric-pill" id="modePill">AUTO</div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="camBtn" class="icon-btn" title="Camera (C)">🎥</button>
+        <button id="lightBtn" class="icon-btn amber on" title="Headlights (L)">💡</button>
+        <button id="rainBtn" class="icon-btn" title="Monsoon Rain">🌧</button>
+        <button id="timeBtn" class="icon-btn" title="Time of Day">🌅</button>
+        <button id="hornToneBtn" class="icon-btn amber" title="Switch Air Horn">📯</button>
+        <button id="muteBtn" class="icon-btn" title="Sound">🔊</button>
+        <button id="fullBtn" class="icon-btn" title="Fullscreen">⛶</button>
+        <button id="pauseBtn" class="icon-btn" title="Pause (Esc)">Ⅱ</button>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="boardingBar" class="hidden">
+      <div id="boardingLabel">BOARDING PASSENGERS…</div>
+      <div class="progress-track"><div id="boardingFill"></div></div>
+    </div>
+
+    <div id="minimapWrap">
+      <canvas id="minimap" width="220" height="220"></canvas>
+    </div>
+
+    <div id="speedCluster">
+      <div class="speed-row">
+        <div>
+          <span id="speedVal">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div id="gearBadge">N</div>
+      </div>
+      <div class="rpm-track"><div id="rpmFill"></div></div>
+      <div class="indicator-row">
+        <span id="indLeftLamp">◀</span>
+        <span id="doorsLamp">DOOR</span>
+        <span id="wiperLamp">WIPER</span>
+        <span id="indRightLamp">▶</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile / APK Touch Steering & Pedals -->
+  <div id="touchLayer">
+    <div id="wheelArea">
+      <svg id="touchWheel" viewBox="0 0 180 180" aria-label="Steering Wheel">
+        <circle cx="90" cy="90" r="76" fill="none" stroke="#181c20" stroke-width="18"/>
+        <circle cx="90" cy="90" r="76" fill="none" stroke="#454d54" stroke-width="3" stroke-dasharray="14 26"/>
+        <path d="M90 14 A76 76 0 0 1 114 18" fill="none" stroke="#ffca3a" stroke-width="10" stroke-linecap="round"/>
+        <path d="M22 88 L158 88 L146 106 L34 106 Z" fill="#2c3338" stroke="#626c74" stroke-width="2"/>
+        <path d="M78 98 L102 98 L98 162 L82 162 Z" fill="#2c3338" stroke="#626c74" stroke-width="2"/>
+        <circle cx="90" cy="90" r="24" fill="#15191d" stroke="#ffca3a" stroke-width="3"/>
+        <text x="90" y="95" font-family="Outfit, sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#ffca3a">KL</text>
+      </svg>
+    </div>
+
+    <div id="touchQuickBar">
+      <button class="q-btn" id="qLeft" aria-label="Left indicator">◀</button>
+      <button class="q-btn" id="qDoor" aria-label="Open/Close doors">🚪</button>
+      <button class="q-btn horn" id="qHorn" aria-label="Air Horn">📯</button>
+      <button class="q-btn" id="qWiper" aria-label="Wipers">≈</button>
+      <button class="q-btn" id="qRight" aria-label="Right indicator">▶</button>
+    </div>
+
+    <div id="pedalArea">
+      <button class="pedal pedal-brake" id="brakePedal" aria-label="Brake / Reverse">
+        <div class="pedal-tread"></div>
+        <div class="pedal-tread"></div>
+        <span>BRAKE</span>
+      </button>
+      <button class="pedal pedal-gas" id="gasPedal" aria-label="Accelerate">
+        <div class="pedal-tread"></div>
+        <div class="pedal-tread"></div>
+        <div class="pedal-tread"></div>
+        <span>GAS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>Service Paused</h2>
+      <p>Adjust your bus or weather, recover onto NH-66 if needed, or resume your trip.</p>
+      <div class="modal-actions">
+        <button id="resumeBtn" class="btn-primary">RESUME</button>
+        <button id="recoverBtn" class="btn-ghost">Reset on Road (R)</button>
+        <button id="gearToggleBtn" class="btn-ghost">Gearbox: Auto</button>
+        <button id="backTitleBtn" class="btn-ghost">Garage / Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trip Complete Modal -->
+  <div id="summaryModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>Trip Complete!</h2>
+      <p>All 6 Kerala stops served from Kozhikode Stand to Kalpetta Depot.</p>
+      <div class="summary-grid">
+        <div class="summary-cell"><small>Ticket Fare</small><strong id="sumFare">₹0</strong></div>
+        <div class="summary-cell"><small>Passengers</small><strong id="sumPax">0</strong></div>
+        <div class="summary-cell"><small>Safety Rating</small><strong id="sumRating">5.0 ★</strong></div>
+        <div class="summary-cell"><small>Trip Time</small><strong id="sumTime">0:00</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button id="replayBtn" class="btn-primary">DRIVE AGAIN</button>
+        <button id="summaryMenuBtn" class="btn-ghost">Garage / Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls & install guide modal -->
+  <div id="controlsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>Controls &amp; Android Install</h2>
+      <div class="kbd-list">
+        <div><kbd>W</kbd> / <kbd>↑</kbd> Accelerate</div>
+        <div><kbd>S</kbd> / <kbd>↓</kbd> Brake / Reverse</div>
+        <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Steer</div>
+        <div><kbd>Space</kbd> Air Handbrake</div>
+        <div><kbd>H</kbd> Kerala Air Horn</div>
+        <div><kbd>O</kbd> Passenger Doors</div>
+        <div><kbd>L</kbd> Headlights (Off/Low/Hi)</div>
+        <div><kbd>K</kbd> Cabin LED Lights</div>
+        <div><kbd>Z</kbd> / <kbd>X</kbd> Turn Indicators</div>
+        <div><kbd>B</kbd> Hazard Lights</div>
+        <div><kbd>U</kbd> Windshield Wipers</div>
+        <div><kbd>C</kbd> Camera View</div>
+        <div><kbd>M</kbd> Auto / Manual Gear</div>
+        <div><kbd>Q</kbd> / <kbd>E</kbd> Shift Down / Up</div>
+        <div><kbd>R</kbd> Recover on Road</div>
+        <div><kbd>Esc</kbd> Pause</div>
+      </div>
+      <p><b>Mobile install:</b> BSK 3 is offline-ready with a PWA manifest and service worker. In Android Chrome, tap <i>Add to Home Screen</i> for fullscreen landscape play.</p>
+      <div class="modal-actions">
+        <button id="closeControlsBtn" class="btn-primary">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rotate phone hint for narrow portrait view -->
+  <div id="rotateHint">
+    <div>
+      <div style="font-size:48px;margin-bottom:10px;">↻</div>
+      <h2 style="font-family:Outfit,sans-serif;margin-bottom:6px;">Rotate to Landscape</h2>
+      <p style="color:#a8bfb4;font-size:13px;">BSK 3 plays best in fullscreen landscape mode.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
