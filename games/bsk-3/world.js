@@ -7,11 +7,10 @@
  * - Traditional clay-tile houses, laterite walls, Malayalam shops & swaying palms
  * - Streetlights, reflector bollards, speed breakers, Western Ghats hills
  * - Monsoon rain particle box around the player
- * - Optional Route 2 loader for the repo's kozhikode-terraprinter.com.glb city map
+ * - A gameplay-scale Kozhikode-to-Kunnamangalam town route with named passenger stops
  */
 
 import * as THREE from './vendor/three.module.min.js';
-import { GLTFLoader } from './vendor/GLTFLoader.js';
 import {
   createRoadTextures,
   createGrassTexture,
@@ -20,6 +19,30 @@ import {
   createSignTexture,
   createSpeedBreakerTexture
 } from './textures.js';
+
+const KOZHIKODE_ROUTE_WAYPOINTS = [
+  { lat: 11.2588, lon: 75.7804, elevation: 12 },
+  { lat: 11.2602, lon: 75.7862, elevation: 15 },
+  { lat: 11.2625, lon: 75.7931, elevation: 18 },
+  { lat: 11.2641, lon: 75.8028, elevation: 25 },
+  { lat: 11.2657, lon: 75.8146, elevation: 17 },
+  { lat: 11.2704, lon: 75.8277, elevation: 23 },
+  { lat: 11.2787, lon: 75.8417, elevation: 32 },
+  { lat: 11.2886, lon: 75.8554, elevation: 27 },
+  { lat: 11.3045, lon: 75.8766, elevation: 39 }
+];
+
+const KOZHIKODE_CITY_STOPS = [
+  { t: 0.025, name: 'Kozhikode New Bus Stand', mal: 'കോഴിക്കോട്', fare: 20, waitCount: 5 },
+  { t: 0.19, name: 'Mavoor Road', mal: 'മാവൂർ റോഡ്', fare: 15, waitCount: 3 },
+  { t: 0.37, name: 'Nellikode', mal: 'നെല്ലിക്കോട്', fare: 20, waitCount: 4 },
+  { t: 0.56, name: 'Chevayur Junction', mal: 'ചേവായൂർ', fare: 20, waitCount: 3 },
+  { t: 0.79, name: 'Karanthur', mal: 'കരന്തൂർ', fare: 25, waitCount: 4 },
+  { t: 0.975, name: 'Kunnamangalam', mal: 'കുന്നമംഗലം', fare: 25, waitCount: 5 }
+];
+
+const CITY_ROUTE_SCALE = 0.075;
+const CITY_ROUTE_ELEVATION_SCALE = 0.16;
 
 export const BUS_STOP_DEFS = [
   { t: 0.04, name: 'Kozhikode Stand', mal: 'കോഴിക്കോട്', fare: 20, waitCount: 5 },
@@ -100,9 +123,15 @@ export class KeralaWorld {
 
     this.routeMode = 'highway'; // 'highway' | 'kozhikode'
     this.cityLoaded = false;
+    this.cityRouteLoaded = false;
 
     this.roadWidth = 10.6;
     this.roadSamples = [];
+    this.cityRoadWidth = 9.6;
+    this.cityRoadSamples = [];
+    this.cityRouteBounds = null;
+    this.cityRoute = null;
+    this.cityStops = [];
     this.curve = null;
     this.totalLength = 0;
 
@@ -122,7 +151,7 @@ export class KeralaWorld {
     this.hemiLight = new THREE.HemisphereLight(0x9ed7ee, 0x3b5832, 1.05);
     this.sunLight = new THREE.DirectionalLight(0xffe4b5, 2.2);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 10;
     this.sunLight.shadow.camera.far = 260;
     const d = 68;
@@ -213,7 +242,7 @@ export class KeralaWorld {
   }
 
   getGroundHeight(x, z) {
-    if (this.routeMode === 'kozhikode') return 0.5;
+    if (this.routeMode === 'kozhikode') return this.findNearestCityRoadPoint({ x, z }).point.y;
     const info = this.findNearestRoadPoint({ x, z });
     // Smooth blend from road deck elevation to surrounding flat terrain (-0.4m)
     if (Math.abs(info.lateral) <= this.roadWidth * 0.65) {
@@ -221,6 +250,40 @@ export class KeralaWorld {
     }
     const blend = THREE.MathUtils.clamp((Math.abs(info.lateral) - this.roadWidth * 0.65) / 14, 0, 1);
     return THREE.MathUtils.lerp(info.point.y, -0.35, blend);
+  }
+
+  getActiveStops() {
+    return this.routeMode === 'kozhikode' ? this.cityStops : this.stops;
+  }
+
+  getCityRouteSampleAtT(t) {
+    const clamped = THREE.MathUtils.clamp(t, 0, 1);
+    const point = this.cityRoute.getPointAt(clamped);
+    const tangent = this.cityRoute.getTangentAt(clamped).normalize();
+    const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+    return { t: clamped, point, tangent, right };
+  }
+
+  findNearestCityRoadPoint(pos) {
+    let bestSample = this.cityRoadSamples[0];
+    let bestDistSq = Infinity;
+    for (const sample of this.cityRoadSamples) {
+      const dx = pos.x - sample.point.x;
+      const dz = pos.z - sample.point.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestSample = sample;
+      }
+    }
+    const diffX = pos.x - bestSample.point.x;
+    const diffZ = pos.z - bestSample.point.z;
+    const lateral = diffX * bestSample.right.x + diffZ * bestSample.right.z;
+    return {
+      ...bestSample,
+      lateral,
+      distance: Math.sqrt(bestDistSq)
+    };
   }
 
   _buildTerrainAndWater() {
@@ -701,6 +764,7 @@ export class KeralaWorld {
 
   setRouteMode(mode) {
     this.routeMode = mode;
+    this.sunLight.castShadow = mode !== 'kozhikode';
     if (mode === 'kozhikode') {
       this.highwayGroup.visible = false;
       this.cityGroup.visible = true;
@@ -713,36 +777,346 @@ export class KeralaWorld {
 
   _loadKozhikodeCity() {
     this.cityLoaded = true;
-    // Flat safety driving deck beneath the imported city model
+    // Keep this route independent of the malformed, upside-down imported city mesh.
     const deck = new THREE.Mesh(
-      new THREE.PlaneGeometry(1400, 1400),
-      new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.9 })
+      new THREE.PlaneGeometry(2200, 2200),
+      new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.98 })
     );
     deck.rotation.x = -Math.PI / 2;
+    deck.position.y = -0.12;
     deck.receiveShadow = true;
     this.cityGroup.add(deck);
 
-    const loader = new GLTFLoader();
-    loader.load(
-      '../kerala-open-world/assets/new/kozhikode-terraprinter.com.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        const scale = 3200;
-        model.scale.setScalar(scale);
-        model.position.set(0, 0.2, 0);
-        model.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.receiveShadow = true;
-            obj.castShadow = obj.name.toLowerCase().includes('building');
-          }
-        });
-        this.cityGroup.add(model);
-      },
-      undefined,
-      () => {
-        this.cityLoaded = false;
-      }
+    this._buildKozhikodeRoute();
+    this._buildKozhikodeRoadside();
+  }
+
+  _buildKozhikodeRoute() {
+    if (this.cityRouteLoaded) return;
+    this.cityRouteLoaded = true;
+
+    const origin = KOZHIKODE_ROUTE_WAYPOINTS[0];
+    const metersPerDegree = 111320;
+    const eastScale = Math.cos(THREE.MathUtils.degToRad(origin.lat)) * metersPerDegree * CITY_ROUTE_SCALE;
+    const northScale = metersPerDegree * CITY_ROUTE_SCALE;
+    const routePoints = KOZHIKODE_ROUTE_WAYPOINTS.map(({ lat, lon, elevation }) => new THREE.Vector3(
+      (lon - origin.lon) * eastScale,
+      0.55 + (elevation - origin.elevation) * CITY_ROUTE_ELEVATION_SCALE,
+      -(lat - origin.lat) * northScale
+    ));
+
+    this.cityRoute = new THREE.CatmullRomCurve3(routePoints, false, 'centripetal');
+    const sampleCount = Math.min(220, Math.max(140, Math.ceil(this.cityRoute.getLength() * 0.35)));
+    for (let i = 0; i <= sampleCount; i++) {
+      this.cityRoadSamples.push(this.getCityRouteSampleAtT(i / sampleCount));
+    }
+    this.cityRouteBounds = this.cityRoadSamples.reduce((bounds, sample) => ({
+      minX: Math.min(bounds.minX, sample.point.x),
+      maxX: Math.max(bounds.maxX, sample.point.x),
+      minZ: Math.min(bounds.minZ, sample.point.z),
+      maxZ: Math.max(bounds.maxZ, sample.point.z)
+    }), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
+
+    const terrainOffsets = [-140, -64, -12, 12, 64, 140];
+    const terrainPositions = [];
+    const terrainUvs = [];
+    const terrainIndices = [];
+    for (let i = 0; i < this.cityRoadSamples.length; i++) {
+      const { point, right } = this.cityRoadSamples[i];
+      terrainOffsets.forEach((offset, column) => {
+        const height = Math.abs(offset) <= 12
+          ? point.y - 0.62
+          : Math.abs(offset) <= 64
+            ? point.y - 1.5
+            : -0.12;
+        terrainPositions.push(
+          point.x + right.x * offset,
+          height,
+          point.z + right.z * offset
+        );
+        terrainUvs.push(column / (terrainOffsets.length - 1), i / 12);
+        if (i < this.cityRoadSamples.length - 1 && column < terrainOffsets.length - 1) {
+          const base = i * terrainOffsets.length + column;
+          const nextRow = base + terrainOffsets.length;
+          terrainIndices.push(base, base + 1, nextRow, base + 1, nextRow + 1, nextRow);
+        }
+      });
+    }
+    const terrainGeometry = new THREE.BufferGeometry();
+    terrainGeometry.setAttribute('position', new THREE.Float32BufferAttribute(terrainPositions, 3));
+    terrainGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(terrainUvs, 2));
+    terrainGeometry.setIndex(terrainIndices);
+    terrainGeometry.computeVertexNormals();
+    const routeTerrain = new THREE.Mesh(
+      terrainGeometry,
+      new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.98, side: THREE.DoubleSide })
     );
+    routeTerrain.receiveShadow = true;
+    this.cityGroup.add(routeTerrain);
+
+    const roadPositions = [];
+    const roadUvs = [];
+    const roadIndices = [];
+    for (let i = 0; i < this.cityRoadSamples.length; i++) {
+      const { point, right } = this.cityRoadSamples[i];
+      const halfWidth = this.cityRoadWidth / 2;
+      roadPositions.push(
+        point.x - right.x * halfWidth, point.y, point.z - right.z * halfWidth,
+        point.x + right.x * halfWidth, point.y, point.z + right.z * halfWidth
+      );
+      roadUvs.push(0, i / 12, 1, i / 12);
+      if (i < this.cityRoadSamples.length - 1) {
+        const base = i * 2;
+        roadIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      }
+    }
+
+    const roadGeometry = new THREE.BufferGeometry();
+    roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(roadPositions, 3));
+    roadGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2));
+    roadGeometry.setIndex(roadIndices);
+    roadGeometry.computeVertexNormals();
+    const road = new THREE.Mesh(roadGeometry, this.roadMat);
+    road.receiveShadow = true;
+    road.castShadow = false;
+    this.cityGroup.add(road);
+
+    const edgeLineMat = new THREE.MeshStandardMaterial({ color: 0xe9e5d7, roughness: 0.75 });
+    const leftEdge = [];
+    const rightEdge = [];
+    for (const sample of this.cityRoadSamples) {
+      const { point, right } = sample;
+      leftEdge.push(new THREE.Vector3(
+        point.x - right.x * (this.cityRoadWidth / 2 - 0.35),
+        point.y + 0.035,
+        point.z - right.z * (this.cityRoadWidth / 2 - 0.35)
+      ));
+      rightEdge.push(new THREE.Vector3(
+        point.x + right.x * (this.cityRoadWidth / 2 - 0.35),
+        point.y + 0.035,
+        point.z + right.z * (this.cityRoadWidth / 2 - 0.35)
+      ));
+    }
+    this.cityGroup.add(
+      new THREE.Line(new THREE.BufferGeometry().setFromPoints(leftEdge), edgeLineMat),
+      new THREE.Line(new THREE.BufferGeometry().setFromPoints(rightEdge), edgeLineMat)
+    );
+
+    const junctionMat = new THREE.MeshStandardMaterial({ color: 0x343a3b, roughness: 0.94 });
+    [0.2, 0.4, 0.61, 0.82].forEach((t, i) => {
+      const sample = this.getCityRouteSampleAtT(t);
+      const side = i % 2 === 0 ? 1 : -1;
+      const branch = new THREE.Mesh(
+        new THREE.BoxGeometry(6.2, 0.06, 42),
+        junctionMat
+      );
+      branch.position.copy(sample.point).addScaledVector(sample.right, side * 21);
+      branch.position.y = sample.point.y - 0.025;
+      branch.rotation.y = Math.atan2(sample.tangent.x, sample.tangent.z) + Math.PI / 2;
+      branch.receiveShadow = true;
+      this.cityGroup.add(branch);
+    });
+
+    const dashGeometry = new THREE.BoxGeometry(0.16, 0.045, 3.2);
+    const dashMaterial = new THREE.MeshStandardMaterial({ color: 0xffd24a, roughness: 0.7 });
+    const dashStep = Math.max(1, Math.round(14 / (this.cityRoute.getLength() / sampleCount)));
+    const dashCount = Math.ceil(this.cityRoadSamples.length / dashStep);
+    const dashInstances = new THREE.InstancedMesh(dashGeometry, dashMaterial, dashCount);
+    const dashTransform = new THREE.Object3D();
+    let dashIndex = 0;
+    for (let i = 0; i < this.cityRoadSamples.length; i += dashStep) {
+      const sample = this.cityRoadSamples[i];
+      dashTransform.position.copy(sample.point);
+      dashTransform.position.y += 0.07;
+      dashTransform.rotation.y = Math.atan2(sample.tangent.x, sample.tangent.z);
+      dashTransform.updateMatrix();
+      dashInstances.setMatrixAt(dashIndex++, dashTransform.matrix);
+    }
+    dashInstances.count = dashIndex;
+    dashInstances.instanceMatrix.needsUpdate = true;
+    this.cityGroup.add(dashInstances);
+
+    this._buildCityStops();
+  }
+
+  _buildCityStops() {
+    const shelterMat = new THREE.MeshStandardMaterial({ color: 0x176c50, roughness: 0.7 });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xd4d0c5, roughness: 0.9 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x424d4b, metalness: 0.35, roughness: 0.6 });
+    const shirtColors = [0xe53935, 0x1e88e5, 0xfdd835, 0x43a047, 0xfb8c00, 0xec407a];
+
+    KOZHIKODE_CITY_STOPS.forEach((def) => {
+      const { point, tangent, right } = this.getCityRouteSampleAtT(def.t);
+      const bayPoint = point.clone().addScaledVector(right, -2.4);
+      const bayMat = new THREE.MeshBasicMaterial({
+        color: 0xffd54f,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide
+      });
+      const bay = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 9.5), bayMat);
+      bay.position.set(bayPoint.x, point.y + 0.045, bayPoint.z);
+      bay.rotation.set(-Math.PI / 2, Math.atan2(tangent.x, tangent.z), 0, 'YXZ');
+      this.cityGroup.add(bay);
+
+      const shelter = new THREE.Group();
+      shelter.position.copy(point).addScaledVector(right, -(this.cityRoadWidth / 2 + 3.3));
+      shelter.position.y = point.y - 0.55;
+      const platform = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.2, 5.4), concreteMat);
+      platform.position.y = 0.1;
+      shelter.add(platform);
+      [-2.2, 2.2].forEach((z) => {
+        const pole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.3, 0.14), postMat);
+        pole.position.set(0, 1.25, z);
+        shelter.add(pole);
+      });
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 5.8), shelterMat);
+      roof.position.y = 2.45;
+      roof.castShadow = true;
+      shelter.add(roof);
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.75, 0.12),
+        new THREE.MeshBasicMaterial({
+          map: createSignTexture(def.name.toUpperCase(), `${def.mal}  •  STOP`, '#0c4f3d', '#ffffff', '#ffca28')
+        })
+      );
+      sign.position.set(0, 3.05, -2.3);
+      shelter.add(sign);
+
+      const passengers = [];
+      for (let i = 0; i < def.waitCount; i++) {
+        const passenger = new THREE.Group();
+        const shirt = new THREE.MeshStandardMaterial({ color: shirtColors[(i + def.fare) % shirtColors.length] });
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.68, 8), shirt);
+        torso.position.y = 1.02;
+        const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.7, 7), postMat);
+        legs.position.y = 0.36;
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 8, 7),
+          new THREE.MeshStandardMaterial({ color: 0x8d5b3c, roughness: 0.85 })
+        );
+        head.position.y = 1.49;
+        passenger.add(torso, legs, head);
+        passenger.position.set(0.25 + (i % 2) * 0.48, 0.2, -1.7 + i * 0.7);
+        shelter.add(passenger);
+        passengers.push(passenger);
+      }
+      this.cityGroup.add(shelter);
+
+      const beaconMat = new THREE.MeshBasicMaterial({
+        color: 0x4ef5b8,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      });
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 8, 10, 1, true), beaconMat);
+      beacon.position.set(bayPoint.x, point.y + 4, bayPoint.z);
+      this.cityGroup.add(beacon);
+
+      this.cityStops.push({
+        ...def,
+        point: bayPoint,
+        roadY: point.y,
+        bayMat,
+        beacon,
+        beaconMat,
+        passengers,
+        boarded: 0,
+        completed: false
+      });
+    });
+  }
+
+  _buildKozhikodeRoadside() {
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.95 });
+    const frondMat = new THREE.MeshStandardMaterial({
+      color: 0x2d7a31,
+      roughness: 0.8,
+      side: THREE.DoubleSide
+    });
+    const houseMats = [
+      new THREE.MeshStandardMaterial({ color: 0xe9d9b2, roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: 0xf0eee4, roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: 0xd5c4a4, roughness: 0.9 })
+    ];
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x8c4031, roughness: 0.88 });
+    const streetlightMat = new THREE.MeshStandardMaterial({ color: 0x3e4945, metalness: 0.5, roughness: 0.55 });
+    const decorCount = Math.ceil((this.cityRoadSamples.length - 4) / 28) * 2;
+    const trunkInstances = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.16, 0.3, 1, 7),
+      trunkMat,
+      decorCount
+    );
+    const frondInstances = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.9, 4.2),
+      frondMat,
+      decorCount * 7
+    );
+    const transform = new THREE.Object3D();
+    let trunkIndex = 0;
+    let frondIndex = 0;
+
+    for (let i = 2; i < this.cityRoadSamples.length - 2; i += 28) {
+      const sample = this.cityRoadSamples[i];
+      [-1, 1].forEach((side) => {
+        const offset = this.cityRoadWidth / 2 + 10 + (i % 3) * 2;
+        const position = sample.point.clone().addScaledVector(sample.right, side * offset);
+        const lean = Math.sin(i * 2.3 + side) * 0.14;
+        const height = 8.5 + (i % 4) * 0.65;
+        const baseY = sample.point.y - 0.55;
+        transform.position.set(position.x, baseY + height / 2, position.z);
+        transform.rotation.set(0, 0, lean);
+        transform.scale.set(1, height, 1);
+        transform.updateMatrix();
+        trunkInstances.setMatrixAt(trunkIndex++, transform.matrix);
+
+        const crownX = position.x - Math.sin(lean) * height;
+        const crownY = baseY + Math.cos(lean) * height;
+        for (let frondIdx = 0; frondIdx < 7; frondIdx++) {
+          const angle = (frondIdx / 7) * Math.PI * 2;
+          transform.position.set(
+            crownX + Math.cos(angle) * 1.3,
+            crownY - 0.3,
+            position.z + Math.sin(angle) * 1.3
+          );
+          transform.rotation.order = 'YXZ';
+          transform.rotation.y = -angle + Math.PI / 2;
+          transform.rotation.x = 1.02;
+          transform.rotation.z = 0;
+          transform.scale.set(1, 1, 1);
+          transform.updateMatrix();
+          frondInstances.setMatrixAt(frondIndex++, transform.matrix);
+        }
+
+        if (i % 56 === 2) {
+          const building = new THREE.Group();
+          building.position.copy(position).addScaledVector(sample.right, side * 10);
+          building.position.y -= 0.55;
+          const body = new THREE.Mesh(new THREE.BoxGeometry(8, 3.8, 7), houseMats[Math.floor(i / 56) % houseMats.length]);
+          body.position.y = 1.9;
+          body.castShadow = true;
+          building.add(body);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.8, 4), roofMat);
+          roof.position.y = 5.2;
+          roof.rotation.y = Math.PI / 4;
+          roof.scale.set(1, 1, 1.15);
+          building.add(roof);
+          this.cityGroup.add(building);
+        }
+
+        if (i % 42 === 2) {
+          const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 7, 6), streetlightMat);
+          lamp.position.set(position.x, sample.point.y - 0.55 + 3.5, position.z);
+          this.cityGroup.add(lamp);
+        }
+      });
+    }
+    trunkInstances.count = trunkIndex;
+    trunkInstances.instanceMatrix.needsUpdate = true;
+    trunkInstances.castShadow = true;
+    frondInstances.count = frondIndex;
+    frondInstances.instanceMatrix.needsUpdate = true;
+    this.cityGroup.add(trunkInstances, frondInstances);
   }
 
   setTimePreset(presetId) {
@@ -801,7 +1175,7 @@ export class KeralaWorld {
     }
 
     // Highlight active target bus stop beacon
-    this.stops.forEach((s, idx) => {
+    this.getActiveStops().forEach((s, idx) => {
       const active = idx === nextStopIdx && !s.completed;
       s.beacon.visible = active;
       if (active) {

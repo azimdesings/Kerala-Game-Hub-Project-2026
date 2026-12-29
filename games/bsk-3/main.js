@@ -7,7 +7,6 @@
  *
  * Asset references used by Kerala Game Hub:
  * - games/kerala-open-world/assets/new/indian-state-transport-bus.glb
- * - games/kerala-open-world/assets/new/kozhikode-terraprinter.com.glb
  */
 
 import * as THREE from './vendor/three.module.min.js';
@@ -34,7 +33,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.ho
 // ── Renderer & Scene Setup ──
 const canvas = document.getElementById('gameCanvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -103,6 +102,7 @@ const state = {
 
   // Route & economy
   nextStopIdx: 0,
+  minimapTimer: 0.12,
   boarding: false,
   boardingProgress: 0,
   fare: 0,
@@ -207,8 +207,9 @@ updateBestChip();
 // ── Bus Placement Helper ──
 function resetBusAtStart() {
   if (state.routeMode === 'kozhikode') {
-    state.pos.set(0, 0.55, 0);
-    state.heading = 0;
+    const startSample = world.getCityRouteSampleAtT(0);
+    state.pos.copy(startSample.point).addScaledVector(startSample.right, -2.35);
+    state.heading = Math.atan2(-startSample.tangent.x, -startSample.tangent.z);
   } else {
     const startSample = world.getSampleAtT(0.0);
     const kerb = startSample.point.clone().addScaledVector(startSample.right, -2.55);
@@ -235,7 +236,7 @@ function resetTrip() {
   state.rating = 5.0;
   state.tripTime = 0;
   state.doorsOpen = false;
-  world.stops.forEach((s) => {
+  world.getActiveStops().forEach((s) => {
     s.completed = false;
     s.boarded = 0;
     s.passengers.forEach((p) => { p.visible = true; });
@@ -246,10 +247,12 @@ function resetTrip() {
 
 function recoverOnRoad() {
   if (state.routeMode === 'kozhikode') {
-    state.pos.set(0, 0.55, 0);
-    state.heading = 0;
+    const info = world.findNearestCityRoadPoint(state.pos);
+    state.pos.copy(info.point).addScaledVector(info.right, -2.35);
+    state.heading = Math.atan2(-info.tangent.x, -info.tangent.z);
     state.speed = 0;
-    showToast('Recovered to Kozhikode Center');
+    state.steer = 0;
+    showToast('Recovered to the Kozhikode–Kunnamangalam route');
     return;
   }
   const info = world.findNearestRoadPoint(state.pos);
@@ -272,7 +275,7 @@ function startGame() {
   ui.summaryModal.classList.add('hidden');
   ui.hud.classList.remove('hidden');
   applyTouchVisibility();
-  showToast(`${LIVERIES[state.liveryId].name} ready — Head to ${world.stops[0].name}!`, 3000);
+  showToast(`${LIVERIES[state.liveryId].name} ready — Head to ${world.getActiveStops()[0].name}!`, 3000);
 }
 
 function togglePause() {
@@ -309,6 +312,9 @@ function completeTrip() {
   $('sumFare').textContent = `₹${state.fare}`;
   $('sumPax').textContent = String(state.passengers);
   $('sumRating').textContent = `${state.rating.toFixed(1)} ★`;
+  $('summaryRouteText').textContent = state.routeMode === 'kozhikode'
+    ? 'All 6 stops served from Kozhikode New Bus Stand to Kunnamangalam.'
+    : 'All 6 Kerala stops served from Kozhikode Stand to Kalpetta Depot.';
   const mins = Math.floor(state.tripTime / 60);
   const secs = Math.floor(state.tripTime % 60).toString().padStart(2, '0');
   $('sumTime').textContent = `${mins}:${secs}`;
@@ -433,6 +439,7 @@ document.querySelectorAll('#routePills .pill').forEach((btn) => {
     btn.classList.add('active');
     state.routeMode = btn.dataset.route;
     world.setRouteMode(state.routeMode);
+    renderer.shadowMap.enabled = state.routeMode === 'highway';
     traffic.setVisible(state.routeMode === 'highway');
     resetBusAtStart();
   });
@@ -716,9 +723,19 @@ function stepPhysics(dt) {
   state.pos.z += fwdZ * state.speed * dt;
 
   // Terrain / road elevation & soft guardrail boundary
-  if (state.routeMode === 'highway') {
-    const info = world.findNearestRoadPoint(state.pos);
-    const maxLat = world.roadWidth / 2 + 4.4;
+  if (state.routeMode === 'highway' || state.routeMode === 'kozhikode') {
+    const cityRoute = state.routeMode === 'kozhikode';
+    const info = cityRoute
+      ? world.findNearestCityRoadPoint(state.pos)
+      : world.findNearestRoadPoint(state.pos);
+    const roadWidth = cityRoute ? world.cityRoadWidth : world.roadWidth;
+    const maxLat = roadWidth / 2 + (cityRoute ? 4 : 4.4);
+    if (cityRoute) {
+      const forwardAlignment = Math.sign(fwdX * info.tangent.x + fwdZ * info.tangent.z);
+      const horizontalTangent = Math.hypot(info.tangent.x, info.tangent.z);
+      const grade = info.tangent.y / Math.max(horizontalTangent, 0.001);
+      state.speed -= 9.81 * grade * forwardAlignment * dt;
+    }
     if (Math.abs(info.lateral) > maxLat) {
       const clampedLat = Math.sign(info.lateral) * maxLat;
       state.pos.x = info.point.x + info.right.x * clampedLat;
@@ -760,7 +777,7 @@ function stepPhysics(dt) {
 
   // AI traffic collision check
   if (state.collisionCooldown > 0) state.collisionCooldown -= dt;
-  const hit = traffic.checkCollision(state.pos, 2.05);
+  const hit = state.routeMode === 'highway' ? traffic.checkCollision(state.pos, 2.05) : null;
   if (hit && state.collisionCooldown <= 0) {
     state.collisionCooldown = 0.85;
     state.pos.x += hit.nx * hit.overlap * 0.6;
@@ -821,14 +838,14 @@ function stepPhysics(dt) {
 
 // ── Passenger Stop & Fare Logic ──
 function updateStops(dt) {
-  if (state.routeMode !== 'highway') return;
-  const stop = world.stops[state.nextStopIdx];
+  const stops = world.getActiveStops();
+  const stop = stops[state.nextStopIdx];
   if (!stop) return;
 
   const dist = Math.hypot(state.pos.x - stop.point.x, state.pos.z - stop.point.z);
   const absSpeed = Math.abs(state.speed);
 
-  ui.stopProgress.textContent = `STOP ${state.nextStopIdx + 1} / ${world.stops.length}`;
+  ui.stopProgress.textContent = `STOP ${state.nextStopIdx + 1} / ${stops.length}`;
   ui.stopMal.textContent = stop.mal;
   ui.nextStopName.textContent = stop.name;
   ui.nextStopFare.textContent = String(stop.fare);
@@ -866,10 +883,10 @@ function updateStops(dt) {
       ui.boardingBar.classList.add('hidden');
 
       state.nextStopIdx += 1;
-      if (state.nextStopIdx >= world.stops.length) {
+      if (state.nextStopIdx >= stops.length) {
         completeTrip();
       } else {
-        const nxt = world.stops[state.nextStopIdx];
+        const nxt = stops[state.nextStopIdx];
         showToast(`Departed! Next: ${nxt.name} (+₹${stop.waitCount * stop.fare} collected)`, 2800);
       }
     }
@@ -971,19 +988,55 @@ function drawMinimap() {
   miniCtx.fillStyle = '#071a14';
   miniCtx.fillRect(0, 0, w, h);
 
-  if (state.routeMode !== 'highway') {
-    miniCtx.fillStyle = '#38e5a7';
-    miniCtx.font = 'bold 18px sans-serif';
-    miniCtx.textAlign = 'center';
-    miniCtx.fillText('KOZHIKODE', w / 2, h / 2 - 4);
-    miniCtx.fillStyle = '#b0c4bb';
-    miniCtx.font = '13px sans-serif';
-    miniCtx.fillText('CITY MAP', w / 2, h / 2 + 16);
+  const cx = w / 2;
+  const cy = h / 2;
+  if (state.routeMode === 'kozhikode') {
+    const samples = world.cityRoadSamples;
+    const stops = world.getActiveStops();
+    const { minX, maxX, minZ, maxZ } = world.cityRouteBounds;
+    const mapScale = Math.min((w - 42) / (maxX - minX), (h - 42) / (maxZ - minZ));
+    const mapX = (wx) => 21 + (wx - minX) * mapScale;
+    const mapY = (wz) => 21 + (maxZ - wz) * mapScale;
+
+    miniCtx.strokeStyle = 'rgba(255,255,255,0.8)';
+    miniCtx.lineWidth = 6;
+    miniCtx.lineCap = 'round';
+    miniCtx.lineJoin = 'round';
+    miniCtx.beginPath();
+    samples.forEach((sample, i) => {
+      const x = mapX(sample.point.x);
+      const y = mapY(sample.point.z);
+      if (i === 0) miniCtx.moveTo(x, y);
+      else miniCtx.lineTo(x, y);
+    });
+    miniCtx.stroke();
+
+    stops.forEach((stop, idx) => {
+      miniCtx.beginPath();
+      miniCtx.arc(mapX(stop.point.x), mapY(stop.point.z), idx === state.nextStopIdx ? 6 : 4, 0, Math.PI * 2);
+      miniCtx.fillStyle = stop.completed ? '#546e7a' : idx === state.nextStopIdx ? '#38e5a7' : '#ffca3a';
+      miniCtx.fill();
+    });
+
+    const px = mapX(state.pos.x);
+    const py = mapY(state.pos.z);
+    miniCtx.save();
+    miniCtx.translate(px, py);
+    miniCtx.rotate(-state.heading);
+    miniCtx.fillStyle = '#ff4d5a';
+    miniCtx.strokeStyle = '#ffffff';
+    miniCtx.lineWidth = 2;
+    miniCtx.beginPath();
+    miniCtx.moveTo(0, -9);
+    miniCtx.lineTo(6.5, 7);
+    miniCtx.lineTo(-6.5, 7);
+    miniCtx.closePath();
+    miniCtx.fill();
+    miniCtx.stroke();
+    miniCtx.restore();
     return;
   }
 
-  const cx = w / 2;
-  const cy = h / 2;
   const scale = 0.29;
   const mapX = (wx) => cx + (wx - 195) * scale;
   const mapY = (wz) => cy + (wz + 65) * scale;
@@ -1002,7 +1055,7 @@ function drawMinimap() {
   miniCtx.stroke();
 
   // Bus stops dots
-  world.stops.forEach((s, idx) => {
+  world.getActiveStops().forEach((s, idx) => {
     const x = mapX(s.point.x);
     const y = mapY(s.point.z);
     miniCtx.beginPath();
@@ -1066,10 +1119,16 @@ function loop(now) {
   if (state.phase === 'playing') {
     state.tripTime += dt;
     stepPhysics(dt);
-    traffic.update(dt, state.pos, state.hornActive);
+    if (state.routeMode === 'highway') {
+      traffic.update(dt, state.pos, state.hornActive);
+    }
     updateStops(dt);
     updateHud();
-    drawMinimap();
+    state.minimapTimer += dt;
+    if (state.minimapTimer >= 0.12) {
+      drawMinimap();
+      state.minimapTimer = 0;
+    }
   } else {
     audio.updateEngine(0.16, 0, 0, false);
     bus.updateVisuals(dt, {

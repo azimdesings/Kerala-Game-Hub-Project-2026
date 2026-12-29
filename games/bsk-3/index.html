@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Drive realistic Kerala private and KSRTC buses across NH-66 Wayanad Ghat and Kozhikode City. Features dynamic monsoon rain, air horns, cockpit view, passenger stops, and offline PWA/APK support.">
+  <meta name="description" content="Drive Kerala private and KSRTC buses across NH-66 Wayanad Ghat or the Kozhikode-to-Kunnamangalam route. Features monsoon rain, air horns, cockpit view, passenger stops, and offline PWA/APK support.">
   <title>BSK 3 — Kerala Bus Simulator | Kerala Game Hub</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -35,7 +35,7 @@
 
     <div class="title-body">
       <h1>RULE THE<br><em>NH-66</em> GHATS.</h1>
-      <p class="title-sub">Drive authentic Kerala private tourist coaches &amp; KSRTC Fast Passenger buses from Kozhikode Stand to Kalpetta Depot through monsoon rain, Chaya Kadas, coconut palms &amp; Wayanad bends.</p>
+      <p class="title-sub">Drive Kerala private tourist coaches and KSRTC buses across two routes: NH-66 Wayanad Ghats or Kozhikode to Kunnamangalam via Mavoor Road, Nellikode, Chevayur and Karanthur.</p>
 
       <div class="selector-group">
         <div class="selector-label">Garage — Select Bus</div>
@@ -51,8 +51,10 @@
         <div class="selector-label">Route Map</div>
         <div class="pill-row" id="routePills">
           <button class="pill emerald active" data-route="highway">NH-66 Wayanad Ghat</button>
-          <button class="pill emerald" data-route="kozhikode">Kozhikode 3D City</button>
+          <button class="pill emerald" data-route="kozhikode">Kozhikode → Kunnamangalam</button>
         </div>
+        <a class="route-directions" href="https://www.google.com/maps/dir/?api=1&amp;origin=11.2588,75.7804&amp;destination=11.3045,75.8766&amp;travelmode=driving&amp;waypoints=11.2641,75.8028%7C11.2886,75.8554" target="_blank" rel="noopener noreferrer">Open live directions in Google Maps ↗</a>
+        <p class="route-note">The in-game road is a gameplay-scale approximation; Google Maps opens live directions.</p>
       </div>
 
       <div class="selector-group">
@@ -197,7 +199,7 @@
   <div id="summaryModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>Trip Complete!</h2>
-      <p>All 6 Kerala stops served from Kozhikode Stand to Kalpetta Depot.</p>
+      <p id="summaryRouteText">All 6 Kerala stops served from Kozhikode Stand to Kalpetta Depot.</p>
       <div class="summary-grid">
         <div class="summary-cell"><small>Ticket Fare</small><strong id="sumFare">₹0</strong></div>
         <div class="summary-cell"><small>Passengers</small><strong id="sumPax">0</strong></div>

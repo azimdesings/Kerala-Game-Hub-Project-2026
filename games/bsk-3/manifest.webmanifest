@@ -1,7 +1,7 @@
 {
   "name": "BSK 3 — Kerala Bus Simulator",
   "short_name": "BSK 3",
-  "description": "Realistic 3D Kerala private & KSRTC bus simulator with NH-66 Wayanad Ghat, Kozhikode city map, monsoon rain, air horns, and passenger routes.",
+  "description": "3D Kerala private & KSRTC bus simulator with NH-66 Wayanad Ghat, a Kozhikode-to-Kunnamangalam route, monsoon weather, and passenger stops.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
