@@ -798,6 +798,51 @@ body.touch-on #speedVal { font-size: 28px; }
   .icon-btn { width: 34px; height: 34px; font-size: 14px; }
 }
 
+@media (max-height: 560px) {
+  #titleOverlay {
+    justify-content: flex-start;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .title-top,
+  .title-footer {
+    flex: 0 0 auto;
+  }
+
+  .title-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  .title-body h1 {
+    font-size: clamp(28px, 5vh, 40px);
+    margin-bottom: 5px;
+  }
+
+  .title-sub {
+    font-size: 12px;
+    line-height: 1.35;
+    margin-bottom: 8px;
+  }
+
+  .selector-group {
+    margin-bottom: 7px;
+  }
+
+  .title-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: 8px;
+    padding: 8px 0 calc(5px + var(--safe-b));
+    background: linear-gradient(180deg, rgba(6, 18, 14, 0), rgba(6, 18, 14, 0.96) 35%);
+  }
+}
+
 @media (pointer: coarse) {
   #touchLayer { display: block; }
 }
