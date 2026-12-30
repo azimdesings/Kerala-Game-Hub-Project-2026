@@ -591,6 +591,34 @@ html, body {
   pointer-events: none;
 }
 
+#driveGearControls {
+  position: absolute;
+  right: calc(18px + var(--safe-r));
+  bottom: calc(154px + var(--safe-b));
+  display: flex;
+  gap: 9px;
+  pointer-events: auto;
+}
+
+.gear-btn {
+  width: 52px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255,255,255,0.28);
+  background: rgba(13, 24, 20, 0.9);
+  color: #fff;
+  font-weight: 900;
+  font-size: 17px;
+  touch-action: none;
+  box-shadow: 0 5px 12px rgba(0,0,0,0.32);
+}
+
+.gear-btn.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #062118;
+}
+
 #pedalArea {
   position: absolute;
   right: calc(16px + var(--safe-r));
