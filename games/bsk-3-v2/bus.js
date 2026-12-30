@@ -26,7 +26,7 @@ export class KeralaBus {
 
     this.glbContainer = new THREE.Group();
     this.glbContainer.visible = false;
-    this.root.add(this.glbContainer);
+    this.body.add(this.glbContainer);
     this.glbLoaded = false;
 
     this.proceduralGroup = new THREE.Group();
@@ -68,9 +68,10 @@ export class KeralaBus {
     this.wiperPhase = 0;
     this.wheelSpin = 0;
 
-    this._buildProceduralBus();
+    // V2 uses only the supplied Prakash GLB. No procedural replacement bus is built.
+    this.proceduralGroup.visible = false;
     this._buildLightsAndBeams();
-    this.applyLivery(this.livery.id);
+    this.applyLivery('glb_state');
   }
 
   _buildProceduralBus() {
@@ -646,75 +647,60 @@ export class KeralaBus {
     this.root.add(this.cabinLight);
   }
 
-  applyLivery(liveryId) {
-    const liv = LIVERIES[liveryId] || LIVERIES.malabar;
-    this.livery = liv;
-
-    if (liv.useGlb) {
-      this.proceduralGroup.visible = false;
-      this.glbContainer.visible = true;
-      this.allWheels.forEach((w) => { w.visible = false; });
-      if (!this.glbLoaded) {
-        this._loadStateTransportGlb();
-      }
-      return;
-    }
-
-    this.proceduralGroup.visible = true;
-    this.glbContainer.visible = false;
-    this.allWheels.forEach((w) => { w.visible = true; });
-
-    this.primaryMat.color.set(liv.primary);
-    this.accentMat.color.set(liv.accent);
-    this.roofMat.color.set(liv.roof);
-
-    if (this.sideMat.map) this.sideMat.map.dispose();
-    this.sideMat.map = createBusSideTexture(liv);
-    this.sideMat.needsUpdate = true;
-
-    if (this.boardMat.map) this.boardMat.map.dispose();
-    this.boardMat.map = createDestinationBoardTexture(liv);
-    this.boardMat.needsUpdate = true;
-
-    if (this.plateMat.map) this.plateMat.map.dispose();
-    this.plateMat.map = createPlateTexture(liv.plate);
-    this.plateMat.needsUpdate = true;
-
-    if (this.cabinStripMat) this.cabinStripMat.color.set(liv.cabinLed);
-    if (this.cabinLight) this.cabinLight.color.set(liv.cabinLed);
+  applyLivery() {
+    // The supplied Prakash model is the sole vehicle in this build.
+    this.livery = LIVERIES.glb_state;
+    this.proceduralGroup.visible = false;
+    this.glbContainer.visible = true;
+    if (!this.glbLoaded) this._loadPrakashGlb();
   }
 
-  _loadStateTransportGlb() {
+  _loadPrakashGlb() {
     this.glbLoaded = true;
     const loader = new GLTFLoader();
-    const glbPath = '../kerala-open-world/assets/new/indian-state-transport-bus.glb';
     loader.load(
-      glbPath,
+      './assets/prakash.glb',
       (gltf) => {
         const model = gltf.scene;
-        // Scale raw ~[1.01, 1.33, 1.88] model up to real ~10.2m bus length
-        const box = new THREE.Box3().setFromObject(model);
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
         const size = new THREE.Vector3();
         const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-        const scale = 10.4 / Math.max(size.x, size.z, 0.001);
+        bounds.getSize(size);
+        bounds.getCenter(center);
+
+        // Normalize the supplied model to a 10.4 m bus length while retaining
+        // its original meshes, materials, windows and interior geometry.
+        const length = Math.max(size.x, size.z, 0.001);
+        const scale = 10.4 / length;
         model.scale.setScalar(scale);
-        model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-        if (size.x > size.z) model.rotation.y = Math.PI / 2;
+        model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+
+        // Three.js vehicle forward is -Z. Rotate only when the longest axis is X.
+        const orientation = new THREE.Group();
+        if (size.x > size.z) orientation.rotation.y = Math.PI / 2;
+        orientation.add(model);
+        this.glbContainer.add(orientation);
+
         model.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = true;
             obj.receiveShadow = true;
+            if (obj.material) {
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              mats.forEach((mat) => {
+                if ('envMapIntensity' in mat) mat.envMapIntensity = 0.8;
+                mat.needsUpdate = true;
+              });
+            }
           }
         });
-        this.glbContainer.add(model);
+        this.glbContainer.updateMatrixWorld(true);
       },
       undefined,
-      () => {
-        // Graceful fallback to KSRTC procedural bus if GLB fails offline
+      (error) => {
         this.glbLoaded = false;
-        this.applyLivery('ksrtc');
+        console.error('Could not load ./assets/prakash.glb', error);
       }
     );
   }

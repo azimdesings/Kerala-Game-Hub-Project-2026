@@ -46,7 +46,7 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 // Instantiate core modules
 const audio = new KeralaAudio();
 const world = new KeralaWorld(scene);
-const bus = new KeralaBus('malabar');
+const bus = new KeralaBus('glb_state');
 scene.add(bus.root);
 const traffic = new KeralaTraffic(scene, world);
 
@@ -64,7 +64,7 @@ function saveStats() {
 // ── Game State ──
 const state = {
   phase: 'title', // 'title' | 'playing' | 'paused' | 'summary'
-  liveryId: 'malabar',
+  liveryId: 'glb_state',
   routeMode: 'highway',
   timePreset: 'morning',
   rainIdx: 0,
