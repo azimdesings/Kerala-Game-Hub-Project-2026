@@ -137,6 +137,9 @@ export class KeralaWorld {
     this.cityRouteBounds = null;
     this.cityRoute = null;
     this.cityStops = [];
+    this.cityElevationValues = null;
+    this.cityElevationAvailable = false;
+    this.cityReady = Promise.resolve(false);
     this.curve = null;
     this.totalLength = 0;
 
@@ -789,22 +792,52 @@ export class KeralaWorld {
     if (mode === 'kozhikode') {
       this.highwayGroup.visible = false;
       this.cityGroup.visible = true;
-      if (!this.cityLoaded) this._loadKozhikodeCity();
-    } else {
-      this.highwayGroup.visible = true;
-      this.cityGroup.visible = false;
+      if (!this.cityLoaded) {
+        this.cityReady = this._fetchCityElevation()
+          .catch((error) => {
+            console.warn('Terrain elevation unavailable; using safe flat fallback:', error);
+            this.cityElevationAvailable = false;
+            return false;
+          })
+          .then(() => this._loadKozhikodeCity());
+      }
+      return this.cityReady;
     }
+    this.highwayGroup.visible = true;
+    this.cityGroup.visible = false;
+    return Promise.resolve(true);
+  }
+
+  async _fetchCityElevation() {
+    const latitudes = KOZHIKODE_ROUTE_WAYPOINTS.map((p) => p.lat);
+    const longitudes = KOZHIKODE_ROUTE_WAYPOINTS.map((p) => p.lon);
+    const query = new URLSearchParams({
+      latitude: latitudes.join(','),
+      longitude: longitudes.join(',')
+    });
+    const request = fetch(`https://api.open-meteo.com/v1/elevation?${query.toString()}`, { cache: 'force-cache' });
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Elevation request timed out')), 7000));
+    const response = await Promise.race([request, timeout]);
+    if (!response.ok) throw new Error(`Elevation API returned HTTP ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data.elevation) || data.elevation.length !== KOZHIKODE_ROUTE_WAYPOINTS.length ||
+        !data.elevation.every((value) => Number.isFinite(value))) {
+      throw new Error('Elevation API returned an incomplete profile');
+    }
+    this.cityElevationValues = data.elevation;
+    this.cityElevationAvailable = true;
+    return true;
   }
 
   _loadKozhikodeCity() {
     this.cityLoaded = true;
     // Keep this route independent of the malformed, upside-down imported city mesh.
     const deck = new THREE.Mesh(
-      new THREE.PlaneGeometry(2200, 2200),
+      new THREE.PlaneGeometry(16000, 10000),
       new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.98 })
     );
     deck.rotation.x = -Math.PI / 2;
-    deck.position.y = -0.12;
+    deck.position.set(5200, -0.12, -2550);
     deck.receiveShadow = true;
     this.cityGroup.add(deck);
 
@@ -820,11 +853,18 @@ export class KeralaWorld {
     const metersPerDegree = 111320;
     const eastScale = Math.cos(THREE.MathUtils.degToRad(origin.lat)) * metersPerDegree * CITY_ROUTE_SCALE;
     const northScale = metersPerDegree * CITY_ROUTE_SCALE;
-    const routePoints = KOZHIKODE_ROUTE_WAYPOINTS.map(({ lat, lon, elevation }) => new THREE.Vector3(
-      (lon - origin.lon) * eastScale,
-      0.55 + (elevation - origin.elevation) * CITY_ROUTE_ELEVATION_SCALE,
-      -(lat - origin.lat) * northScale
-    ));
+    const routePoints = KOZHIKODE_ROUTE_WAYPOINTS.map(({ lat, lon }, index) => {
+      const measuredElevation = this.cityElevationValues?.[index];
+      const baseElevation = this.cityElevationValues?.[0];
+      const roadY = this.cityElevationAvailable && Number.isFinite(measuredElevation) && Number.isFinite(baseElevation)
+        ? 0.55 + (measuredElevation - baseElevation)
+        : 0.55;
+      return new THREE.Vector3(
+        (lon - origin.lon) * eastScale,
+        roadY,
+        -(lat - origin.lat) * northScale
+      );
+    });
 
     this.cityRoute = new THREE.CatmullRomCurve3(routePoints, false, 'centripetal');
     // Sample the centreline at approximately 5 m intervals for road mesh and physics.
@@ -839,18 +879,23 @@ export class KeralaWorld {
       maxZ: Math.max(bounds.maxZ, sample.point.z)
     }), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
 
-    const terrainOffsets = [-140, -64, -12, 12, 64, 140];
+    const terrainOffsets = [-900, -650, -430, -270, -150, -64, -12, 12, 64, 150, 270, 430, 650, 900];
     const terrainPositions = [];
     const terrainUvs = [];
     const terrainIndices = [];
     for (let i = 0; i < this.cityRoadSamples.length; i++) {
       const { point, right } = this.cityRoadSamples[i];
       terrainOffsets.forEach((offset, column) => {
-        const height = Math.abs(offset) <= 12
+        const lateral = Math.abs(offset);
+        const hillBlend = THREE.MathUtils.clamp((lateral - 64) / 520, 0, 1);
+        const ridgeWave = 0.5 + 0.5 * Math.sin(i * 0.012 + lateral * 0.008);
+        const crossWave = 0.5 + 0.5 * Math.cos(i * 0.0045 - lateral * 0.015);
+        const rollingHill = hillBlend * (3.5 + ridgeWave * 17 + crossWave * 8);
+        const height = lateral <= 12
           ? point.y - 0.62
-          : Math.abs(offset) <= 64
+          : lateral <= 64
             ? point.y - 1.5
-            : -0.12;
+            : point.y - 1.5 + rollingHill;
         terrainPositions.push(
           point.x + right.x * offset,
           height,
@@ -1063,7 +1108,7 @@ export class KeralaWorld {
     ];
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x8c4031, roughness: 0.88 });
     const streetlightMat = new THREE.MeshStandardMaterial({ color: 0x3e4945, metalness: 0.5, roughness: 0.55 });
-    const decorCount = Math.ceil((this.cityRoadSamples.length - 4) / 28) * 2;
+    const decorCount = Math.ceil((this.cityRoadSamples.length - 4) / 14) * 2;
     const trunkInstances = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.16, 0.3, 1, 7),
       trunkMat,
@@ -1078,7 +1123,7 @@ export class KeralaWorld {
     let trunkIndex = 0;
     let frondIndex = 0;
 
-    for (let i = 2; i < this.cityRoadSamples.length - 2; i += 28) {
+    for (let i = 2; i < this.cityRoadSamples.length - 2; i += 14) {
       const sample = this.cityRoadSamples[i];
       [-1, 1].forEach((side) => {
         const offset = this.cityRoadWidth / 2 + 10 + (i % 3) * 2;
