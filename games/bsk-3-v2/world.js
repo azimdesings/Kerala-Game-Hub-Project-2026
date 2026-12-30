@@ -116,15 +116,16 @@ export const WEATHER_TIMES = {
 };
 
 export class KeralaWorld {
-  constructor(scene) {
+  constructor(scene, initialRouteMode = 'highway') {
     this.scene = scene;
+    this.routeMode = initialRouteMode;
     this.highwayGroup = new THREE.Group();
     this.cityGroup = new THREE.Group();
     this.cityGroup.visible = false;
     this.scene.add(this.highwayGroup);
     this.scene.add(this.cityGroup);
 
-    this.routeMode = 'kozhikode'; // V2 uses the Kozhikode → Kunnamangalam route only
+    // routeMode is selected by the constructor so unused world geometry is skipped.
     this.cityLoaded = false;
     this.cityRouteLoaded = false;
 
@@ -167,13 +168,23 @@ export class KeralaWorld {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    this._buildCurve();
-    this._buildTerrainAndWater();
-    this._buildRoadRibbon();
-    this._buildMountains();
-    this._buildBusStops();
-    this._buildSpeedBreakers();
-    this._buildScenery();
+    // V2 city-route mode must not build the unused legacy NH-66 world first.
+    // Building both complete worlds was doing thousands of unnecessary meshes
+    // before the Start button could even receive its click handler.
+    if (initialRouteMode === 'kozhikode') {
+      const { map, roughnessMap } = createRoadTextures();
+      this.roadMat = new THREE.MeshStandardMaterial({
+        map, roughnessMap, roughness: 0.88, metalness: 0.06
+      });
+    } else {
+      this._buildCurve();
+      this._buildTerrainAndWater();
+      this._buildRoadRibbon();
+      this._buildMountains();
+      this._buildBusStops();
+      this._buildSpeedBreakers();
+      this._buildScenery();
+    }
     this._buildRainSystem();
     this.setTimePreset('morning');
   }

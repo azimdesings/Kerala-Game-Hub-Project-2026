@@ -32,10 +32,16 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.ho
 
 // ── Renderer & Scene Setup ──
 const canvas = document.getElementById('gameCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+const isLowPowerDevice = window.matchMedia('(pointer: coarse)').matches || /Android/i.test(navigator.userAgent);
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: !isLowPowerDevice,
+  powerPreference: 'high-performance',
+  failIfMajorPerformanceCaveat: false
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowPowerDevice ? 1 : 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !isLowPowerDevice;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
@@ -45,7 +51,7 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 
 // Instantiate core modules
 const audio = new KeralaAudio();
-const world = new KeralaWorld(scene);
+const world = new KeralaWorld(scene, 'kozhikode');
 // V2 is dedicated to the supplied Kozhikode → Kunnamangalam route.
 world.setRouteMode('kozhikode');
 const bus = new KeralaBus('glb_state');
@@ -269,16 +275,30 @@ function recoverOnRoad() {
 
 // ── Start / Pause / Summary Transitions ──
 function startGame() {
-  audio.init();
-  audio.setHornMode(state.hornMode);
-  resetTrip();
-  state.phase = 'playing';
-  ui.titleOverlay.classList.add('hidden');
-  ui.pauseModal.classList.add('hidden');
-  ui.summaryModal.classList.add('hidden');
-  ui.hud.classList.remove('hidden');
-  applyTouchVisibility();
-  showToast(`${LIVERIES[state.liveryId].name} ready — Head to ${world.getActiveStops()[0].name}!`, 3000);
+  const startButton = $('startBtn');
+  try {
+    startButton.disabled = true;
+    startButton.textContent = 'STARTING…';
+    resetTrip();
+    audio.init();
+    audio.setHornMode(state.hornMode);
+    state.phase = 'playing';
+    ui.titleOverlay.classList.add('hidden');
+    ui.pauseModal.classList.add('hidden');
+    ui.summaryModal.classList.add('hidden');
+    ui.hud.classList.remove('hidden');
+    applyTouchVisibility();
+    showToast(`${LIVERIES[state.liveryId].name} ready — Head to ${world.getActiveStops()[0].name}!`, 3000);
+  } catch (error) {
+    state.phase = 'title';
+    ui.titleOverlay.classList.remove('hidden');
+    ui.hud.classList.add('hidden');
+    console.error('BSK 3 V2 failed to start:', error);
+    showToast(`Start failed: ${error?.message || error}`, 6000);
+  } finally {
+    startButton.disabled = false;
+    startButton.textContent = 'START SERVICE ↗';
+  }
 }
 
 function togglePause() {
