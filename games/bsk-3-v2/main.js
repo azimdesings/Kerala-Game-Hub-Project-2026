@@ -216,6 +216,7 @@ updateBestChip();
 // ── Bus Placement Helper ──
 function resetBusAtStart() {
   if (state.routeMode === 'kozhikode') {
+    if (!world.cityRoadSamples.length) return;
     const startSample = world.getCityRouteSampleAtT(0);
     state.pos.copy(startSample.point).addScaledVector(startSample.right, -2.35);
     state.heading = Math.atan2(-startSample.tangent.x, -startSample.tangent.z);
@@ -279,11 +280,15 @@ function recoverOnRoad() {
 }
 
 // ── Start / Pause / Summary Transitions ──
-function startGame() {
+async function startGame() {
   const startButton = $('startBtn');
   try {
     startButton.disabled = true;
-    startButton.textContent = 'STARTING…';
+    startButton.textContent = 'LOADING KERALA MAP…';
+    await world.cityReady;
+    if (!world.cityRoadSamples.length || !world.getActiveStops().length) {
+      throw new Error('The Kozhikode route could not be built. Please reload and try again.');
+    }
     resetTrip();
     audio.init();
     audio.setHornMode(state.hornMode);
