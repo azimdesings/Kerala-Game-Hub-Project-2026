@@ -1067,6 +1067,78 @@ export class KeralaWorld {
     this.cityGroup.add(dashInstances);
 
     this._buildCityStops();
+    this._buildCityTerminal();
+  }
+
+  _buildCityTerminal() {
+    if (!this.cityRoadSamples.length) return;
+    const sample = this.getCityRouteSampleAtT(0.012);
+    const terminal = new THREE.Group();
+    terminal.position.copy(sample.point).addScaledVector(sample.right, -15);
+    terminal.position.y = sample.point.y - 0.55;
+    terminal.rotation.y = Math.atan2(sample.tangent.x, sample.tangent.z);
+
+    const concrete = new THREE.MeshStandardMaterial({ color: 0xaaa99f, roughness: 0.94 });
+    const green = new THREE.MeshStandardMaterial({ color: 0x126447, roughness: 0.82 });
+    const cream = new THREE.MeshStandardMaterial({ color: 0xe8dfc8, roughness: 0.9 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x26302e, roughness: 0.72 });
+
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(19, 0.22, 13), concrete);
+    platform.position.y = 0.11;
+    platform.receiveShadow = true;
+    terminal.add(platform);
+
+    const office = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.2, 4.4), cream);
+    office.position.set(-5.3, 1.72, 1.1);
+    office.castShadow = true;
+    office.receiveShadow = true;
+    terminal.add(office);
+    const officeRoof = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.22, 5.1), green);
+    officeRoof.position.set(-5.3, 3.42, 1.1);
+    terminal.add(officeRoof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.15, 0.12), dark);
+    door.position.set(-5.3, 1.2, -1.16);
+    terminal.add(door);
+
+    const canopy = new THREE.Group();
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(13, 0.28, 7.2), green);
+    roof.position.y = 4.15;
+    canopy.add(roof);
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(13.1, 0.16, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xf2bd35, roughness: 0.6 })
+    );
+    trim.position.set(0, 4.0, -3.55);
+    canopy.add(trim);
+    [-5.7, 5.7].forEach((x) => {
+      [-2.8, 2.8].forEach((z) => {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 4.0, 8), dark);
+        pillar.position.set(x, 2.0, z);
+        pillar.castShadow = true;
+        canopy.add(pillar);
+      });
+    });
+    terminal.add(canopy);
+
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(10.5, 1.15, 0.18),
+      new THREE.MeshBasicMaterial({
+        map: createSignTexture('KOZHIKODE NEW BUS STAND', 'കോഴിക്കോട്', '#07543d', '#ffffff', '#ffcf36')
+      })
+    );
+    sign.position.set(0, 3.45, -3.72);
+    terminal.add(sign);
+
+    const benchMat = new THREE.MeshStandardMaterial({ color: 0x8a5635, roughness: 0.82 });
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 0.48), benchMat);
+    bench.position.set(2.1, 0.85, 2.5);
+    terminal.add(bench);
+    [-1.2, 1.2].forEach((x) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.12), dark);
+      leg.position.set(2.1 + x, 0.45, 2.5);
+      terminal.add(leg);
+    });
+    this.cityGroup.add(terminal);
   }
 
   _buildCityStops() {
