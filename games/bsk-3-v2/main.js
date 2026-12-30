@@ -51,6 +51,7 @@ world.setRouteMode('kozhikode');
 const bus = new KeralaBus('glb_state');
 scene.add(bus.root);
 const traffic = new KeralaTraffic(scene, world);
+traffic.setVisible(false); // Traffic stays off until the real route and junctions are mapped.
 
 // ── Persistent Stats ──
 let stats = { bestFare: 0, completedTrips: 0 };
