@@ -203,7 +203,8 @@ export class KeralaTraffic {
 
   update(dt, busPos, hornActive) {
     if (!this.group.visible) return;
-    const totalLen = this.world.totalLength;
+    const cityRoute = this.world.routeMode === 'kozhikode' && this.world.cityRouteLoaded;
+    const totalLen = cityRoute ? this.world.cityRoute.getLength() : this.world.totalLength;
 
     for (let i = 0; i < this.vehicles.length; i++) {
       const v = this.vehicles[i];
@@ -216,9 +217,19 @@ export class KeralaTraffic {
       }
       v.curLane = THREE.MathUtils.lerp(v.curLane, targetLane, dt * 2.4);
 
-      // Advance along spline
-      v.t = (v.t + (v.dir * v.curSpeed * dt) / totalLen + 1) % 1;
-      const sample = this.world.getSampleAtT(v.t);
+      // The player travels toward decreasing route t; dir=1 follows the bus,
+      // while dir=-1 is oncoming. City routes are open, so recycle at endpoints.
+      const travel = (v.dir * v.curSpeed * dt) / Math.max(1, totalLen);
+      if (cityRoute) {
+        v.t -= travel;
+        if (v.t < 0) v.t = 0.985;
+        if (v.t > 1) v.t = 0.015;
+      } else {
+        v.t = (v.t - travel + 1) % 1;
+      }
+      const sample = cityRoute
+        ? this.world.getCityRouteSampleAtT(v.t)
+        : this.world.getSampleAtT(v.t);
       const pos = sample.point.clone().addScaledVector(sample.right, v.curLane);
       v.group.position.set(pos.x, sample.point.y + 0.02, pos.z);
 
