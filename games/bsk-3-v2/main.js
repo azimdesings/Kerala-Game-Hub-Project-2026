@@ -1135,6 +1135,7 @@ world.update(0.016, 0, bus.root.position, state.nextStopIdx);
 let lastTime = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
+window.__BSK3_READY = true;
   const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
   const elapsed = now * 0.001;

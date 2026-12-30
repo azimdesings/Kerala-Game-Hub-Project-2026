@@ -244,6 +244,27 @@
     </div>
   </div>
 
-  <script type="module" src="./main.js"></script>
+  <div id="bootError" role="alert" style="display:none;position:fixed;z-index:99999;inset:12px 12px auto;padding:14px;background:#240d12;color:#fff;border:2px solid #ff6b6b;border-radius:12px;font:14px/1.45 system-ui;white-space:pre-wrap;max-height:45vh;overflow:auto">
+    <strong>BSK 3 V2 could not start</strong>
+    <div id="bootErrorText" style="margin-top:8px"></div>
+    <div style="margin-top:8px;font-size:12px;color:#ffd9d9">Please send this error text to ChatGPT.</div>
+  </div>
+  <script type="module">
+    const panel = document.getElementById('bootError');
+    const message = document.getElementById('bootErrorText');
+    const report = (error) => {
+      const detail = error?.stack || error?.message || String(error);
+      message.textContent = detail;
+      panel.style.display = 'block';
+      console.error('BSK 3 V2 startup diagnostic:', error);
+    };
+    window.addEventListener('error', (event) => report(event.error || event.message));
+    window.addEventListener('unhandledrejection', (event) => report(event.reason));
+    import('./main.js').then(() => {
+      window.setTimeout(() => {
+        if (!window.__BSK3_READY) report('The game module loaded but did not finish initialising. Check WebGL support and device memory.');
+      }, 12000);
+    }).catch(report);
+  </script>
 </body>
 </html>
