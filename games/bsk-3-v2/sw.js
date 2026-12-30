@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   const isGameCode = url.origin === self.location.origin &&
-    (event.request.mode === 'navigate' || /\\.m?js$/i.test(url.pathname));
+    (event.request.mode === 'navigate' || /\.m?js$/i.test(url.pathname));
 
   if (isGameCode) {
     event.respondWith(
