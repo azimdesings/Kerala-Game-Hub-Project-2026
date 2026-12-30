@@ -656,7 +656,7 @@ export class KeralaBus {
   }
 
   _loadPrakashGlb() {
-    this.glbLoaded = true;
+    this.glbLoaded = false;
     const loader = new GLTFLoader();
     loader.load(
       './assets/prakash.glb',
@@ -682,7 +682,11 @@ export class KeralaBus {
         orientation.add(model);
         this.glbContainer.add(orientation);
 
+        let importedSteeringWheel = null;
         model.traverse((obj) => {
+          if (!importedSteeringWheel && /steer(ing)?[_ -]?wheel|volant/i.test(obj.name || '')) {
+            importedSteeringWheel = obj;
+          }
           if (obj.isMesh) {
             obj.castShadow = true;
             obj.receiveShadow = true;
@@ -695,11 +699,39 @@ export class KeralaBus {
             }
           }
         });
+        if (importedSteeringWheel) {
+          this.steeringWheel = importedSteeringWheel;
+        } else {
+          // The supplied GLB may not expose a separately named steering-wheel node.
+          // Add a cockpit wheel in the right-hand-drive driver position so steering remains visible and animated.
+          const wheel = new THREE.Group();
+          wheel.position.set(0.68, 1.62, -3.55);
+          const rim = new THREE.Mesh(
+            new THREE.TorusGeometry(0.29, 0.035, 8, 28),
+            new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.72 })
+          );
+          const hub = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.075, 0.075, 0.09, 12),
+            new THREE.MeshStandardMaterial({ color: 0x9ba2a6, metalness: 0.72, roughness: 0.32 })
+          );
+          hub.rotation.x = Math.PI / 2;
+          const spokeMat = new THREE.MeshStandardMaterial({ color: 0x25292d, metalness: 0.42, roughness: 0.55 });
+          const spokeA = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.27, 0.045), spokeMat);
+          spokeA.position.y = -0.13;
+          const spokeB = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.04, 0.045), spokeMat);
+          spokeB.position.set(0.12, 0.04, 0);
+          wheel.add(rim, hub, spokeA, spokeB);
+          this.glbContainer.add(wheel);
+          this.steeringWheel = wheel;
+        }
+        this.glbContainer.visible = true;
+        this.glbLoaded = true;
         this.glbContainer.updateMatrixWorld(true);
       },
       undefined,
       (error) => {
         this.glbLoaded = false;
+        this.glbContainer.visible = false;
         console.error('Could not load ./assets/prakash.glb', error);
       }
     );
