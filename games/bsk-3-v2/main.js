@@ -183,6 +183,8 @@ const ui = {
   wheelArea: $('wheelArea'),
   gasPedal: $('gasPedal'),
   brakePedal: $('brakePedal'),
+  driveBtn: $('driveBtn'),
+  reverseBtn: $('reverseBtn'),
   titleRainBtn: $('titleRainBtn'),
   toggleTouchBtn: $('toggleTouchBtn'),
   camBtn: $('camBtn'),
@@ -513,6 +515,20 @@ ui.gearToggleBtn.addEventListener('click', () => {
   showToast(state.manualGear ? 'Manual Gearbox (Q/E to shift)' : 'Auto Gearbox');
 });
 
+const selectDriveDirection = (gear) => {
+  if (Math.abs(state.speed) > 0.8) {
+    showToast('Bring the bus to a stop before changing D / R');
+    return;
+  }
+  state.gear = gear;
+  ui.driveBtn.classList.toggle('active', gear === 1);
+  ui.reverseBtn.classList.toggle('active', gear === -1);
+  ui.gearBadge.textContent = gear === -1 ? 'R' : 'D';
+  audio.playGearShift();
+};
+ui.driveBtn.addEventListener('click', () => selectDriveDirection(1));
+ui.reverseBtn.addEventListener('click', () => selectDriveDirection(-1));
+
 ui.camBtn.addEventListener('click', cycleCamera);
 ui.lightBtn.addEventListener('click', cycleLights);
 ui.rainBtn.addEventListener('click', cycleRain);
@@ -670,9 +686,7 @@ function stepPhysics(dt) {
   // Automatic 6-speed gearbox logic (heavy diesel torque curve!)
   const absSpeed = Math.abs(state.speed);
   if (!state.manualGear) {
-    if (brakeInput && state.speed < 0.35 && !throttle) {
-      state.gear = -1;
-    } else if (throttle && state.gear <= 0 && state.speed >= -0.4) {
+    if (state.gear !== -1 && throttle && state.gear <= 0 && state.speed >= -0.4) {
       state.gear = 1;
     } else if (state.gear >= 1) {
       let desired = 1;
@@ -701,15 +715,15 @@ function stepPhysics(dt) {
     if (absSpeed < 0.2) state.speed = 0;
     isBraking = true;
   } else if (state.gear === -1) {
-    if (brakeInput) {
-      accel = -3.4;
+    if (throttle) {
+      accel = -3.4 * gripFactor;
       if (state.speed < -7.5) accel = 0;
-    } else if (throttle) {
-      accel = 7.2 * gripFactor;
-      isBraking = true;
-    } else {
-      accel = -Math.sign(state.speed) * 1.4;
     }
+    if (brakeInput) {
+      accel += -Math.sign(state.speed || -1) * 8.4 * gripFactor;
+      isBraking = true;
+    }
+    if (!throttle && !brakeInput) accel = -Math.sign(state.speed) * 1.4;
   } else if (state.gear === 0) {
     accel = -Math.sign(state.speed) * 0.9;
     if (brakeInput) { accel -= Math.sign(state.speed) * 7.8; isBraking = true; }
@@ -1133,7 +1147,9 @@ function drawMinimap() {
 function updateHud() {
   const kmh = Math.round(Math.abs(state.speed) * 3.6);
   ui.speedVal.textContent = String(kmh);
-  ui.gearBadge.textContent = state.gear === -1 ? 'R' : state.gear === 0 ? 'N' : String(state.gear);
+  ui.gearBadge.textContent = state.gear === -1 ? 'R' : state.gear === 0 ? 'N' : (state.gear === 1 ? 'D' : String(state.gear));
+  ui.driveBtn?.classList.toggle('active', state.gear >= 1);
+  ui.reverseBtn?.classList.toggle('active', state.gear === -1);
   ui.rpmFill.style.width = `${Math.round(state.rpm * 100)}%`;
   ui.fareVal.textContent = String(state.fare);
   ui.paxVal.textContent = String(state.passengers);
