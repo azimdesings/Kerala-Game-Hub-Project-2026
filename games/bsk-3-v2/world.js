@@ -139,6 +139,8 @@ export class KeralaWorld {
     this.cityStops = [];
     this.cityElevationValues = null;
     this.cityElevationAvailable = false;
+    this.cityRouteCoordinates = null;
+    this.cityRouteDistanceMeters = 0;
     this.cityReady = Promise.resolve(false);
     this.curve = null;
     this.totalLength = 0;
@@ -809,23 +811,83 @@ export class KeralaWorld {
   }
 
   async _fetchCityElevation() {
-    const latitudes = KOZHIKODE_ROUTE_WAYPOINTS.map((p) => p.lat);
-    const longitudes = KOZHIKODE_ROUTE_WAYPOINTS.map((p) => p.lon);
+    const fetchWithTimeout = async (url, timeoutMs = 9000) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { signal: controller.signal, cache: 'force-cache' });
+        if (!response.ok) throw new Error(`Request returned HTTP ${response.status}`);
+        return response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    // Get a real drivable road trace between the two route endpoints.
+    // If the routing service is unavailable, retain the authored fallback trace.
+    let routeCoordinates = KOZHIKODE_ROUTE_WAYPOINTS.map((p) => ({ lat: p.lat, lon: p.lon }));
+    try {
+      const start = KOZHIKODE_ROUTE_WAYPOINTS[0];
+      const end = KOZHIKODE_ROUTE_WAYPOINTS[KOZHIKODE_ROUTE_WAYPOINTS.length - 1];
+      const routeUrl = `https://router.project-osrm.org/route/v1/driving/${start.lon},${start.lat};${end.lon},${end.lat}?overview=full&geometries=geojson&steps=false`;
+      const routeData = await fetchWithTimeout(routeUrl);
+      const route = routeData.routes?.[0];
+      const raw = route?.geometry?.coordinates;
+      if (routeData.code === 'Ok' && Array.isArray(raw) && raw.length > 10) {
+        const points = raw.map(([lon, lat]) => ({ lat, lon }));
+        const distance = (a, b) => {
+          const rad = Math.PI / 180;
+          const dLat = (b.lat - a.lat) * rad;
+          const dLon = (b.lon - a.lon) * rad;
+          const meanLat = (a.lat + b.lat) * 0.5 * rad;
+          return 6371000 * Math.hypot(dLat, dLon * Math.cos(meanLat));
+        };
+        const cumulative = [0];
+        for (let i = 1; i < points.length; i++) {
+          cumulative.push(cumulative[i - 1] + distance(points[i - 1], points[i]));
+        }
+        const total = cumulative[cumulative.length - 1];
+        const count = 90;
+        const sampled = [];
+        let segment = 1;
+        for (let i = 0; i < count; i++) {
+          const target = total * i / (count - 1);
+          while (segment < cumulative.length - 1 && cumulative[segment] < target) segment++;
+          const before = cumulative[segment - 1];
+          const span = Math.max(0.001, cumulative[segment] - before);
+          const mix = THREE.MathUtils.clamp((target - before) / span, 0, 1);
+          sampled.push({
+            lat: THREE.MathUtils.lerp(points[segment - 1].lat, points[segment].lat, mix),
+            lon: THREE.MathUtils.lerp(points[segment - 1].lon, points[segment].lon, mix)
+          });
+        }
+        routeCoordinates = sampled;
+        this.cityRouteDistanceMeters = route.distance || total;
+      }
+    } catch (error) {
+      console.warn('Road routing service unavailable; using fallback route trace:', error);
+    }
+
+    this.cityRouteCoordinates = routeCoordinates;
+    const latitudes = routeCoordinates.map((p) => p.lat);
+    const longitudes = routeCoordinates.map((p) => p.lon);
     const query = new URLSearchParams({
       latitude: latitudes.join(','),
       longitude: longitudes.join(',')
     });
-    const request = fetch(`https://api.open-meteo.com/v1/elevation?${query.toString()}`, { cache: 'force-cache' });
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Elevation request timed out')), 7000));
-    const response = await Promise.race([request, timeout]);
-    if (!response.ok) throw new Error(`Elevation API returned HTTP ${response.status}`);
-    const data = await response.json();
-    if (!Array.isArray(data.elevation) || data.elevation.length !== KOZHIKODE_ROUTE_WAYPOINTS.length ||
-        !data.elevation.every((value) => Number.isFinite(value))) {
-      throw new Error('Elevation API returned an incomplete profile');
+    try {
+      const data = await fetchWithTimeout(`https://api.open-meteo.com/v1/elevation?${query.toString()}`);
+      if (!Array.isArray(data.elevation) || data.elevation.length !== routeCoordinates.length ||
+          !data.elevation.every((value) => Number.isFinite(value))) {
+        throw new Error('Elevation API returned an incomplete profile');
+      }
+      this.cityElevationValues = data.elevation;
+      this.cityElevationAvailable = true;
+    } catch (error) {
+      this.cityElevationValues = null;
+      this.cityElevationAvailable = false;
+      console.warn('Copernicus elevation profile unavailable; road will use a flat fallback:', error);
     }
-    this.cityElevationValues = data.elevation;
-    this.cityElevationAvailable = true;
     return true;
   }
 
@@ -849,11 +911,12 @@ export class KeralaWorld {
     if (this.cityRouteLoaded) return;
     this.cityRouteLoaded = true;
 
-    const origin = KOZHIKODE_ROUTE_WAYPOINTS[0];
+    const routeCoordinates = this.cityRouteCoordinates || KOZHIKODE_ROUTE_WAYPOINTS;
+    const origin = routeCoordinates[0];
     const metersPerDegree = 111320;
     const eastScale = Math.cos(THREE.MathUtils.degToRad(origin.lat)) * metersPerDegree * CITY_ROUTE_SCALE;
     const northScale = metersPerDegree * CITY_ROUTE_SCALE;
-    const routePoints = KOZHIKODE_ROUTE_WAYPOINTS.map(({ lat, lon }, index) => {
+    const routePoints = routeCoordinates.map(({ lat, lon }, index) => {
       const measuredElevation = this.cityElevationValues?.[index];
       const baseElevation = this.cityElevationValues?.[0];
       const roadY = this.cityElevationAvailable && Number.isFinite(measuredElevation) && Number.isFinite(baseElevation)
