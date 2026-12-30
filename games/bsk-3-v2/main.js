@@ -57,7 +57,7 @@ world.setRouteMode('kozhikode');
 const bus = new KeralaBus('glb_state');
 scene.add(bus.root);
 const traffic = new KeralaTraffic(scene, world);
-traffic.setVisible(false); // Traffic stays off until the real route and junctions are mapped.
+traffic.setVisible(false); // Enabled after the measured city route has loaded.
 
 // ── Persistent Stats ──
 let stats = { bestFare: 0, completedTrips: 0 };
@@ -290,6 +290,7 @@ async function startGame() {
       throw new Error('The Kozhikode route could not be built. Please reload and try again.');
     }
     resetTrip();
+    traffic.setVisible(true);
     audio.init();
     audio.setHornMode(state.hornMode);
     state.phase = 'playing';
@@ -1159,7 +1160,7 @@ window.__BSK3_READY = true;
   if (state.phase === 'playing') {
     state.tripTime += dt;
     stepPhysics(dt);
-    // Traffic is intentionally disabled until the measured route is integrated.
+    traffic.update(dt, state.pos, state.hornActive);
     updateStops(dt);
     updateHud();
     state.minimapTimer += dt;
