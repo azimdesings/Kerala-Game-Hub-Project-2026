@@ -257,6 +257,11 @@ function resetTrip() {
 function recoverOnRoad() {
   if (state.routeMode === 'kozhikode') {
     const info = world.findNearestCityRoadPoint(state.pos);
+    if (!info?.point || !info?.right || !info?.tangent) {
+      resetBusAtStart();
+      showToast('Route position restored');
+      return;
+    }
     state.pos.copy(info.point).addScaledVector(info.right, -2.35);
     state.heading = Math.atan2(-info.tangent.x, -info.tangent.z);
     state.speed = 0;
@@ -751,6 +756,12 @@ function stepPhysics(dt) {
     const info = cityRoute
       ? world.findNearestCityRoadPoint(state.pos)
       : world.findNearestRoadPoint(state.pos);
+    if (!info?.point || !info?.right || !info?.tangent) {
+      // A missing route sample must never crash the simulation loop.
+      resetBusAtStart();
+      state.speed = 0;
+      return;
+    }
     const roadWidth = cityRoute ? world.cityRoadWidth : world.roadWidth;
     const maxLat = roadWidth / 2 + (cityRoute ? 4 : 4.4);
     if (cityRoute) {
