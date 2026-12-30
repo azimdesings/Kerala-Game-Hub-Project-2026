@@ -157,6 +157,10 @@ export class KeralaTraffic {
     this._spawnVehicles();
   }
 
+  setVisible(visible) {
+    this.group.visible = Boolean(visible);
+  }
+
   _spawnVehicles() {
     const carColors = [0xffffff, 0xcfd8dc, 0xb71c1c, 0x1565c0, 0x37474f, 0x00897b];
     const defs = [
