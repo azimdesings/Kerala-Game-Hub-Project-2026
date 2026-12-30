@@ -1,0 +1,30 @@
+name: BSK 3 V2 checks
+on:
+  push:
+    paths:
+      - "games/bsk-3-v2/**"
+      - ".github/workflows/bsk-3-v2-check.yml"
+  pull_request:
+    paths:
+      - "games/bsk-3-v2/**"
+      - ".github/workflows/bsk-3-v2-check.yml"
+jobs:
+  syntax-and-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate V2 JavaScript module syntax
+        run: |
+          set -e
+          for file in games/bsk-3-v2/main.js games/bsk-3-v2/world.js games/bsk-3-v2/bus.js games/bsk-3-v2/traffic.js games/bsk-3-v2/textures.js games/bsk-3-v2/audio.js games/bsk-3-v2/sw.js; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Verify V2 entry point and supplied bus asset
+        run: |
+          test -f games/bsk-3-v2/index.html
+          test -f games/bsk-3-v2/assets/prakash.glb
+          grep -q "import('./main.js')" games/bsk-3-v2/index.html
+          grep -q "./assets/prakash.glb" games/bsk-3-v2/bus.js
