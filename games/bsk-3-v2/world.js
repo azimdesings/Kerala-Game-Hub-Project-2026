@@ -116,7 +116,7 @@ export const WEATHER_TIMES = {
 };
 
 export class KeralaWorld {
-  constructor(scene, initialRouteMode = 'highway') {
+  constructor(scene, initialRouteMode = 'kozhikode') {
     this.scene = scene;
     this.routeMode = initialRouteMode;
     this.highwayGroup = new THREE.Group();
@@ -256,7 +256,13 @@ export class KeralaWorld {
   }
 
   getGroundHeight(x, z) {
-    if (this.routeMode === 'kozhikode') return this.findNearestCityRoadPoint({ x, z }).point.y;
+    if (this.routeMode === 'kozhikode') {
+      // During startup, scenery can ask for ground height before city route
+      // samples exist (for example when an older cached main.js calls setRouteMode).
+      if (!this.cityRoadSamples || this.cityRoadSamples.length === 0) return -0.12;
+      const nearest = this.findNearestCityRoadPoint({ x, z });
+      return nearest?.point?.y ?? -0.12;
+    }
     const info = this.findNearestRoadPoint({ x, z });
     // Smooth blend from road deck elevation to surrounding flat terrain (-0.4m)
     if (Math.abs(info.lateral) <= this.roadWidth * 0.65) {
@@ -279,6 +285,7 @@ export class KeralaWorld {
   }
 
   findNearestCityRoadPoint(pos) {
+    if (!this.cityRoadSamples || this.cityRoadSamples.length === 0) return null;
     let bestSample = this.cityRoadSamples[0];
     let bestDistSq = Infinity;
     for (const sample of this.cityRoadSamples) {
