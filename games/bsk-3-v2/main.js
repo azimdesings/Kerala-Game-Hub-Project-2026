@@ -720,7 +720,7 @@ function stepPhysics(dt) {
       if (state.speed < -7.5) accel = 0;
     }
     if (brakeInput) {
-      accel += -Math.sign(state.speed || -1) * 8.4 * gripFactor;
+      if (absSpeed > 0.1) accel += -Math.sign(state.speed) * 8.4 * gripFactor;
       isBraking = true;
     }
     if (!throttle && !brakeInput) accel = -Math.sign(state.speed) * 1.4;
@@ -735,7 +735,7 @@ function stepPhysics(dt) {
       accel += basePower * torqueScale * (state.doorsOpen ? 0.35 : 1.0);
     }
     if (brakeInput) {
-      accel -= Math.sign(state.speed || 1) * 8.4 * gripFactor;
+      if (absSpeed > 0.1) accel -= Math.sign(state.speed) * 8.4 * gripFactor;
       isBraking = true;
     }
     // Natural rolling resistance + aerodynamic drag
