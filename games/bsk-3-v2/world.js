@@ -41,8 +41,11 @@ const KOZHIKODE_CITY_STOPS = [
   { t: 0.975, name: 'Kunnamangalam', mal: 'കുന്നമംഗലം', fare: 25, waitCount: 5 }
 ];
 
-const CITY_ROUTE_SCALE = 0.075;
-const CITY_ROUTE_ELEVATION_SCALE = 0.16;
+// Full-size geographic coordinates; never shrink the route to gameplay scale.
+const CITY_ROUTE_SCALE = 1.0;
+// Elevation samples are not yet imported. Keep this at zero rather than drawing
+// invented hills from the old placeholder heights. DEM-backed heights are next.
+const CITY_ROUTE_ELEVATION_SCALE = 0.0;
 
 export const BUS_STOP_DEFS = [
   { t: 0.04, name: 'Kozhikode Stand', mal: 'കോഴിക്കോട്', fare: 20, waitCount: 5 },
@@ -121,7 +124,7 @@ export class KeralaWorld {
     this.scene.add(this.highwayGroup);
     this.scene.add(this.cityGroup);
 
-    this.routeMode = 'highway'; // 'highway' | 'kozhikode'
+    this.routeMode = 'kozhikode'; // V2 uses the Kozhikode → Kunnamangalam route only
     this.cityLoaded = false;
     this.cityRouteLoaded = false;
 
@@ -806,7 +809,8 @@ export class KeralaWorld {
     ));
 
     this.cityRoute = new THREE.CatmullRomCurve3(routePoints, false, 'centripetal');
-    const sampleCount = Math.min(220, Math.max(140, Math.ceil(this.cityRoute.getLength() * 0.35)));
+    // Sample the centreline at approximately 5 m intervals for road mesh and physics.
+    const sampleCount = Math.max(2, Math.ceil(this.cityRoute.getLength() / 5));
     for (let i = 0; i <= sampleCount; i++) {
       this.cityRoadSamples.push(this.getCityRouteSampleAtT(i / sampleCount));
     }

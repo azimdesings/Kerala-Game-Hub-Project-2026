@@ -15,3 +15,12 @@ This is the separate working copy. The original `games/bsk-3/` folder is unchang
 
 ## Map accuracy
 Google Maps can help verify road alignment and junction order, but it does not provide a survey-grade, point-by-point road elevation profile. Terrain elevation must be sampled from a DEM and checked against road-level observations. Public DEMs are approximate, not centimetre-accurate road surveys.
+
+
+## Rebuild phase 1 — route isolation
+- The V2 game now starts on Kozhikode → Kunnamangalam only; the unrelated Wayanad loop is no longer selectable.
+- The copied game's old 7.5% horizontal shrink has been removed. Geographic coordinates are now converted at full scale.
+- Road geometry is sampled at approximately 5 m intervals rather than a few hundred broad samples.
+- The old hand-entered elevation guesses are deliberately not used as terrain heights. The route remains vertically level until a real DEM elevation profile is imported; this avoids presenting invented uphill/downhill sections as accurate.
+- The supplied Google Maps directions URL is retained in the game as the route reference.
+- This is a foundation commit, not a completed accurate map. The existing sparse GPS markers still need to be replaced by a dense road-centreline trace, and DEM heights still need to be sampled and checked.

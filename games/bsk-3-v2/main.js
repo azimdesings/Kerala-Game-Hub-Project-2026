@@ -46,6 +46,8 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 // Instantiate core modules
 const audio = new KeralaAudio();
 const world = new KeralaWorld(scene);
+// V2 is dedicated to the supplied Kozhikode → Kunnamangalam route.
+world.setRouteMode('kozhikode');
 const bus = new KeralaBus('glb_state');
 scene.add(bus.root);
 const traffic = new KeralaTraffic(scene, world);
@@ -65,7 +67,7 @@ function saveStats() {
 const state = {
   phase: 'title', // 'title' | 'playing' | 'paused' | 'summary'
   liveryId: 'glb_state',
-  routeMode: 'highway',
+  routeMode: 'kozhikode',
   timePreset: 'morning',
   rainIdx: 0,
   camMode: 0, // 0 Chase, 1 Cockpit, 2 Low Action, 3 Orbit
@@ -439,8 +441,8 @@ document.querySelectorAll('#routePills .pill').forEach((btn) => {
     btn.classList.add('active');
     state.routeMode = btn.dataset.route;
     world.setRouteMode(state.routeMode);
-    renderer.shadowMap.enabled = state.routeMode === 'highway';
-    traffic.setVisible(state.routeMode === 'highway');
+    renderer.shadowMap.enabled = true;
+    traffic.setVisible(false);
     resetBusAtStart();
   });
 });
@@ -1119,9 +1121,7 @@ function loop(now) {
   if (state.phase === 'playing') {
     state.tripTime += dt;
     stepPhysics(dt);
-    if (state.routeMode === 'highway') {
-      traffic.update(dt, state.pos, state.hornActive);
-    }
+    // Traffic is intentionally disabled until the measured route is integrated.
     updateStops(dt);
     updateHud();
     state.minimapTimer += dt;
