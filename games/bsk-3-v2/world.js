@@ -118,7 +118,8 @@ export const WEATHER_TIMES = {
 export class KeralaWorld {
   constructor(scene, initialRouteMode = 'kozhikode') {
     this.scene = scene;
-    this.routeMode = initialRouteMode;
+    // BSK 3 V2 is dedicated to the Kozhikode city route. Never initialise the legacy highway builder here.
+    this.routeMode = 'kozhikode';
     this.highwayGroup = new THREE.Group();
     this.cityGroup = new THREE.Group();
     this.cityGroup.visible = false;
@@ -171,20 +172,11 @@ export class KeralaWorld {
     // V2 city-route mode must not build the unused legacy NH-66 world first.
     // Building both complete worlds was doing thousands of unnecessary meshes
     // before the Start button could even receive its click handler.
-    if (initialRouteMode === 'kozhikode') {
-      const { map, roughnessMap } = createRoadTextures();
-      this.roadMat = new THREE.MeshStandardMaterial({
-        map, roughnessMap, roughness: 0.88, metalness: 0.06
-      });
-    } else {
-      this._buildCurve();
-      this._buildTerrainAndWater();
-      this._buildRoadRibbon();
-      this._buildMountains();
-      this._buildBusStops();
-      this._buildSpeedBreakers();
-      this._buildScenery();
-    }
+    // V2 only: create shared road material. Legacy NH-66 scenery is deliberately not built.
+    const { map, roughnessMap } = createRoadTextures();
+    this.roadMat = new THREE.MeshStandardMaterial({
+      map, roughnessMap, roughness: 0.88, metalness: 0.06
+    });
     this._buildRainSystem();
     this.setTimePreset('morning');
   }
@@ -261,7 +253,7 @@ export class KeralaWorld {
       // samples exist (for example when an older cached main.js calls setRouteMode).
       if (!this.cityRoadSamples || this.cityRoadSamples.length === 0) return -0.12;
       const nearest = this.findNearestCityRoadPoint({ x, z });
-      return nearest?.point?.y ?? -0.12;
+      return Number.isFinite(nearest?.point?.y) ? nearest.point.y : -0.12;
     }
     const info = this.findNearestRoadPoint({ x, z });
     // Smooth blend from road deck elevation to surrounding flat terrain (-0.4m)
@@ -285,10 +277,16 @@ export class KeralaWorld {
   }
 
   findNearestCityRoadPoint(pos) {
-    if (!this.cityRoadSamples || this.cityRoadSamples.length === 0) return null;
-    let bestSample = this.cityRoadSamples[0];
+    const validSamples = (this.cityRoadSamples || []).filter((sample) =>
+      sample?.point && sample?.right &&
+      Number.isFinite(sample.point.x) && Number.isFinite(sample.point.y) &&
+      Number.isFinite(sample.point.z) && Number.isFinite(sample.right.x) &&
+      Number.isFinite(sample.right.z)
+    );
+    if (validSamples.length === 0) return null;
+    let bestSample = validSamples[0];
     let bestDistSq = Infinity;
-    for (const sample of this.cityRoadSamples) {
+    for (const sample of validSamples) {
       const dx = pos.x - sample.point.x;
       const dz = pos.z - sample.point.z;
       const distSq = dx * dx + dz * dz;
@@ -584,6 +582,8 @@ export class KeralaWorld {
   }
 
   _buildScenery() {
+    // This builder belongs to the legacy highway world and must never run in V2.
+    if (this.routeMode === 'kozhikode') return;
     const clayTex = createClayRoofTexture();
     const latTex = createLateriteTexture();
     const roofMat = new THREE.MeshStandardMaterial({ map: clayTex, roughness: 0.88 });
