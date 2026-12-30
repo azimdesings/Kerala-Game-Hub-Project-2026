@@ -1294,15 +1294,68 @@ export class KeralaWorld {
           const building = new THREE.Group();
           building.position.copy(position).addScaledVector(sample.right, side * 10);
           building.position.y -= 0.55;
-          const body = new THREE.Mesh(new THREE.BoxGeometry(8, 3.8, 7), houseMats[Math.floor(i / 56) % houseMats.length]);
+          // Turn the frontage toward the road instead of leaving every building facing one world axis.
+          building.rotation.y = Math.atan2(sample.tangent.x, sample.tangent.z) + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
+
+          const isShop = Math.floor(i / 56) % 3 === 0;
+          const bodyMat = isShop
+            ? new THREE.MeshStandardMaterial({ color: 0xe7d9bd, roughness: 0.9 })
+            : houseMats[Math.floor(i / 56) % houseMats.length];
+          const body = new THREE.Mesh(new THREE.BoxGeometry(isShop ? 8.8 : 8, 3.8, 7), bodyMat);
           body.position.y = 1.9;
           body.castShadow = true;
+          body.receiveShadow = true;
           building.add(body);
-          const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.8, 4), roofMat);
-          roof.position.y = 5.2;
-          roof.rotation.y = Math.PI / 4;
-          roof.scale.set(1, 1, 1.15);
-          building.add(roof);
+
+          if (isShop) {
+            const fascia = new THREE.Mesh(
+              new THREE.BoxGeometry(7.5, 0.9, 0.18),
+              new THREE.MeshBasicMaterial({
+                map: createSignTexture(
+                  ['CHAYA KADA', 'MALABAR BAKERY', 'KERALA STORES'][Math.floor(i / 56) % 3],
+                  ['ചായക്കട', 'ബേക്കറി', 'സ്റ്റോർ'][Math.floor(i / 56) % 3],
+                  '#07543d', '#ffffff', '#ffca28'
+                )
+              })
+            );
+            fascia.position.set(0, 3.25, -3.58);
+            building.add(fascia);
+            const shutter = new THREE.Mesh(
+              new THREE.BoxGeometry(3.4, 2.1, 0.12),
+              new THREE.MeshStandardMaterial({ color: 0x66716c, metalness: 0.35, roughness: 0.62 })
+            );
+            shutter.position.set(0, 1.15, -3.58);
+            building.add(shutter);
+            [-2.65, 2.65].forEach((x) => {
+              const window = new THREE.Mesh(
+                new THREE.BoxGeometry(1.35, 1.25, 0.12),
+                new THREE.MeshStandardMaterial({ color: 0x7bb2bd, roughness: 0.18, metalness: 0.12, transparent: true, opacity: 0.78 })
+              );
+              window.position.set(x, 2.0, -3.58);
+              building.add(window);
+            });
+          } else {
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.8, 4), roofMat);
+            roof.position.y = 5.2;
+            roof.rotation.y = Math.PI / 4;
+            roof.scale.set(1, 1, 1.15);
+            roof.castShadow = true;
+            building.add(roof);
+            const door = new THREE.Mesh(
+              new THREE.BoxGeometry(1.15, 2.2, 0.14),
+              new THREE.MeshStandardMaterial({ color: 0x76513a, roughness: 0.8 })
+            );
+            door.position.set(0, 1.1, -3.58);
+            building.add(door);
+            [-2.45, 2.45].forEach((x) => {
+              const window = new THREE.Mesh(
+                new THREE.BoxGeometry(1.35, 1.15, 0.12),
+                new THREE.MeshStandardMaterial({ color: 0x8eb9c4, roughness: 0.2, transparent: true, opacity: 0.72 })
+              );
+              window.position.set(x, 2.25, -3.58);
+              building.add(window);
+            });
+          }
           this.cityGroup.add(building);
         }
 
